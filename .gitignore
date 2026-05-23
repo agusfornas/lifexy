@@ -1,0 +1,9 @@
+# macOS
+.DS_Store
+
+# Claude Code local config (permisos, launch configs)
+.claude/
+
+# Herramientas personales del Visor (no son contenido del proyecto)
+Visor LXY.app/
+Visor LXY (terminal).command

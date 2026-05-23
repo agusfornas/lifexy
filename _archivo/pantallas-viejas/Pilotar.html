@@ -1,0 +1,1112 @@
+<style>
+  :root {
+    --bg: #0a0e14;
+    --bg-soft: #0f1419;
+    --bg-card: rgba(20, 28, 38, 0.6);
+    --bg-card-hover: rgba(28, 38, 52, 0.7);
+    --border: rgba(120, 180, 255, 0.08);
+    --border-bright: rgba(120, 180, 255, 0.2);
+    --text: #cfd8e3;
+    --text-dim: #6b7a8a;
+    --text-bright: #e8f0fa;
+    --accent: #7F77DD;
+    --accent-2: #1D9E75;
+    --accent-3: #EF9F27;
+    --accent-4: #378ADD;
+    --danger: #E24B4A;
+    --grid: rgba(120, 180, 255, 0.04);
+  }
+
+  .lxy-cc {
+    font-family: 'SF Mono', 'Monaco', 'Menlo', monospace;
+    background: var(--bg);
+    color: var(--text);
+    padding: 0;
+    margin: 0;
+    min-height: 720px;
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  .lxy-cc::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(ellipse at top, rgba(127, 119, 221, 0.08), transparent 60%);
+    pointer-events: none;
+  }
+
+  .cc-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(to bottom, rgba(20, 28, 38, 0.4), transparent);
+    position: relative;
+  }
+
+  .cc-brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .cc-logo {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, var(--accent), #2c2761);
+    box-shadow: 0 0 20px rgba(127, 119, 221, 0.4), inset 0 0 8px rgba(255,255,255,0.15);
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .cc-logo::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 1px solid var(--accent);
+    opacity: 0.3;
+    animation: pulse 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 0.3; }
+    50% { transform: scale(1.15); opacity: 0; }
+  }
+
+  .cc-title-block {
+    display: flex; flex-direction: column; gap: 2px;
+  }
+
+  .cc-title {
+    font-size: 13px;
+    color: var(--text-bright);
+    letter-spacing: 4px;
+    font-weight: 500;
+  }
+
+  .cc-subtitle {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .cc-status {
+    display: flex; align-items: center; gap: 16px;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  .cc-status-pill {
+    display: flex; align-items: center; gap: 6px;
+    padding: 4px 10px;
+    background: rgba(29, 158, 117, 0.08);
+    border: 1px solid rgba(29, 158, 117, 0.25);
+    border-radius: 4px;
+  }
+
+  .cc-status-dot {
+    width: 6px; height: 6px;
+    background: var(--accent-2);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--accent-2);
+    animation: blink 2s infinite;
+  }
+
+  @keyframes blink {
+    0%, 70%, 100% { opacity: 1; }
+    80%, 90% { opacity: 0.3; }
+  }
+
+  .cc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: auto auto auto;
+    gap: 16px;
+    padding: 20px;
+    position: relative;
+  }
+
+  .cc-panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    position: relative;
+    backdrop-filter: blur(8px);
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  .cc-panel:hover {
+    border-color: var(--border-bright);
+  }
+
+  .cc-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .cc-panel-label {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .cc-panel-label::before {
+    content: '';
+    width: 8px; height: 8px;
+    background: var(--accent);
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+
+  .cc-panel-id {
+    font-size: 9px;
+    color: var(--text-dim);
+    opacity: 0.6;
+    letter-spacing: 1px;
+  }
+
+  /* Mission status panel */
+  .cc-mission {
+    grid-column: span 3;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+    padding: 14px 20px;
+  }
+
+  .cc-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 14px;
+    border-left: 2px solid var(--accent);
+    background: linear-gradient(to right, rgba(127, 119, 221, 0.05), transparent);
+  }
+
+  .cc-stat:nth-child(2) { border-color: var(--accent-2); background: linear-gradient(to right, rgba(29, 158, 117, 0.05), transparent); }
+  .cc-stat:nth-child(3) { border-color: var(--accent-3); background: linear-gradient(to right, rgba(239, 159, 39, 0.05), transparent); }
+  .cc-stat:nth-child(4) { border-color: var(--accent-4); background: linear-gradient(to right, rgba(55, 138, 221, 0.05), transparent); }
+  .cc-stat:nth-child(5) { border-color: var(--danger); background: linear-gradient(to right, rgba(226, 75, 74, 0.05), transparent); }
+
+  .cc-stat-label {
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  .cc-stat-value {
+    font-size: 22px;
+    color: var(--text-bright);
+    font-weight: 500;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cc-stat-meta {
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+
+  /* Tasks panel */
+  .cc-tasks {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+
+  .cc-task-input {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .cc-task-input input,
+  .cc-task-input select {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 12px;
+    outline: none;
+  }
+
+  .cc-task-input input {
+    flex: 1;
+  }
+
+  .cc-task-input input:focus,
+  .cc-task-input select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(127, 119, 221, 0.15);
+  }
+
+  .cc-task-input select {
+    width: 90px;
+    cursor: pointer;
+  }
+
+  .cc-task-input button {
+    background: var(--accent);
+    border: none;
+    color: white;
+    padding: 8px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: background 0.2s;
+  }
+
+  .cc-task-input button:hover {
+    background: #6960c8;
+  }
+
+  .cc-tasks-list {
+    max-height: 360px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .cc-tasks-list::-webkit-scrollbar { width: 4px; }
+  .cc-tasks-list::-webkit-scrollbar-track { background: var(--bg-soft); }
+  .cc-tasks-list::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+
+  .cc-task {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    gap: 10px;
+    align-items: start;
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    background: rgba(15, 20, 25, 0.5);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    transition: border-color 0.15s;
+  }
+
+  .cc-task:hover {
+    border-color: var(--border-bright);
+  }
+
+  .cc-task-check {
+    width: 14px;
+    height: 14px;
+    border: 1px solid var(--border-bright);
+    border-radius: 2px;
+    background: transparent;
+    cursor: pointer;
+    flex-shrink: 0;
+    margin-top: 2px;
+    position: relative;
+    transition: all 0.15s;
+  }
+
+  .cc-task-check:hover {
+    border-color: var(--accent);
+  }
+
+  .cc-task.done .cc-task-check {
+    background: var(--accent-2);
+    border-color: var(--accent-2);
+  }
+
+  .cc-task.done .cc-task-check::after {
+    content: '✓';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    color: white;
+    font-size: 9px;
+    font-weight: bold;
+  }
+
+  .cc-task-text {
+    font-size: 12px;
+    color: var(--text-bright);
+    line-height: 1.4;
+    word-break: break-word;
+  }
+
+  .cc-task.done .cc-task-text {
+    color: var(--text-dim);
+    text-decoration: line-through;
+  }
+
+  .cc-task-priority {
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 2px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    align-self: start;
+    margin-top: 1px;
+  }
+
+  .cc-task-priority.alta {
+    background: rgba(226, 75, 74, 0.15);
+    color: #ff7170;
+    border: 1px solid rgba(226, 75, 74, 0.3);
+  }
+
+  .cc-task-priority.media {
+    background: rgba(239, 159, 39, 0.15);
+    color: #ffb95a;
+    border: 1px solid rgba(239, 159, 39, 0.3);
+  }
+
+  .cc-task-priority.baja {
+    background: rgba(55, 138, 221, 0.15);
+    color: #6cb0f0;
+    border: 1px solid rgba(55, 138, 221, 0.3);
+  }
+
+  .cc-task-delete {
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 0 4px;
+    transition: color 0.15s;
+  }
+
+  .cc-task-delete:hover {
+    color: var(--danger);
+  }
+
+  /* Notes panel */
+  .cc-notes-input {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .cc-notes-input textarea {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 12px;
+    outline: none;
+    resize: vertical;
+    min-height: 60px;
+  }
+
+  .cc-notes-input textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(127, 119, 221, 0.15);
+  }
+
+  .cc-notes-controls {
+    display: flex;
+    gap: 8px;
+  }
+
+  .cc-notes-controls select {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 11px;
+    flex: 1;
+    cursor: pointer;
+  }
+
+  .cc-notes-controls button {
+    background: var(--accent-2);
+    border: none;
+    color: white;
+    padding: 6px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .cc-notes-controls button:hover {
+    background: #178a64;
+  }
+
+  .cc-notes-list {
+    max-height: 240px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .cc-notes-list::-webkit-scrollbar { width: 4px; }
+  .cc-notes-list::-webkit-scrollbar-track { background: var(--bg-soft); }
+  .cc-notes-list::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+
+  .cc-note {
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    background: rgba(15, 20, 25, 0.5);
+    border: 1px solid var(--border);
+    border-left: 2px solid var(--accent);
+    border-radius: 0 4px 4px 0;
+    position: relative;
+  }
+
+  .cc-note.tipo-idea { border-left-color: var(--accent-3); }
+  .cc-note.tipo-bug { border-left-color: var(--danger); }
+  .cc-note.tipo-decision { border-left-color: var(--accent-2); }
+  .cc-note.tipo-recordatorio { border-left-color: var(--accent-4); }
+
+  .cc-note-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+
+  .cc-note-tag {
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  .cc-note-date {
+    font-size: 9px;
+    color: var(--text-dim);
+    opacity: 0.6;
+  }
+
+  .cc-note-text {
+    font-size: 12px;
+    color: var(--text-bright);
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .cc-note-delete {
+    position: absolute;
+    top: 8px; right: 8px;
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 12px;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .cc-note:hover .cc-note-delete {
+    opacity: 1;
+  }
+
+  .cc-note-delete:hover {
+    color: var(--danger);
+  }
+
+  /* Docs panel */
+  .cc-docs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .cc-doc {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 10px;
+    align-items: center;
+    padding: 9px 12px;
+    background: rgba(15, 20, 25, 0.5);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    cursor: default;
+    transition: all 0.15s;
+  }
+
+  .cc-doc:hover {
+    border-color: var(--border-bright);
+    background: rgba(20, 28, 38, 0.6);
+  }
+
+  .cc-doc-icon {
+    width: 22px; height: 22px;
+    background: rgba(127, 119, 221, 0.15);
+    border: 1px solid rgba(127, 119, 221, 0.3);
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    color: var(--accent);
+    letter-spacing: 0.5px;
+    font-weight: 500;
+  }
+
+  .cc-doc-name {
+    font-size: 11px;
+    color: var(--text-bright);
+    line-height: 1.3;
+  }
+
+  .cc-doc-status {
+    font-size: 8px;
+    padding: 2px 6px;
+    border-radius: 2px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .cc-doc-status.activo {
+    background: rgba(29, 158, 117, 0.15);
+    color: #4ed6a4;
+  }
+
+  .cc-doc-status.borrador {
+    background: rgba(239, 159, 39, 0.15);
+    color: #ffb95a;
+  }
+
+  /* Timeline panel */
+  .cc-timeline {
+    grid-column: span 3;
+  }
+
+  .cc-timeline-track {
+    position: relative;
+    padding: 8px 0 24px;
+  }
+
+  .cc-timeline-line {
+    position: absolute;
+    top: 22px; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(to right,
+      rgba(127, 119, 221, 0.1),
+      rgba(127, 119, 221, 0.4),
+      rgba(127, 119, 221, 0.1));
+  }
+
+  .cc-milestones {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .cc-milestone {
+    text-align: center;
+    padding-top: 32px;
+    position: relative;
+  }
+
+  .cc-milestone::before {
+    content: '';
+    position: absolute;
+    top: 16px; left: 50%;
+    transform: translateX(-50%);
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 2px solid var(--accent);
+    z-index: 2;
+  }
+
+  .cc-milestone.done::before {
+    background: var(--accent-2);
+    border-color: var(--accent-2);
+    box-shadow: 0 0 12px rgba(29, 158, 117, 0.5);
+  }
+
+  .cc-milestone.current::before {
+    background: var(--accent-3);
+    border-color: var(--accent-3);
+    box-shadow: 0 0 12px rgba(239, 159, 39, 0.6);
+    animation: pulseRing 2s ease-in-out infinite;
+  }
+
+  @keyframes pulseRing {
+    0%, 100% { box-shadow: 0 0 8px rgba(239, 159, 39, 0.4); }
+    50% { box-shadow: 0 0 18px rgba(239, 159, 39, 0.8); }
+  }
+
+  .cc-milestone-name {
+    font-size: 10px;
+    color: var(--text-bright);
+    margin-bottom: 2px;
+    letter-spacing: 0.5px;
+  }
+
+  .cc-milestone-date {
+    font-size: 9px;
+    color: var(--text-dim);
+  }
+
+  /* Empty states */
+  .cc-empty {
+    text-align: center;
+    padding: 24px 16px;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    border: 1px dashed var(--border);
+    border-radius: 4px;
+  }
+
+  /* Sync indicator */
+  .cc-sync {
+    position: absolute;
+    bottom: 12px; right: 16px;
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    opacity: 0.6;
+    z-index: 10;
+  }
+
+  .cc-sync-dot {
+    width: 4px; height: 4px;
+    background: var(--accent-2);
+    border-radius: 50%;
+  }
+
+  .cc-sync.saving .cc-sync-dot {
+    background: var(--accent-3);
+    animation: blink 0.6s infinite;
+  }
+
+  /* Scanlines effect */
+  .cc-scan {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent 0px,
+      transparent 3px,
+      rgba(255,255,255,0.005) 3px,
+      rgba(255,255,255,0.005) 4px
+    );
+    z-index: 1;
+  }
+</style>
+
+<div class="lxy-cc">
+  <div class="cc-scan"></div>
+
+  <div class="cc-header">
+    <div class="cc-brand">
+      <div class="cc-logo"></div>
+      <div class="cc-title-block">
+        <div class="cc-title">LIFEXY · COMMAND CENTER</div>
+        <div class="cc-subtitle" id="cc-system-info">Sistema interno · Comandante Agus</div>
+      </div>
+    </div>
+    <div class="cc-status">
+      <div class="cc-status-pill">
+        <div class="cc-status-dot"></div>
+        <span>Sistema activo</span>
+      </div>
+      <span id="cc-clock">--:--:--</span>
+    </div>
+  </div>
+
+  <div class="cc-grid">
+
+    <div class="cc-panel cc-mission">
+      <div class="cc-stat">
+        <div class="cc-stat-label">Día del proyecto</div>
+        <div class="cc-stat-value" id="cc-days">--</div>
+        <div class="cc-stat-meta">desde inicio</div>
+      </div>
+      <div class="cc-stat">
+        <div class="cc-stat-label">Fase actual</div>
+        <div class="cc-stat-value">01</div>
+        <div class="cc-stat-meta">construcción</div>
+      </div>
+      <div class="cc-stat">
+        <div class="cc-stat-label">Tareas pendientes</div>
+        <div class="cc-stat-value" id="cc-pending-count">0</div>
+        <div class="cc-stat-meta" id="cc-pending-meta">--</div>
+      </div>
+      <div class="cc-stat">
+        <div class="cc-stat-label">Notas</div>
+        <div class="cc-stat-value" id="cc-notes-count">0</div>
+        <div class="cc-stat-meta">capturadas</div>
+      </div>
+      <div class="cc-stat">
+        <div class="cc-stat-label">Documentos</div>
+        <div class="cc-stat-value">8</div>
+        <div class="cc-stat-meta">en archivo</div>
+      </div>
+    </div>
+
+    <div class="cc-panel cc-tasks">
+      <div class="cc-panel-header">
+        <div class="cc-panel-label">Tareas pendientes</div>
+        <div class="cc-panel-id">SECTOR_01</div>
+      </div>
+      <div class="cc-task-input">
+        <input type="text" id="cc-task-text" placeholder="Nueva tarea..." maxlength="200" />
+        <select id="cc-task-priority">
+          <option value="alta">Alta</option>
+          <option value="media" selected>Media</option>
+          <option value="baja">Baja</option>
+        </select>
+        <button id="cc-task-add">Agregar</button>
+      </div>
+      <div class="cc-tasks-list" id="cc-tasks-list"></div>
+    </div>
+
+    <div class="cc-panel">
+      <div class="cc-panel-header">
+        <div class="cc-panel-label">Notas rápidas</div>
+        <div class="cc-panel-id">SECTOR_02</div>
+      </div>
+      <div class="cc-notes-input">
+        <textarea id="cc-note-text" placeholder="Capturá una idea, decisión, lo que sea..."></textarea>
+        <div class="cc-notes-controls">
+          <select id="cc-note-tipo">
+            <option value="idea">Idea</option>
+            <option value="bug">Bug</option>
+            <option value="decision">Decisión</option>
+            <option value="recordatorio">Recordatorio</option>
+          </select>
+          <button id="cc-note-add">Capturar</button>
+        </div>
+      </div>
+      <div class="cc-notes-list" id="cc-notes-list"></div>
+    </div>
+
+    <div class="cc-panel">
+      <div class="cc-panel-header">
+        <div class="cc-panel-label">Archivos del proyecto</div>
+        <div class="cc-panel-id">SECTOR_03</div>
+      </div>
+      <div class="cc-docs-list" id="cc-docs-list"></div>
+    </div>
+
+    <div class="cc-panel cc-timeline">
+      <div class="cc-panel-header">
+        <div class="cc-panel-label">Trayectoria de misión</div>
+        <div class="cc-panel-id">SECTOR_04</div>
+      </div>
+      <div class="cc-timeline-track">
+        <div class="cc-timeline-line"></div>
+        <div class="cc-milestones">
+          <div class="cc-milestone done">
+            <div class="cc-milestone-name">Manifesto</div>
+            <div class="cc-milestone-date">Marzo</div>
+          </div>
+          <div class="cc-milestone done">
+            <div class="cc-milestone-name">Onboarding</div>
+            <div class="cc-milestone-date">Abril</div>
+          </div>
+          <div class="cc-milestone done">
+            <div class="cc-milestone-name">Motor v1</div>
+            <div class="cc-milestone-date">25 abr</div>
+          </div>
+          <div class="cc-milestone current">
+            <div class="cc-milestone-name">Home + Cards</div>
+            <div class="cc-milestone-date">Esta semana</div>
+          </div>
+          <div class="cc-milestone">
+            <div class="cc-milestone-name">Pool frases</div>
+            <div class="cc-milestone-date">Mayo</div>
+          </div>
+          <div class="cc-milestone">
+            <div class="cc-milestone-name">Beta nativa</div>
+            <div class="cc-milestone-date">Junio</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="cc-sync" id="cc-sync">
+    <div class="cc-sync-dot"></div>
+    <span id="cc-sync-text">Sincronizado</span>
+  </div>
+</div>
+
+<script>
+(async function() {
+  const LXY_TASKS_KEY = 'lxy_tasks';
+  const LXY_NOTES_KEY = 'lxy_notes';
+  const LXY_PROJECT_START = new Date('2026-03-15');
+
+  const initialTasks = [
+    { id: 't1', text: 'Convertir todos los HTML a Markdown para el repo', priority: 'media', done: false, ts: Date.now() },
+    { id: 't2', text: 'Setup de Vercel para demo pública sin exponer código', priority: 'alta', done: false, ts: Date.now() },
+    { id: 't3', text: 'Subir docs estratégicos al repo privado de GitHub', priority: 'alta', done: false, ts: Date.now() },
+    { id: 't4', text: 'Construir home con las 5 cards conectadas al motor', priority: 'alta', done: false, ts: Date.now() },
+    { id: 't5', text: 'Documentar fórmulas específicas de cada stat individual', priority: 'media', done: false, ts: Date.now() },
+    { id: 't6', text: 'Escribir pool de 260 frases para card de GoCopilot', priority: 'media', done: false, ts: Date.now() },
+    { id: 't7', text: 'Escribir pool de 60-72 desafíos del protocolo', priority: 'media', done: false, ts: Date.now() },
+    { id: 't8', text: 'Registrar marca "LifeXY" en España', priority: 'baja', done: false, ts: Date.now() },
+    { id: 't9', text: 'Preparar video inspirador antes de invitar testers', priority: 'baja', done: false, ts: Date.now() },
+    { id: 't10', text: 'Renombrar repo de LXY a algo más neutro', priority: 'baja', done: false, ts: Date.now() }
+  ];
+
+  const initialNotes = [
+    { id: 'n1', text: 'Las stats internas tienen pesos diferenciados, no igualdad. Más realista contra la biología real.', tipo: 'decision', date: '25 abr' },
+    { id: 'n2', text: 'Voz de GoCopilot: nada de jerga, sin números, sin chistes, sin mística. "Tu cuerpo" no "el cuerpo".', tipo: 'decision', date: '24 abr' },
+    { id: 'n3', text: 'El protocolo del día se arma matemáticamente leyendo el estado de las 5 cards (grupos). Cero IA.', tipo: 'idea', date: '25 abr' },
+    { id: 'n4', text: 'El Enlace = % de variables activas de la fórmula. Sube cuando el user carga genoma, wearable, sangre.', tipo: 'idea', date: '24 abr' },
+    { id: 'n5', text: 'Antes de ofrecer la app a testers, preparar video o presentación inspiradora. No solo darles el link.', tipo: 'recordatorio', date: '25 abr' }
+  ];
+
+  const docs = [
+    { id: 'd1', name: 'Manifesto · Founder', status: 'activo', tag: 'MF' },
+    { id: 'd2', name: 'Manifesto · Pitch', status: 'activo', tag: 'MP' },
+    { id: 'd3', name: 'GoCopilot · Founder', status: 'activo', tag: 'GF' },
+    { id: 'd4', name: 'GoCopilot · Pitch', status: 'activo', tag: 'GP' },
+    { id: 'd5', name: 'Motor Interno v1.0', status: 'activo', tag: 'MT' },
+    { id: 'd6', name: 'Cards del Home (anexo)', status: 'activo', tag: 'CH' },
+    { id: 'd7', name: 'Finanzas Fase 1 v3', status: 'activo', tag: 'F1' },
+    { id: 'd8', name: 'Onboarding HTML', status: 'borrador', tag: 'OB' }
+  ];
+
+  let tasks = [];
+  let notes = [];
+
+  const syncEl = document.getElementById('cc-sync');
+  const syncText = document.getElementById('cc-sync-text');
+
+  function showSync(state) {
+    if (state === 'saving') {
+      syncEl.classList.add('saving');
+      syncText.textContent = 'Guardando';
+    } else {
+      syncEl.classList.remove('saving');
+      syncText.textContent = 'Sincronizado';
+    }
+  }
+
+  async function loadFromStorage() {
+    try {
+      if (window.storage) {
+        const tRes = await window.storage.get(LXY_TASKS_KEY).catch(() => null);
+        const nRes = await window.storage.get(LXY_NOTES_KEY).catch(() => null);
+        tasks = tRes ? JSON.parse(tRes.value) : initialTasks;
+        notes = nRes ? JSON.parse(nRes.value) : initialNotes;
+      } else {
+        const t = localStorage.getItem(LXY_TASKS_KEY);
+        const n = localStorage.getItem(LXY_NOTES_KEY);
+        tasks = t ? JSON.parse(t) : initialTasks;
+        notes = n ? JSON.parse(n) : initialNotes;
+      }
+    } catch (e) {
+      tasks = initialTasks;
+      notes = initialNotes;
+    }
+  }
+
+  async function saveTasks() {
+    showSync('saving');
+    try {
+      if (window.storage) {
+        await window.storage.set(LXY_TASKS_KEY, JSON.stringify(tasks));
+      } else {
+        localStorage.setItem(LXY_TASKS_KEY, JSON.stringify(tasks));
+      }
+    } catch (e) {}
+    setTimeout(() => showSync('ok'), 400);
+  }
+
+  async function saveNotes() {
+    showSync('saving');
+    try {
+      if (window.storage) {
+        await window.storage.set(LXY_NOTES_KEY, JSON.stringify(notes));
+      } else {
+        localStorage.setItem(LXY_NOTES_KEY, JSON.stringify(notes));
+      }
+    } catch (e) {}
+    setTimeout(() => showSync('ok'), 400);
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function renderTasks() {
+    const list = document.getElementById('cc-tasks-list');
+    if (tasks.length === 0) {
+      list.innerHTML = '<div class="cc-empty">No hay tareas registradas</div>';
+    } else {
+      const sorted = [...tasks].sort((a, b) => {
+        if (a.done !== b.done) return a.done ? 1 : -1;
+        const order = { alta: 0, media: 1, baja: 2 };
+        return order[a.priority] - order[b.priority];
+      });
+      list.innerHTML = sorted.map(t => `
+        <div class="cc-task ${t.done ? 'done' : ''}" data-id="${t.id}">
+          <div class="cc-task-check" data-action="toggle"></div>
+          <div class="cc-task-text">${escapeHtml(t.text)}</div>
+          <div class="cc-task-priority ${t.priority}">${t.priority}</div>
+          <button class="cc-task-delete" data-action="delete" title="Eliminar">×</button>
+        </div>
+      `).join('');
+    }
+    document.getElementById('cc-pending-count').textContent = tasks.filter(t => !t.done).length;
+    const altaCount = tasks.filter(t => !t.done && t.priority === 'alta').length;
+    document.getElementById('cc-pending-meta').textContent = altaCount > 0 ? `${altaCount} alta prioridad` : 'todas en orden';
+  }
+
+  function renderNotes() {
+    const list = document.getElementById('cc-notes-list');
+    if (notes.length === 0) {
+      list.innerHTML = '<div class="cc-empty">Sin notas capturadas</div>';
+    } else {
+      const sorted = [...notes].reverse();
+      list.innerHTML = sorted.map(n => `
+        <div class="cc-note tipo-${n.tipo}" data-id="${n.id}">
+          <button class="cc-note-delete" data-action="delete" title="Eliminar">×</button>
+          <div class="cc-note-meta">
+            <div class="cc-note-tag">${n.tipo}</div>
+            <div class="cc-note-date">${n.date}</div>
+          </div>
+          <div class="cc-note-text">${escapeHtml(n.text)}</div>
+        </div>
+      `).join('');
+    }
+    document.getElementById('cc-notes-count').textContent = notes.length;
+  }
+
+  function renderDocs() {
+    const list = document.getElementById('cc-docs-list');
+    list.innerHTML = docs.map(d => `
+      <div class="cc-doc">
+        <div class="cc-doc-icon">${d.tag}</div>
+        <div class="cc-doc-name">${d.name}</div>
+        <div class="cc-doc-status ${d.status}">${d.status}</div>
+      </div>
+    `).join('');
+  }
+
+  function updateClock() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2, '0');
+    const m = String(now.getMinutes()).padStart(2, '0');
+    const s = String(now.getSeconds()).padStart(2, '0');
+    document.getElementById('cc-clock').textContent = `${h}:${m}:${s}`;
+    const days = Math.floor((now - LXY_PROJECT_START) / 86400000);
+    document.getElementById('cc-days').textContent = days;
+  }
+
+  function setupTaskEvents() {
+    document.getElementById('cc-task-add').addEventListener('click', addTask);
+    document.getElementById('cc-task-text').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addTask();
+    });
+    document.getElementById('cc-tasks-list').addEventListener('click', (e) => {
+      const action = e.target.dataset.action;
+      if (!action) return;
+      const taskEl = e.target.closest('.cc-task');
+      if (!taskEl) return;
+      const id = taskEl.dataset.id;
+      const task = tasks.find(t => t.id === id);
+      if (!task) return;
+      if (action === 'toggle') {
+        task.done = !task.done;
+      } else if (action === 'delete') {
+        tasks = tasks.filter(t => t.id !== id);
+      }
+      renderTasks();
+      saveTasks();
+    });
+  }
+
+  function addTask() {
+    const input = document.getElementById('cc-task-text');
+    const priority = document.getElementById('cc-task-priority').value;
+    const text = input.value.trim();
+    if (!text) return;
+    tasks.push({
+      id: 't_' + Date.now(),
+      text,
+      priority,
+      done: false,
+      ts: Date.now()
+    });
+    input.value = '';
+    renderTasks();
+    saveTasks();
+  }
+
+  function setupNoteEvents() {
+    document.getElementById('cc-note-add').addEventListener('click', addNote);
+    document.getElementById('cc-notes-list').addEventListener('click', (e) => {
+      if (e.target.dataset.action !== 'delete') return;
+      const noteEl = e.target.closest('.cc-note');
+      if (!noteEl) return;
+      const id = noteEl.dataset.id;
+      notes = notes.filter(n => n.id !== id);
+      renderNotes();
+      saveNotes();
+    });
+  }
+
+  function addNote() {
+    const input = document.getElementById('cc-note-text');
+    const tipo = document.getElementById('cc-note-tipo').value;
+    const text = input.value.trim();
+    if (!text) return;
+    const now = new Date();
+    const date = `${now.getDate()} ${['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][now.getMonth()]}`;
+    notes.push({
+      id: 'n_' + Date.now(),
+      text,
+      tipo,
+      date
+    });
+    input.value = '';
+    renderNotes();
+    saveNotes();
+  }
+
+  await loadFromStorage();
+  renderTasks();
+  renderNotes();
+  renderDocs();
+  setupTaskEvents();
+  setupNoteEvents();
+  updateClock();
+  setInterval(updateClock, 1000);
+})();
+</script>

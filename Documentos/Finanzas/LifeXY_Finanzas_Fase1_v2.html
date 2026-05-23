@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>LifeXY · Finanzas Fase 1 (V2)</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;background:#f7f6f2;color:#2c2c2a;line-height:1.6;padding:40px 20px}
+.wrap{max-width:920px;margin:0 auto}
+h1{font-size:30px;font-weight:500;margin-bottom:6px;letter-spacing:-.5px}
+h2{font-size:21px;font-weight:500;margin:44px 0 18px;padding-bottom:10px;border-bottom:1px solid rgba(0,0,0,.1);letter-spacing:-.3px}
+h3{font-size:16px;font-weight:500;margin:24px 0 12px;color:#444}
+.sub{color:#6a6a66;font-size:15.5px;margin-bottom:8px}
+.version{display:inline-block;padding:3px 10px;background:#0F6E56;color:#fff;border-radius:12px;font-size:12px;font-weight:500;margin-bottom:32px;margin-top:4px}
+p{margin-bottom:12px;color:#3d3d3a}
+.section{background:#fff;border-radius:12px;padding:24px;margin-bottom:20px;border:1px solid rgba(0,0,0,.06)}
+.callout{background:#eef1fb;border-left:3px solid #378ADD;padding:14px 18px;margin:16px 0;border-radius:6px;font-size:14.5px}
+.callout.green{background:#e1f5ee;border-left-color:#0F6E56}
+.callout.amber{background:#faeeda;border-left-color:#BA7517}
+.callout.red{background:#fceaea;border-left-color:#a32d2d}
+.callout.purple{background:#eeedfe;border-left-color:#534AB7}
+.cost-item{display:flex;justify-content:space-between;align-items:flex-start;padding:12px 0;border-bottom:1px solid rgba(0,0,0,.05)}
+.cost-item:last-child{border:0}
+.cost-item .label{flex:1}
+.cost-item .label .name{font-weight:500;font-size:15px;margin-bottom:4px}
+.cost-item .label .desc{font-size:13px;color:#6a6a66;line-height:1.5}
+.cost-item .amount{font-weight:500;color:#2c2c2a;white-space:nowrap;padding-left:16px;font-size:15px}
+.total-row{padding:16px 0 8px;border-top:2px solid #2c2c2a;margin-top:12px;display:flex;justify-content:space-between;font-weight:500;font-size:16px}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+th{background:#2c2c2a;color:#fff;padding:10px 8px;text-align:left;font-weight:500;font-size:12.5px}
+th.num{text-align:right}
+td{padding:10px 8px;border-bottom:1px solid rgba(0,0,0,.08);vertical-align:middle}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.highlight{background:#e1f5ee;font-weight:500}
+tr.redish{background:#fceaea}
+tr:hover{background:rgba(0,0,0,.02)}
+tr.highlight:hover{background:#d1ebde}
+.legend{font-size:13px;color:#6a6a66;margin-top:8px;font-style:italic}
+.glossary{background:#f1efe8;border-radius:10px;padding:20px 24px;margin-bottom:28px}
+.glossary dt{font-weight:500;margin-top:10px;color:#2c2c2a;font-size:14.5px}
+.glossary dd{color:#5f5e5a;font-size:14px;margin-left:0;margin-top:2px;line-height:1.5}
+.glossary dd:first-of-type{margin-top:4px}
+.final{background:#2c2c2a;color:#f7f6f2;padding:28px 32px;border-radius:12px;margin-top:32px}
+.final h2{color:#fff;border-color:rgba(255,255,255,.2);margin-top:0}
+.final p{color:#d3d1c7}
+.final strong{color:#fff}
+.tiers{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+.tier{background:#fff;border:1px solid rgba(0,0,0,.1);border-radius:10px;padding:20px}
+.tier.free{border-color:#7F77DD}
+.tier.paid{border-color:#0F6E56}
+.tier h3{margin-top:0;display:flex;justify-content:space-between;align-items:center}
+.tier .badge{font-size:12px;padding:2px 10px;border-radius:10px;background:#f1efe8;color:#5f5e5a}
+.tier.free .badge{background:#eeedfe;color:#3C3489}
+.tier.paid .badge{background:#e1f5ee;color:#085041}
+.tier ul{list-style:none;padding:0;font-size:14px}
+.tier li{padding:6px 0;padding-left:22px;position:relative;color:#3d3d3a}
+.tier li::before{content:"✓";position:absolute;left:0;color:#0F6E56;font-weight:500}
+.tier .no::before{content:"—";color:#B4B2A9}
+.tier .price{font-size:22px;font-weight:500;margin:10px 0 4px}
+.tier .cost-ref{font-size:12px;color:#888;margin-bottom:10px;padding-bottom:10px;border-bottom:1px dashed rgba(0,0,0,.08)}
+.footer{text-align:center;color:#9c9a92;font-size:13px;margin-top:40px;padding-top:20px;border-top:1px solid rgba(0,0,0,.08)}
+.bold{font-weight:500}
+.example-box{background:#faeeda;border-radius:8px;padding:16px 20px;margin:12px 0;font-size:14px;border:1px solid #EF9F27}
+.example-box .before{color:#854F0B;text-decoration:line-through;display:block;margin-bottom:6px}
+.example-box .after{color:#2c2c2a;font-weight:500;display:block}
+@media (max-width:720px){.tiers{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>LifeXY · Finanzas Fase 1</h1>
+<p class="sub">Bootstrap sin chat · Arquitectura Free-lógica / Paid-IA · Proyección 12 meses</p>
+<span class="version">Versión 2 · Modelo corregido</span>
+
+<div class="glossary">
+<h3 style="margin-top:0">Glosario</h3>
+<dl>
+<dt>MRR (Monthly Recurring Revenue)</dt>
+<dd>El dinero que entra cada mes por suscripciones activas.</dd>
+<dt>Paid</dt>
+<dd>Usuario que paga la suscripción ($4.99/mes).</dd>
+<dt>Free</dt>
+<dd>Usuario que usa LifeXY gratis con lógica y pool estático.</dd>
+<dt>Conversión</dt>
+<dd>Porcentaje de usuarios que pasan de free a paid. Proyección: 15%.</dd>
+<dt>Punto de equilibrio (break-even)</dt>
+<dd>Mes donde los ingresos acumulados igualan los costos acumulados. A partir de ahí el producto te devolvió todo lo invertido y genera ganancia neta.</dd>
+<dt>Costos fijos</dt>
+<dd>Gastos recurrentes independientes del número de usuarios (Claude Max, dominio, stores).</dd>
+<dt>Costos variables</dt>
+<dd>Gastos que crecen con la cantidad de usuarios (API, Stripe, Supabase Pro).</dd>
+<dt>Margen</dt>
+<dd>Lo que queda después de pagar todos los costos del mes. La ganancia real.</dd>
+<dt>Saldo acumulado</dt>
+<dd>Suma de todos los márgenes mensuales desde el mes 0. Negativo = inversión personal. Positivo = ganancia neta.</dd>
+<dt>Pool estático</dt>
+<dd>Archivo con ~400-500 frases pre-escritas por nosotros, con triggers. Cero costo por uso.</dd>
+<dt>Template con variables</dt>
+<dd>Frase con huecos dinámicos que se llenan con data local. Ejemplo: "Dormiste {comparacion} lo que venías." Cero IA.</dd>
+<dt>Branching por keyword</dt>
+<dd>Lógica que elige variante de frase según la keyword del onboarding del usuario.</dd>
+</dl>
+</div>
+
+<h2>1. Filosofía del modelo</h2>
+<p>La clave de Fase 1 está en separar claramente qué hace cada tier:</p>
+
+<div class="tiers">
+<div class="tier free">
+<h3>Free <span class="badge">Lógica + Pool</span></h3>
+<div class="price">$0</div>
+<div class="cost-ref">Costo real: ~$0.01/mes por usuario</div>
+<ul>
+<li>Pool estático de ~400-500 frases escritas por nosotros</li>
+<li>Templates con variables locales (datos del teléfono)</li>
+<li>Branching por keyword del onboarding</li>
+<li>Scoring local para elegir la mejor frase según contexto</li>
+<li>Cristales (logros) desbloqueables</li>
+<li>1 cristal genético revelado al subir genoma</li>
+<li class="no">Síntesis semanales</li>
+<li class="no">IA generativa en tiempo real</li>
+<li class="no">Cristales genéticos ilimitados</li>
+</ul>
+</div>
+<div class="tier paid">
+<h3>Paid <span class="badge">Lógica + IA real</span></h3>
+<div class="price">$4.99/mes</div>
+<div class="cost-ref">Costo real: ~$0.25/mes por usuario</div>
+<ul>
+<li>Todo lo del free +</li>
+<li>Claude Haiku activo para observaciones frescas y variedad</li>
+<li>Síntesis semanales con Claude Opus (narrativa larga)</li>
+<li>Observaciones contextuales en momentos borde</li>
+<li>Todos los cristales genéticos desbloqueados (~50-100)</li>
+<li>Procesamiento genético profundo al subir genoma</li>
+</ul>
+</div>
+</div>
+
+<div class="callout purple">
+<strong>El truco:</strong> el free se siente <em>completo</em>, no limitado. La lógica más el pool dan una experiencia muy rica sin gastarnos dinero recurrente. El paid agrega profundidad de IA donde realmente aporta.
+</div>
+
+<h2>2. Cómo se traducen los datos sin mostrar números crudos</h2>
+<p>El principio: nunca le mostramos un número frío al usuario. Traducimos todo a lenguaje humano con implicación práctica. Esto se hace con lógica + templates, no con IA.</p>
+
+<div class="example-box">
+<span class="before">"Dormiste 6.3 horas (20% menos que tu promedio de 7.9h)"</span>
+<span class="after">"Dormiste menos de lo que venías. Puede que notes más cansancio hoy — si podés, afloja."</span>
+</div>
+
+<div class="example-box">
+<span class="before">"HRV: 48ms (score: bajo)"</span>
+<span class="after">"El cuerpo viene cargado. Hoy convenimos con menos exigencia."</span>
+</div>
+
+<p style="font-size:14px;color:#5f5e5a">Todo esto se resuelve con un if simple + una frase del pool. Parece generado por IA. No lo es.</p>
+
+<h2>3. Costos fijos mensuales</h2>
+<p>Tenés que pagar estos costos aunque no haya un solo usuario. Son la base que te permite existir.</p>
+
+<div class="section">
+<div class="cost-item">
+<div class="label">
+<div class="name">Claude Max</div>
+<div class="desc">Tu herramienta de trabajo para construir LifeXY (no es costo del producto en sí). Suscripción personal a Anthropic.</div>
+</div>
+<div class="amount">$100/mes</div>
+</div>
+<div class="cost-item">
+<div class="label">
+<div class="name">Apple Developer Program</div>
+<div class="desc">Obligatorio para publicar en App Store. $99/año amortizado.</div>
+</div>
+<div class="amount">$8/mes</div>
+</div>
+<div class="cost-item">
+<div class="label">
+<div class="name">Google Play Console</div>
+<div class="desc">Pago único de $25 amortizado durante el primer año.</div>
+</div>
+<div class="amount">$2/mes</div>
+</div>
+<div class="cost-item">
+<div class="label">
+<div class="name">Dominio lifexy.app</div>
+<div class="desc">$12/año en Namecheap.</div>
+</div>
+<div class="amount">$1/mes</div>
+</div>
+<div class="cost-item">
+<div class="label">
+<div class="name">Hosting (Vercel free)</div>
+<div class="desc">El plan gratis de Vercel cubre decenas de miles de visitas.</div>
+</div>
+<div class="amount">$0/mes</div>
+</div>
+<div class="cost-item">
+<div class="label">
+<div class="name">Supabase (free tier)</div>
+<div class="desc">Cubre hasta 50,000 usuarios autenticados y 500MB de base de datos.</div>
+</div>
+<div class="amount">$0/mes</div>
+</div>
+<div class="total-row">
+<span>Total fijo</span>
+<span>$111/mes</span>
+</div>
+</div>
+
+<h2>4. Costos variables por usuario</h2>
+
+<div class="section">
+<h3>Por usuario FREE (casi nada)</h3>
+<p style="font-size:14px;color:#5f5e5a">El user free no activa IA recurrente. Toda su experiencia es pool + lógica + templates + branching por keyword. Solo cargamos procesamiento básico.</p>
+<div class="cost-item">
+<div class="label">
+<div class="name">Supabase (datos del usuario, sesiones)</div>
+<div class="desc">Almacenamiento y lecturas básicas. Proporcional al uso.</div>
+</div>
+<div class="amount">~$0.008/mes</div>
+</div>
+<div class="cost-item">
+<div class="label">
+<div class="name">Observaciones</div>
+<div class="desc">100% pool estático + templates con datos locales. Sin API.</div>
+</div>
+<div class="amount">$0</div>
+</div>
+<div class="cost-item">
+<div class="label">
+<div class="name">Cristal genético único (si sube genoma)</div>
+<div class="desc">Se procesan los top 3 SNPs con Haiku, se guarda 1 cristal revelado. Los otros quedan bloqueados (paywall visual).</div>
+</div>
+<div class="amount">~$0.002/mes amortizado</div>
+</div>
+<div class="total-row">
+<span>Total user free</span>
+<span>~$0.01/mes</span>
+</div>
+</div>
+
+<div class="section">
+<h3>Por usuario PAID ($4.99/mes)</h3>
+<p style="font-size:14px;color:#5f5e5a">El paid activa IA real donde aporta diferencia clara. Costos calculados con prompt caching activado (90% descuento en input cacheado).</p>
+<div class="cost-item">
+<div class="label">
+<div class="name">Claude Haiku 4.5 · observaciones contextuales</div>
+<div class="desc">Activado cuando el pool no cubre bien una combinación específica. Aproximadamente 15-20% de las observaciones. Resto viene del pool igual que free.</div>
+</div>
+<div class="amount">~$0.10/mes</div>
+</div>
+<div class="cost-item">
+<div class="label">
+<div class="name">Claude Opus · síntesis semanal</div>
+<div class="desc">Una síntesis larga por semana con contexto completo del usuario. 4 por mes.</div>
+</div>
+<div class="amount">~$0.06/mes</div>
+</div>
+<div class="cost-item">
+<div class="label">
+<div class="name">Procesamiento genético completo (una vez)</div>
+<div class="desc">Al subir el genoma, generamos las 50-100 comparaciones personalizadas con Opus + caching. Se paga una vez, se amortiza durante toda la vida del usuario.</div>
+</div>
+<div class="amount">~$0.05/mes amortizado</div>
+</div>
+<div class="cost-item">
+<div class="label">
+<div class="name">Supabase / infra / DB</div>
+<div class="desc">Datos, caché, memoria. Mayor que free por mayor uso.</div>
+</div>
+<div class="amount">~$0.04/mes</div>
+</div>
+<div class="cost-item">
+<div class="label">
+<div class="name">Stripe fees (procesamiento de pagos)</div>
+<div class="desc">Aproximadamente 3% de $4.99.</div>
+</div>
+<div class="amount">~$0.15/mes</div>
+</div>
+<div class="total-row">
+<span>Total user paid</span>
+<span>~$0.40/mes</span>
+</div>
+</div>
+
+<div class="callout green">
+<strong>Margen por usuario paid:</strong> $4.99 − $0.40 = <strong>$4.59/mes</strong>.<br>
+Margen bruto del producto: <strong>92%</strong>. Esto es excepcional para SaaS — Character.AI está por debajo del 30%.
+</div>
+
+<h2>5. Proyección a 12 meses</h2>
+<p>Conversión asumida: 15%. Precio paid: $4.99. Crecimiento orgánico moderado.</p>
+
+<table>
+<thead>
+<tr>
+<th>Mes</th>
+<th class="num">Users<br>totales</th>
+<th class="num">Free</th>
+<th class="num">Paid</th>
+<th class="num">MRR</th>
+<th class="num">Fijos</th>
+<th class="num">Costo<br>free</th>
+<th class="num">Costo<br>paid</th>
+<th class="num">Margen<br>mes</th>
+<th class="num">Saldo<br>acumulado</th>
+</tr>
+</thead>
+<tbody>
+<tr class="redish">
+<td>0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">$0</td><td class="num">$111</td><td class="num">$0</td><td class="num">$0</td><td class="num">−$111</td><td class="num">−$111</td>
+</tr>
+<tr class="redish">
+<td>1</td><td class="num">30</td><td class="num">30</td><td class="num">0</td><td class="num">$0</td><td class="num">$111</td><td class="num">$0</td><td class="num">$0</td><td class="num">−$111</td><td class="num">−$222</td>
+</tr>
+<tr class="redish">
+<td>2</td><td class="num">80</td><td class="num">80</td><td class="num">0</td><td class="num">$0</td><td class="num">$111</td><td class="num">$1</td><td class="num">$0</td><td class="num">−$112</td><td class="num">−$334</td>
+</tr>
+<tr>
+<td>3</td><td class="num">300</td><td class="num">255</td><td class="num">45</td><td class="num">$225</td><td class="num">$111</td><td class="num">$3</td><td class="num">$18</td><td class="num">+$93</td><td class="num">−$241</td>
+</tr>
+<tr class="highlight">
+<td>4</td><td class="num">600</td><td class="num">510</td><td class="num">90</td><td class="num">$449</td><td class="num">$111</td><td class="num">$5</td><td class="num">$36</td><td class="num">+$297</td><td class="num">+$56</td>
+</tr>
+<tr>
+<td>5</td><td class="num">1,000</td><td class="num">850</td><td class="num">150</td><td class="num">$749</td><td class="num">$111</td><td class="num">$9</td><td class="num">$60</td><td class="num">+$569</td><td class="num">+$625</td>
+</tr>
+<tr>
+<td>6</td><td class="num">1,500</td><td class="num">1,275</td><td class="num">225</td><td class="num">$1,123</td><td class="num">$111</td><td class="num">$13</td><td class="num">$90</td><td class="num">+$909</td><td class="num">+$1,534</td>
+</tr>
+<tr>
+<td>7</td><td class="num">2,200</td><td class="num">1,870</td><td class="num">330</td><td class="num">$1,647</td><td class="num">$111</td><td class="num">$19</td><td class="num">$132</td><td class="num">+$1,385</td><td class="num">+$2,919</td>
+</tr>
+<tr>
+<td>8</td><td class="num">3,000</td><td class="num">2,550</td><td class="num">450</td><td class="num">$2,246</td><td class="num">$136</td><td class="num">$26</td><td class="num">$180</td><td class="num">+$1,904</td><td class="num">+$4,823</td>
+</tr>
+<tr>
+<td>9</td><td class="num">4,000</td><td class="num">3,400</td><td class="num">600</td><td class="num">$2,994</td><td class="num">$136</td><td class="num">$34</td><td class="num">$240</td><td class="num">+$2,584</td><td class="num">+$7,407</td>
+</tr>
+<tr>
+<td>10</td><td class="num">5,500</td><td class="num">4,675</td><td class="num">825</td><td class="num">$4,117</td><td class="num">$136</td><td class="num">$47</td><td class="num">$330</td><td class="num">+$3,604</td><td class="num">+$11,011</td>
+</tr>
+<tr>
+<td>11</td><td class="num">7,500</td><td class="num">6,375</td><td class="num">1,125</td><td class="num">$5,614</td><td class="num">$161</td><td class="num">$64</td><td class="num">$450</td><td class="num">+$4,939</td><td class="num">+$15,950</td>
+</tr>
+<tr class="highlight">
+<td>12</td><td class="num">10,000</td><td class="num">8,500</td><td class="num">1,500</td><td class="num">$7,485</td><td class="num">$161</td><td class="num">$85</td><td class="num">$600</td><td class="num">+$6,639</td><td class="num">+$22,589</td>
+</tr>
+</tbody>
+</table>
+<p class="legend">Rojo: meses en inversión personal. Verde: punto de equilibrio (mes 4) y cierre de año 1.</p>
+
+<div class="callout green">
+<strong>Punto de equilibrio adelantado:</strong> con la arquitectura Free-lógica / Paid-IA, LifeXY te devuelve todo lo invertido en el <strong>mes 4</strong>. Inversión personal máxima: <strong>$334</strong> (mes 2).
+</div>
+
+<div class="callout amber">
+<strong>Mes 8</strong>: Supabase sale del free tier y sumás $25/mes. <strong>Mes 11</strong>: con 6K+ usuarios, Supabase Pro sube a $50/mes. Ya contemplado.
+</div>
+
+<h2>6. Escenarios alternativos</h2>
+
+<h3>Escenario pesimista · conversión 8%</h3>
+<table>
+<thead>
+<tr><th>Mes</th><th class="num">Paid</th><th class="num">MRR</th><th class="num">Margen mes</th><th class="num">Saldo acumulado</th></tr>
+</thead>
+<tbody>
+<tr><td>3</td><td class="num">24</td><td class="num">$120</td><td class="num">+$0</td><td class="num">−$334</td></tr>
+<tr><td>6</td><td class="num">120</td><td class="num">$599</td><td class="num">+$435</td><td class="num">−$27</td></tr>
+<tr class="highlight"><td>7</td><td class="num">176</td><td class="num">$878</td><td class="num">+$685</td><td class="num">+$658</td></tr>
+<tr><td>12</td><td class="num">800</td><td class="num">$3,992</td><td class="num">+$3,520</td><td class="num">+$13,700</td></tr>
+</tbody>
+</table>
+<p class="legend">Punto de equilibrio: mes 7. Año 1: ~$14K acumulados. Viable.</p>
+
+<h3>Escenario optimista · conversión 20%</h3>
+<table>
+<thead>
+<tr><th>Mes</th><th class="num">Paid</th><th class="num">MRR</th><th class="num">Margen mes</th><th class="num">Saldo acumulado</th></tr>
+</thead>
+<tbody>
+<tr class="highlight"><td>3</td><td class="num">60</td><td class="num">$299</td><td class="num">+$164</td><td class="num">−$170</td></tr>
+<tr><td>4</td><td class="num">120</td><td class="num">$599</td><td class="num">+$445</td><td class="num">+$275</td></tr>
+<tr><td>6</td><td class="num">300</td><td class="num">$1,497</td><td class="num">+$1,280</td><td class="num">+$2,930</td></tr>
+<tr><td>9</td><td class="num">800</td><td class="num">$3,992</td><td class="num">+$3,475</td><td class="num">+$11,650</td></tr>
+<tr><td>12</td><td class="num">2,000</td><td class="num">$9,980</td><td class="num">+$8,945</td><td class="num">+$32,500</td></tr>
+</tbody>
+</table>
+<p class="legend">Punto de equilibrio: mes 4. Año 1: ~$32K acumulados.</p>
+
+<h3>Estancamiento en 1,500 users</h3>
+<p style="font-size:14px;color:#5f5e5a">¿Qué pasa si no crecés más allá de 1,500 users?</p>
+<table>
+<thead>
+<tr><th>Escenario</th><th class="num">Paid</th><th class="num">MRR</th><th class="num">Margen mensual</th></tr>
+</thead>
+<tbody>
+<tr><td>Estancado en 1,500</td><td class="num">225</td><td class="num">$1,123</td><td class="num">+$909/mes</td></tr>
+</tbody>
+</table>
+<div class="callout green">
+Aunque te estanques en 1,500 usuarios para siempre, seguís ganando <strong>$909 netos al mes</strong>. La arquitectura free-lógica hace que una base chica ya sea rentable.
+</div>
+
+<h2>7. Resumen financiero Fase 1</h2>
+
+<div class="section">
+<div class="cost-item">
+<div class="label"><div class="name">Inversión personal máxima</div><div class="desc">Momento del año donde más plata pusiste de tu bolsillo (mes 2).</div></div>
+<div class="amount">$334</div>
+</div>
+<div class="cost-item">
+<div class="label"><div class="name">Punto de equilibrio</div><div class="desc">Mes donde LifeXY devolvió todo lo invertido.</div></div>
+<div class="amount">Mes 4</div>
+</div>
+<div class="cost-item">
+<div class="label"><div class="name">Break-even con mínimos users</div><div class="desc">Paid users necesarios para cubrir costos fijos ($111 ÷ $4.59 margen).</div></div>
+<div class="amount">25 users</div>
+</div>
+<div class="cost-item">
+<div class="label"><div class="name">Costo mensual sin usuarios</div><div class="desc">Solo costos fijos durante construcción.</div></div>
+<div class="amount">$111/mes</div>
+</div>
+<div class="cost-item">
+<div class="label"><div class="name">Costo real por usuario free</div><div class="desc">Supabase + almacenamiento básico. Sin IA recurrente.</div></div>
+<div class="amount">~$0.01/mes</div>
+</div>
+<div class="cost-item">
+<div class="label"><div class="name">Costo real por usuario paid</div><div class="desc">Todo incluido (Haiku + Opus síntesis + Stripe + infra).</div></div>
+<div class="amount">~$0.40/mes</div>
+</div>
+<div class="cost-item">
+<div class="label"><div class="name">Margen por paid user</div><div class="desc">$4.99 − $0.40 = 92% bruto.</div></div>
+<div class="amount">$4.59</div>
+</div>
+<div class="cost-item">
+<div class="label"><div class="name">Saldo cierre año 1 (escenario base)</div><div class="desc">Conversión 15%, 10K users, 1.5K paid.</div></div>
+<div class="amount">+$22,589</div>
+</div>
+</div>
+
+<h2>8. Comparación con versión anterior</h2>
+
+<table>
+<thead>
+<tr><th>Métrica</th><th class="num">V1 (anterior)</th><th class="num">V2 (corregida)</th><th class="num">Diferencia</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>Costo por user free</td>
+<td class="num">$0.03/mes</td>
+<td class="num">$0.01/mes</td>
+<td class="num">−66%</td>
+</tr>
+<tr>
+<td>Costo por user paid</td>
+<td class="num">$0.85/mes</td>
+<td class="num">$0.40/mes</td>
+<td class="num">−53%</td>
+</tr>
+<tr>
+<td>Margen por paid</td>
+<td class="num">$3.99</td>
+<td class="num">$4.59</td>
+<td class="num">+15%</td>
+</tr>
+<tr>
+<td>Punto de equilibrio</td>
+<td class="num">Mes 5</td>
+<td class="num">Mes 4</td>
+<td class="num">−1 mes</td>
+</tr>
+<tr>
+<td>Inversión máxima</td>
+<td class="num">$366</td>
+<td class="num">$334</td>
+<td class="num">−9%</td>
+</tr>
+<tr>
+<td>Saldo año 1</td>
+<td class="num">+$19,569</td>
+<td class="num">+$22,589</td>
+<td class="num">+15%</td>
+</tr>
+</tbody>
+</table>
+<p class="legend">La corrección viene de asumir que observaciones del free son 100% pool + lógica (sin IA recurrente) y que el paid usa IA solo donde realmente aporta.</p>
+
+<h2>9. Riesgos reales del modelo</h2>
+
+<div class="section">
+<h3>Riesgo 1 · Tracción baja los primeros 3 meses</h3>
+<p style="font-size:14px;color:#5f5e5a">Si no conseguís ~300 users al mes 3, el punto de equilibrio se atrasa. Solución: beta cerrada con invitación personal a tu red + contenido orgánico (Substack, X, TikTok) con el manifesto.</p>
+</div>
+
+<div class="section">
+<h3>Riesgo 2 · Conversión real &lt; 8%</h3>
+<p style="font-size:14px;color:#5f5e5a">Si la gente no encuentra valor suficiente en Paid, el modelo entero fracasa. Solución: muestra de beta con feedback cualitativo antes de escalar. Iterar valor del Paid si hace falta.</p>
+</div>
+
+<div class="section">
+<h3>Riesgo 3 · Calidad del pool</h3>
+<p style="font-size:14px;color:#5f5e5a">El pool estático es el alma del free. Si son frases genéricas, LifeXY se siente vacío. Solución: inversión de tiempo real en escribir ~400-500 frases con voz cuidada.</p>
+</div>
+
+<div class="section">
+<h3>Riesgo 4 · Precio de Claude API sube</h3>
+<p style="font-size:14px;color:#5f5e5a">Anthropic bajó precios 3x en 2026. Pero podrían subir. Solución: modelo híbrido desde el día 1 (pool + Haiku), migración a modelos locales (Apple Intelligence, Gemini Nano) en V2.</p>
+</div>
+
+<div class="final">
+<h2>Lo que hay que recordar</h2>
+<p><strong>Inversión total personal necesaria: ~$500</strong> (con buffer sobre los $334 teóricos del mes 2).</p>
+<p>LifeXY Fase 1 es económicamente viable en bootstrap puro. La arquitectura Free-lógica / Paid-IA hace que una base pequeña ya sea rentable y que escalar no te funda por costos variables.</p>
+<p>Con 25 usuarios paid cubrís todos los costos fijos. Con 150 ganás $500/mes netos. Con 1,500 ganás casi $1,000/mes estancado. Cuando crezcas a Fase 2 (chat conversacional $9.99 Plus), el modelo escala bien.</p>
+<p><strong>El riesgo real no es financiero — es de tracción.</strong> Conseguir los primeros 100-300 usuarios es el trabajo más duro. Después el modelo se sostiene solo.</p>
+</div>
+
+<div class="footer">
+LifeXY · Finanzas Fase 1 · V2 · Abril 2026<br>
+Proyecciones basadas en Claude API pricing público · Haiku 4.5 · Opus 4.6/4.7 con caching activado<br>
+Todos los números son estimaciones realistas · la realidad puede variar ±30%
+</div>
+
+</div>
+</body>
+</html>
