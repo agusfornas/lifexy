@@ -1194,6 +1194,43 @@ body.chat-open .menu-trigger,body.chat-open .menu-item,body.chat-open .menu-over
   }
 }
 
+/* ===== FIRST-OPEN PULSE — respiración para que el ojo registre la burbuja
+   Diferente de .has-new (que se gatilla cuando "hay algo nuevo"): este pulso
+   es de presentación, decae con cada open y desaparece al toque.
+   La intensidad la controla JS vía --lxy-pulse-intensity (0.0 a 1.0). ===== */
+.menu-trigger.lxy-first-pulse{
+  --lxy-pulse-intensity: 1;
+  animation: lxyFirstPulse 2.6s cubic-bezier(.4,.0,.4,1) infinite;
+}
+.menu-trigger.lxy-first-pulse::before{
+  /* Halo respira en sincro con el pulso */
+  background: radial-gradient(circle,
+    rgba(190,170,255, calc(.22 * var(--lxy-pulse-intensity))) 0%,
+    rgba(140,160,255, calc(.10 * var(--lxy-pulse-intensity))) 45%,
+    transparent 72%);
+  animation: lxyFirstPulseHalo 2.6s cubic-bezier(.4,.0,.4,1) infinite;
+}
+@keyframes lxyFirstPulse{
+  0%, 100%{
+    box-shadow:
+      0 4px 16px rgba(120,100,220, calc(.10 + .04 * var(--lxy-pulse-intensity))),
+      0 0 22px rgba(140,120,240, calc(.06 + .04 * var(--lxy-pulse-intensity))),
+      inset 0 0 0 1px rgba(255,255,255, calc(.025 + .015 * var(--lxy-pulse-intensity)));
+    transform: scale(1);
+  }
+  50%{
+    box-shadow:
+      0 6px 30px rgba(140,120,240, calc(.10 + .28 * var(--lxy-pulse-intensity))),
+      0 0 56px rgba(170,150,255, calc(.06 + .26 * var(--lxy-pulse-intensity))),
+      inset 0 0 0 1px rgba(255,255,255, calc(.025 + .08 * var(--lxy-pulse-intensity)));
+    transform: scale(calc(1 + .045 * var(--lxy-pulse-intensity)));
+  }
+}
+@keyframes lxyFirstPulseHalo{
+  0%, 100%{ transform: scale(.94); opacity: calc(.20 * var(--lxy-pulse-intensity)); }
+  50%     { transform: scale(calc(1.10 + .08 * var(--lxy-pulse-intensity))); opacity: calc(.55 * var(--lxy-pulse-intensity)); }
+}
+
 /* ===== HINT DE SWIPE-UP — chevrones primeras 3 aperturas ===== */
 .swipe-chevrons{
   position: fixed;
@@ -2002,14 +2039,30 @@ body.apple-pay-open .apple-pay-overlay{
 .mutated-pill.pleno { color:rgba(170,150,255,.95); background:rgba(170,150,255,.10); }
 
 /* En modo mutado: ring SVG + icono + label del grupo se desvanecen,
-   solo queda la vista mutada (nombre stat + pill) */
+   solo queda la vista mutada (nombre stat + pill).
+   Cross-fade stagger: el que se va sale rápido (ease-in 280ms),
+   el que entra aparece más despacio con delay (ease-out 420ms, delay 140ms).
+   Evita que ambos queden simultáneamente al ~50% de opacidad. */
 .stat-card .ring-svg,
 .stat-card .ring-content,
-.stat-card .ring-label{ transition:opacity .5s ease, color .4s; }
+.stat-card .ring-label{
+  transition: opacity .42s cubic-bezier(.34,1,.64,1) .14s, color .4s;
+}
+.stat-card .ring-mutated-view{
+  transition: opacity .28s cubic-bezier(.55,.06,.68,.19);
+}
 .stat-card.muted .ring-svg,
 .stat-card.muted .ring-content,
-.stat-card.muted .ring-label{ opacity:0; pointer-events:none; }
-.stat-card.muted .ring-mutated-view{ opacity:1; pointer-events:auto; }
+.stat-card.muted .ring-label{
+  opacity:0;
+  pointer-events:none;
+  transition: opacity .28s cubic-bezier(.55,.06,.68,.19), color .4s;
+}
+.stat-card.muted .ring-mutated-view{
+  opacity:1;
+  pointer-events:auto;
+  transition: opacity .42s cubic-bezier(.34,1,.64,1) .14s;
+}
 
 /* ===== OVERLAYS COMPARTIDOS ===== */
 .lxy-overlay{position:fixed;inset:0;z-index:200;background:rgba(8,10,18,.78);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);opacity:0;pointer-events:none;transition:opacity .3s ease;display:flex;align-items:center;justify-content:center;padding:24px}
@@ -2163,6 +2216,85 @@ body.apple-pay-open .apple-pay-overlay{
 .pov-stage.dragging[data-panel="hoy"] .pov-panel-perfil,
 .pov-stage.transitioning[data-panel="hoy"] .pov-panel-perfil{
   transform: translateX(100%) translateZ(-180px) rotateY(-8deg);
+}
+
+/* ============ PEEK AFFORDANCE — primeras veces que se abre la app ============
+   MAPA y PERFIL asoman desde los bordes en un "respiro" único.
+   No es flecha ni tutorial: es el cuerpo de la app moviéndose una vez para
+   que el ojo registre que hay algo a los lados. Decay progresivo manejado
+   por JS (open 1 → 100%, open 2 → 60%, open 3 → 30%, después nunca más).
+   La variable --lxy-peek-amount la setea JS según el factor de decay. */
+@keyframes lxy-peek-mapa {
+  0%   { transform: translateX(-100%) translateZ(0px) rotateY(0deg); }
+  18%  { transform: translateX(calc(-100% + var(--lxy-peek-amount, 0px) * 0.45)) translateZ(-40px) rotateY(5deg); }
+  42%  { transform: translateX(calc(-100% + var(--lxy-peek-amount, 0px))) translateZ(-60px) rotateY(7deg); }
+  68%  { transform: translateX(calc(-100% + var(--lxy-peek-amount, 0px) * 0.3)) translateZ(-30px) rotateY(3deg); }
+  100% { transform: translateX(-100%) translateZ(0px) rotateY(0deg); }
+}
+@keyframes lxy-peek-perfil {
+  0%   { transform: translateX(100%) translateZ(0px) rotateY(0deg); }
+  18%  { transform: translateX(calc(100% - var(--lxy-peek-amount, 0px) * 0.45)) translateZ(-40px) rotateY(-5deg); }
+  42%  { transform: translateX(calc(100% - var(--lxy-peek-amount, 0px))) translateZ(-60px) rotateY(-7deg); }
+  68%  { transform: translateX(calc(100% - var(--lxy-peek-amount, 0px) * 0.3)) translateZ(-30px) rotateY(-3deg); }
+  100% { transform: translateX(100%) translateZ(0px) rotateY(0deg); }
+}
+.pov-stage.peek-affordance .pov-panel-mapa{
+  animation: lxy-peek-mapa var(--lxy-peek-duration, 1400ms) cubic-bezier(.32, .85, .45, 1) both;
+}
+.pov-stage.peek-affordance .pov-panel-perfil{
+  animation: lxy-peek-perfil var(--lxy-peek-duration, 1400ms) cubic-bezier(.32, .85, .45, 1) var(--lxy-peek-delay-perfil, 220ms) both;
+}
+
+/* "Vértebra de luz" — spine vertical sutil en el borde interno de cada panel.
+   Solo se ve cuando el panel se desplaza hacia adentro durante el peek.
+   Color por panel: azul (MAPA) / violeta (PERFIL), respetando la paleta. */
+.pov-panel-mapa::after{
+  content: '';
+  position: absolute;
+  top: 14vh;
+  bottom: 14vh;
+  right: 0;
+  width: 18px;
+  pointer-events: none;
+  background: linear-gradient(-90deg,
+    rgba(120,180,240,.55) 0%,
+    rgba(120,180,240,.25) 35%,
+    rgba(120,180,240,.06) 70%,
+    transparent 100%);
+  filter: blur(2px);
+  opacity: 0;
+  transition: opacity .35s ease;
+  border-radius: 3px;
+}
+.pov-panel-perfil::after{
+  content: '';
+  position: absolute;
+  top: 14vh;
+  bottom: 14vh;
+  left: 0;
+  width: 18px;
+  pointer-events: none;
+  background: linear-gradient(90deg,
+    rgba(170,140,240,.55) 0%,
+    rgba(170,140,240,.25) 35%,
+    rgba(170,140,240,.06) 70%,
+    transparent 100%);
+  filter: blur(2px);
+  opacity: 0;
+  transition: opacity .35s ease;
+  border-radius: 3px;
+}
+.pov-stage.peek-affordance .pov-panel-mapa::after,
+.pov-stage.peek-affordance .pov-panel-perfil::after{
+  opacity: 1;
+}
+
+/* Boost del hint estático en sincro con el peek */
+body:has(.pov-stage.peek-affordance) .pov-edge-left,
+body:has(.pov-stage.peek-affordance) .pov-edge-right{
+  opacity: 1;
+  filter: brightness(2);
+  transition: filter var(--lxy-peek-duration, 1400ms) cubic-bezier(.4, 0, .4, 1), opacity .6s ease;
 }
 
 /* Hints laterales — gradient extremadamente sutil que insinúa profundidad */
@@ -7219,6 +7351,104 @@ window.addEventListener('deviceorientation',function(e){
   document.addEventListener('wheel', function(e){
     if(e.ctrlKey) e.preventDefault();
   }, { passive: false });
+})();
+
+/* ============================================================
+   AFFORDANCE PEEK POV — solo las primeras veces que se abre
+   La idea es que el usuario no aprenda con un tutorial; el cuerpo
+   de la app respira una vez y MAPA/PERFIL asoman desde los bordes.
+   Decay: open 1 → 100%, open 2 → 60%, open 3 → 30%, después nunca más.
+   ============================================================ */
+(function povPeekAffordance(){
+  var KEY = 'lxy_home_opens';
+  var raw = parseInt(localStorage.getItem(KEY) || '0', 10);
+  var next = (isNaN(raw) ? 0 : raw) + 1;
+  try { localStorage.setItem(KEY, String(next)); } catch(e){}
+
+  // open >= 4: ya conoce la app, no hace falta
+  if(next > 3) return;
+  // Respeta usuarios con motion reducido
+  if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  var factor = next === 1 ? 1.0 : next === 2 ? 0.6 : 0.3;
+  var baseAmount = 50;  // px de asomar al 100% (≈ 13% de viewport mobile)
+  var baseDuration = 1600; // ms — respiración pausada, no tirón
+
+  function trigger(){
+    var stage = document.querySelector('.pov-stage');
+    if(!stage) return;
+    // No correr si el usuario ya empezó a interactuar
+    if(stage.classList.contains('dragging') || stage.classList.contains('transitioning')) return;
+
+    stage.style.setProperty('--lxy-peek-amount', (baseAmount * factor).toFixed(1) + 'px');
+    stage.style.setProperty('--lxy-peek-duration', baseDuration + 'ms');
+    stage.classList.add('peek-affordance');
+
+    // Pulso del orb de GoCopilot — mismo decay, duración mayor (varios ciclos).
+    // Convive con .has-new: en CSS first-pulse pisa porque está definida después.
+    // Cuando expira el affordance window, has-new sigue si todavía hay mensaje sin leer.
+    var triggerOrb = document.getElementById('trigger');
+    var pulseDuration = 7000; // ~2.6 pulsos
+    if(triggerOrb && !triggerOrb.classList.contains('open')){
+      triggerOrb.style.setProperty('--lxy-pulse-intensity', factor.toFixed(2));
+      triggerOrb.classList.add('lxy-first-pulse');
+    }
+
+    function cancel(){
+      stage.classList.remove('peek-affordance');
+      stage.style.removeProperty('--lxy-peek-amount');
+      stage.style.removeProperty('--lxy-peek-duration');
+      if(triggerOrb){
+        triggerOrb.classList.remove('lxy-first-pulse');
+        triggerOrb.style.removeProperty('--lxy-pulse-intensity');
+      }
+      stage.removeEventListener('pointerdown', cancelPeekOnly);
+      stage.removeEventListener('touchstart', cancelPeekOnly);
+      if(triggerOrb){
+        triggerOrb.removeEventListener('pointerdown', cancel);
+      }
+    }
+    function cancelPeekOnly(){
+      // Si tocan en el contenido principal, cortamos el peek pero el pulso sigue
+      stage.classList.remove('peek-affordance');
+      stage.style.removeProperty('--lxy-peek-amount');
+      stage.style.removeProperty('--lxy-peek-duration');
+      stage.removeEventListener('pointerdown', cancelPeekOnly);
+      stage.removeEventListener('touchstart', cancelPeekOnly);
+    }
+    stage.addEventListener('pointerdown', cancelPeekOnly, { once: true, passive: true });
+    stage.addEventListener('touchstart', cancelPeekOnly, { once: true, passive: true });
+    if(triggerOrb){
+      // Si el usuario toca el orb, todo el affordance termina (descubrió)
+      triggerOrb.addEventListener('pointerdown', cancel, { once: true, passive: true });
+    }
+
+    setTimeout(function(){
+      // Fin natural del peek
+      stage.classList.remove('peek-affordance');
+      stage.style.removeProperty('--lxy-peek-amount');
+      stage.style.removeProperty('--lxy-peek-duration');
+    }, baseDuration + 200);
+
+    setTimeout(function(){
+      // Fin natural del pulso
+      if(triggerOrb){
+        triggerOrb.classList.remove('lxy-first-pulse');
+        triggerOrb.style.removeProperty('--lxy-pulse-intensity');
+      }
+    }, pulseDuration);
+  }
+
+  // Esperar a que las entradas (enterFade, enterUpLeft) se asienten
+  // antes de mostrar el peek — sino se pisa con otras animaciones de entrada.
+  function start(){
+    setTimeout(trigger, 1500);
+  }
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
 })();
 
 
