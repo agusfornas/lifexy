@@ -1,8 +1,8 @@
 # MOTOR.md — LifeXY · Lógica y Fórmulas
 
 > Documento técnico interno. El corazón matemático de LifeXY.
-> Consolida: Motor Interno + Anexo 1 (Cards del Home) + Anexo 2 (Fórmulas del Home).
-> v1.0 · Abril 2026 · Confidencial · Valencia, España.
+> Consolida: Motor Interno + Anexo 1 (Cards del Home) + Anexo 2 (Fórmulas del Home) + Anexo 3 (Comportamiento del Home).
+> v1.1 · Mayo 2026 · Confidencial · Valencia, España.
 >
 > **Para Code:** leer esto antes de tocar cualquier cálculo de stats, cards, Enlace, orbe, paywall o frases de GoCopilot.
 
@@ -46,18 +46,18 @@ Comportamiento:
 - **Con genoma cargado:** G toma valores reales entre 0.5 y 2.0, modulando cada señal según la biología.
 - **Nunca se rompe:** G tiene valor neutro por defecto → robusto a datos faltantes.
 
-**Ejemplo de pizarra — misma vida, distinta genética, stat Tensión.** Ambos: HRV 60, RHR 72, día laboral estresante.
+**Ejemplo de pizarra — misma vida, distinta genética, stat Estrés** (invertida, ver §1.13). Ambos: HRV 60, RHR 72, día laboral con estresores.
 
 ```
 Persona A · COMT Met/Met (procesador lento de dopamina)
 G_HRV = 1.4 · G_RHR = 1.0 · G_contexto = 1.2
-Tensión_A = (60·0.5·1.4 + 72·0.3·1.0 + 80·0.2·1.2) · B·T·W
-          = (42 + 21.6 + 19.2) = 82.8 → TENSIÓN ALTA
+Estrés_A = (60·0.5·1.4 + 72·0.3·1.0 + 80·0.2·1.2) · B·T·W
+         = (42 + 21.6 + 19.2) = 82.8 → "Alto" (mucho estrés inferido)
 
 Persona B · COMT Val/Val (procesador rápido)
 G_HRV = 0.8 · G_RHR = 1.0 · G_contexto = 0.9
-Tensión_B = (60·0.5·0.8 + 72·0.3·1.0 + 80·0.2·0.9) · B·T·W
-          = (24 + 21.6 + 14.4) = 60.0 → TENSIÓN MEDIA-BAJA
+Estrés_B = (60·0.5·0.8 + 72·0.3·1.0 + 80·0.2·0.9) · B·T·W
+         = (24 + 21.6 + 14.4) = 60.0 → "Bien" (estrés moderado)
 ```
 
 Misma vida, mismos datos, resultados distintos. Y los dos son correctos: sus cuerpos procesan el mundo distinto.
@@ -107,7 +107,7 @@ El Enlace es el paywall natural. No se "bloquean" features — el usuario accede
 | 1 · Certeza total | 95–100% | Variantes genéticas, hora, día, clima oficial | Como hechos |
 | 2 · Alta | 85–95% | HRV medido, sueño real, contactos únicos, ritmo circadiano | Como hechos |
 | 3 · Media-alta | 70–85% | Carga ambiental, movilidad, exposición solar, foco digital | Como observaciones |
-| 4 · Aproximaciones | 55–70% | Tensión inferida sin wearable, calidad sueño inferida, rutinas | Hipótesis suaves |
+| 4 · Aproximaciones | 55–70% | Estrés inferido sin wearable, calidad sueño inferida, rutinas | Hipótesis suaves |
 | 5 · Inferencias creativas | 40–55% | Ánimo por música, personalidad inferida, hábitos alimentarios | Preguntas al usuario / no se muestran |
 
 **Regla de comunicación según Tier:** Tier 1-2 como hechos, Tier 3 como observaciones, Tier 4-5 como hipótesis suaves o preguntas. Construye confianza en lugar de prometer precisión inflada.
@@ -120,7 +120,7 @@ El Enlace es el paywall natural. No se "bloquean" features — el usuario accede
 
 **Tier 3 (70–85%):** carga ambiental, movilidad diaria, foco sostenido digital, agitación digital, exposición solar estimada, tiempo afuera, doomscrolling, reactividad a notificaciones, pattern de ejercicio, cronotipo inferido, dependencia digital, enfriamiento de vínculos, contexto grupal (filtrado), rutinario vs espontáneo, planificador vs reactivo, reserva cardiovascular (Plus).
 
-**Tier 4 (55–70%):** tensión percibida sin wearable, calidad sueño estimada, insomnio inferido, ansiedad nocturna, rumiación, procrastinación digital, fatiga cognitiva, saturación informacional, atención fragmentada, engagement con LifeXY, compromiso con protocolos, aislamiento inferido, entorno ruidoso/silencioso.
+**Tier 4 (55–70%):** estrés inferido sin wearable, calidad sueño estimada, insomnio inferido, ansiedad nocturna, rumiación, procrastinación digital, fatiga cognitiva, saturación informacional, atención fragmentada, engagement con LifeXY, compromiso con protocolos, aislamiento inferido, entorno ruidoso/silencioso.
 
 **Tier 5 (40–55%):** estado anímico musical (Spotify valence), música de consuelo, extroversión/introversión inferida, horarios de comida inferidos, regularidad alimentaria, actividad post-comida, flow state, curiosidad (apps nuevas), productividad percibida, descubrimiento musical, impacto atmosférico en ánimo.
 
@@ -168,6 +168,56 @@ Ley de retornos decrecientes: las primeras 20-30 variables dan el 70% del valor.
 - Diseño visual del orbe del Enlace con % visible.
 - Validación científica de triangulaciones Tier 2-3 en beta real.
 
+### 1.13 Stats invertidas (polaridad de fenómeno)
+
+Algunas stats miden la **cantidad inferida de un fenómeno donde más es peor** — estrés, deuda de sueño, carga ambiental, ansiedad nocturna, doomscrolling. Estas son **stats invertidas**. La distinción es estructural, no cosmética: si el motor las trata como las directas, la matemática de la card queda al revés (estrés alto subiría el bienestar de Mente).
+
+**Contrato del valor:**
+- `value` (0-100) representa **siempre** la cantidad inferida del fenómeno. Para Estrés, value=78 significa "se infiere mucho estrés".
+- El bandera `invert: true` marca que más cantidad = peor wellbeing.
+- Las stats directas (Foco, Claridad, Vínculo social activo, etc.) no llevan flag: para ellas, más value = mejor wellbeing.
+
+**Valor efectivo en la matemática:**
+
+```
+Stat_efectiva = invert ? (100 − value) : value
+Card = Σ(Stat_efectiva · I) / Σ I
+```
+
+La stat invertida aporta su **wellbeing efectivo** al promedio del grupo. Ejemplo con Mente:
+
+```
+Foco     value=92  I=1.2  no invert  → aporta 92·1.2 = 110.4
+Estrés   value=78  I=1.3  INVERTIDA  → aporta (100−78)·1.3 = 28.6
+Claridad value=88  I=1.0  no invert  → aporta 88·1.0 = 88.0
+
+Mente = (110.4 + 28.6 + 88) / (1.2+1.3+1.0) = 227/3.5 ≈ 65 → "Bien"
+```
+
+Mente baja de Pleno a Bien por el estrés alto. Correcto.
+
+**Criticidad y stat destacada:** la regla de §3.2 ("alguna stat < 30") se evalúa sobre el **valor efectivo**, no el value crudo. Estrés con value=78 tiene efectivo 22 → es crítica, aunque su `value` no esté por debajo de 30.
+
+**Render al usuario (texto vs color):**
+- **Texto del pill** = cantidad del fenómeno medido. Estrés con value=78 → "Alto" (mucho estrés). El usuario lee lo que la app infiere de él.
+- **Color del pill** = clase del wellbeing efectivo. Estrés "Alto" se pinta con la clase `bajo` (color crítico naranja/rojo). El color refleja el impacto en el bienestar, no la cantidad cruda.
+
+Esto evita el equívoco de mostrar "Estrés Alto" en verde porque la stat va alto.
+
+**Inferencia, no medición.** Una stat invertida típica (estrés, ansiedad, deuda) es **Tier 3-4 de la pirámide §1.6** — se triangula desde HRV, uso del teléfono, patrones de sueño, notificaciones. No se "mide" estrés con un sensor. La voz al usuario debe respetar §2.6: para Tier 3, "vemos signos de" / "tu Mente viene con tensión"; para Tier 4, hipótesis suave ("podría haber algo tirando hacia arriba el estrés"), no aserción. El pill "Alto" en sí es válido como abreviatura visual; el copy expandido (overlay de detalle, frases de GoCopilot) sigue el tier.
+
+**Stats invertidas conocidas (Fase 1):**
+
+| Stat | Grupo | Tier típico | Por qué invertida |
+|------|-------|-------------|--------------------|
+| Estrés (antes "Tensión percibida") | Mente | 3-4 | Más estrés = peor wellbeing mental |
+| Deuda del cuerpo | Ritmo | 2-3 | Más deuda de sueño = peor recuperación |
+| Carga ambiental | Entorno | 3 | Más ruido/contaminación/calor = peor entorno |
+
+Otras candidatas para fases futuras: insomnio inferido, ansiedad nocturna, rumiación, doomscrolling, agitación digital, jetlag social.
+
+**Decisión cerrada:** la inversión es propiedad de la stat, no de la card. La card sigue siendo "más alto = mejor" universalmente. Toda nueva stat que represente "cantidad de algo malo" debe nacer con `invert: true`; si nace sin flag, la matemática queda invertida y el render miente al usuario.
+
 ---
 
 ## PARTE 2 — ANEXO 1 · CARDS DEL HOME
@@ -180,7 +230,7 @@ NIVEL 0 · Datos crudos
   ↓
 NIVEL 1 · Stats individuales
   Stat = (Σ S · P · G) · B · T · W
-  (Energía vital, Foco, Tensión, etc.)
+  (Energía vital, Foco, Estrés, etc.)
   ↓
 NIVEL 2 · Cards del home (5 grupos)
   Card = Σ(Stat · I) / Σ I
@@ -200,16 +250,18 @@ Orden visual FIJO: **Vitalidad → Mente → Ritmo → Vínculo → Entorno**. D
 - Energía vital (peso 1.5) · Recuperación (1.0) · Movimiento (0.7)
 
 **🧠 Mente** — estado cognitivo, atención, claridad
-- Foco (1.2) · Tensión percibida (1.3) · Claridad mental (1.0)
+- Foco (1.2) · Estrés (1.3, *invertida*) · Claridad mental (1.0)
 
 **🌙 Ritmo** — sincronía con ciclos naturales, sueño, tiempos
-- Ritmo circadiano (1.0) · Calidad de sueño (1.5) · Deuda del cuerpo (1.2)
+- Ritmo circadiano (1.0) · Calidad de sueño (1.5) · Deuda del cuerpo (1.2, *invertida*)
 
 **👥 Vínculo** — conexión con otros, con lo vivo
 - Vínculo social activo (1.5) · Diversidad social (0.8) · Iniciativa de contacto (0.7)
 
 **🌍 Entorno** — el mundo afuera y cómo impacta
-- Carga ambiental (1.2) · Exposición solar (1.0) · Resonancia geográfica (0.5)
+- Carga ambiental (1.2, *invertida*) · Exposición solar (1.0) · Resonancia geográfica (0.5)
+
+> *Invertida* = más cantidad del fenómeno = peor wellbeing. Ver §1.13 para la matemática y el contrato de render.
 
 ### 2.3 Cálculo de cada card (promedio ponderado)
 
@@ -573,9 +625,90 @@ Enlace = max(Base, Base + Bonus − Decay)
 
 ---
 
+## PARTE 4 — ANEXO 3 · COMPORTAMIENTO DEL HOME
+
+> Decisiones de render y temporalidad sobre el Home. No son matemática del motor en sentido estricto, pero son contratos del Home con el usuario que estabilizan la experiencia y permiten implementarla de forma consistente.
+
+### 4.1 Tracking de tendencia (snapshot diario + chevrones)
+
+El Home no muestra solo el estado actual de cada grupo y stat — también muestra **dirección reciente**. Esto reconecta a la persona con el cambio, no solo con el punto.
+
+**Principio:** comparar contra una línea base de "hoy" persistida. Nada de comparar contra promedios poblacionales ni horizontes arbitrarios.
+
+```
+Delta(stat) = value_actual − value_baseline
+Delta(grupo) = valor_actual_grupo − valor_baseline_grupo
+```
+
+**El snapshot:**
+- Se guarda en `localStorage` con timestamp (key: `lxy_stats_snapshot_v1`).
+- Contiene `value` por stat y por grupo en el momento de la línea base.
+- TTL = 24h. Pasado eso, el siguiente render lo refresca al estado actual.
+- Resultado: la dirección refleja **"lo que cambió hoy"** vs ayer; no acumula a lo largo de la semana ni se actualiza en cada cambio.
+
+**Niveles de cambio (umbrales en valor 0-100):**
+
+| Magnitud |Δ| | Nivel | Chevrón |
+|--------------|-------|---------|
+| < 2 | estable (sin cambio relevante) | — |
+| 2–7 | suave | ↑ o ↓ |
+| ≥ 8 | fuerte | ↑↑ o ↓↓ |
+
+**Render:**
+- Chevrón a nivel **grupo** al lado del label en el carrusel del Home. Verde para `↑`, rosa para `↓`, oculto en `flat`.
+- Chevrón a nivel **stat** dentro del modo mutado de la card (cuando una stat se muestra grande con su pill).
+- Para stats invertidas (§1.13), el Δ se calcula sobre `value` directo (cantidad del fenómeno), no sobre el efectivo. Es decir, si el estrés sube, sale `↑↑` — la dirección comunica el movimiento real de la métrica, el color del pill ya resuelve la polaridad.
+
+**Tier de comunicación:** el chevrón es **Tier 2-3** (alta confianza, observación). El usuario lee un movimiento real entre dos snapshots, no una predicción. No usar lenguaje de causalidad ("subiste porque..."), sí dirección ("Mente vino hoy un poco más alta").
+
+**Primera apertura del día:** no hay snapshot previo → no se muestran chevrones. La línea base se establece silenciosamente. Esto es intencional: la primera apertura no debe disparar movimiento inventado.
+
+### 4.2 Mutación de card (rotación de stats críticas)
+
+Cuando una card tiene problemas internos, el grupo en abstracto ("Vínculo") oculta lo importante. La mutación de card es la solución: la card alterna entre su estado normal (ring + nombre del grupo) y un modo **diagnóstico** (nombre de la stat puntual + pill de estado con color del wellbeing efectivo).
+
+**Cuándo muta una card:**
+
+```
+Lista_a_rotar = (stats con efectivo < 30) ordenadas asc por efectivo
+              ∪ {featured} si Lista vacía y |Δ(featured)| ≥ 1 nivel
+```
+
+- Si hay **stats críticas**: rota por todas, de la peor a la menos peor.
+- Si **no hay críticas** pero la featured tiene tendencia notable: muestra solo la featured en una pasada.
+- Si **ni críticas ni tendencia**: la card no muta nunca. Queda en estado normal silenciosa.
+
+**Cadencia por card (tipo "errores de tablero de auto"):**
+
+| Fase | Duración | Visual |
+|------|----------|--------|
+| Pausa normal | 10 s | Ring + ícono + label del grupo. Eventual chevrón de grupo. |
+| Mutación, stat 1 | 3 s | Ring/ícono/label del grupo ocultos. Nombre stat grande + pill estado. |
+| Mutación, stat 2 | 3 s | Fade entre stat 1 y stat 2 (~280 ms). |
+| ... | 3 s | Una por una. |
+| Pausa normal | 10 s | Vuelve y loop. |
+
+**Transiciones:**
+- **Entrada a mutado:** fade simultáneo de ring/ícono/label (opacity → 0) y vista mutada (opacity → 1). ~500 ms.
+- **Salto entre stats dentro del modo mutado:** el contenedor mutado entra en estado `swapping` → fade out de nombre+pill → swap de texto/clase → fade in. ~280 ms cada lado.
+- **Salida a normal:** mismo fade que la entrada, en sentido inverso.
+
+**Tier de comunicación del pill:** **Tier 2-3** para la mayoría (HRV-derived, sueño, social). **Tier 4** para stats inferidas sin wearable. El pill como abreviatura visual ("Alto") es aceptable en cualquier tier; el copy expandido (overlay de detalle, frases de GoCopilot) escala el lenguaje según §2.6 (hecho / observación / hipótesis suave).
+
+**Coherencia con §3.2 (Stat destacada):** la primera stat de la lista de rotación coincide con `featured` cuando hay críticas. Mutar = exponer visualmente la `featured` que el motor ya eligió. No son sistemas paralelos.
+
+**Defensa contra alarmismo:** la cadencia larga en normal (10 s) + fade suaves + color del pill sin destellos garantizan que el modo mutado se sienta como **observación calma**, no como notificación urgente. El destello rojo de criticidad de la card (`.critical`) sigue actuando, pero queda subordinado a la rotación.
+
+**Reglas:**
+- Una sola card puede tener N stats rotando; cada card lleva su propio loop.
+- El loop nunca se detiene; cuando la lista se vacía (porque los valores se recuperan), la card simplemente deja de mutar sin transición especial.
+- La mutación es independiente del crítical destello del CSS (sigue funcionando — ambas señales pueden coexistir).
+
+---
+
 ## ESTADO DEL MOTOR
 
-Con el Motor Interno + Anexo 1 + Anexo 2, el motor del Home está **completo para Fase 1**.
+Con el Motor Interno + Anexo 1 + Anexo 2 + Anexo 3, el motor del Home está **completo para Fase 1**.
 
 | Fórmula | Estado |
 |---------|--------|
@@ -589,6 +722,9 @@ Con el Motor Interno + Anexo 1 + Anexo 2, el motor del Home está **completo par
 | Estado del orbe | ✅ Cerrada |
 | Anti-repetición de frases | ✅ Cerrada |
 | Enlace dinámico (Base + Bonus − Decay) | ✅ Cerrada |
+| Stats invertidas (polaridad) | ✅ Cerrada |
+| Tracking de tendencia (snapshot diario + chevrones) | ✅ Cerrada |
+| Mutación de card (rotación de críticas) | ✅ Cerrada |
 
 ### Pendientes de motor (futuro)
 - **Coeficiente de inercia η por stat** (cuán rápido reacciona cada stat a cambios en sus señales).

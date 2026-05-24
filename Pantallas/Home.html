@@ -1939,6 +1939,78 @@ body.apple-pay-open .apple-pay-overlay{
   color:rgba(255,140,130,.95);
 }
 
+/* Chevrón de tendencia: sutil, al lado del texto. Verde sube / rosa baja. */
+.ring-label{display:inline-flex;align-items:baseline;justify-content:center;gap:4px;width:100%}
+.ring-trend{
+  display:inline-block;
+  font-size:.78em;
+  font-weight:500;
+  letter-spacing:-.5px;
+  line-height:1;
+  opacity:.55;
+  transition:opacity .4s, color .4s;
+}
+.ring-trend:empty{display:none}
+.ring-trend[data-dir="up"]{color:rgba(160,230,180,.9);opacity:.75}
+.ring-trend[data-dir="down"]{color:rgba(255,170,160,.92);opacity:.85}
+.ring-trend[data-dir="flat"]{opacity:0}
+
+/* ===== Vista mutada — reemplaza el ring cuando la card alterna a una stat ===== */
+.ring-mutated-view{
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  padding:6px 4px;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .5s ease;
+  z-index:3;
+  text-align:center;
+}
+.mutated-name{
+  font-size:calc(11px + var(--fluid,0px) * .55);
+  font-weight:500;
+  line-height:1.15;
+  color:var(--tx-primary);
+  letter-spacing:.1px;
+  max-width:100%;
+  transition:opacity .28s ease;
+}
+.mutated-pill{
+  font-size:10.5px;
+  font-weight:500;
+  padding:2.5px 9px;
+  border-radius:999px;
+  color:rgba(245,248,255,.95);
+  background:rgba(255,255,255,.05);
+  letter-spacing:.2px;
+  line-height:1;
+  transition:opacity .28s ease, color .35s, background .35s;
+}
+/* Fade entre una stat y la siguiente dentro del modo mutado (tipo "DTC" rotando) */
+.ring-mutated-view.swapping .mutated-name,
+.ring-mutated-view.swapping .mutated-pill{ opacity:0; }
+.mutated-pill.bajo  { color:rgba(255,180,90,.95);  background:rgba(255,180,90,.10);  }
+.mutated-pill.suave { color:rgba(255,210,140,.92); background:rgba(255,210,140,.08); }
+.mutated-pill.bien  { color:rgba(150,220,180,.95); background:rgba(150,220,180,.09); }
+.mutated-pill.alta,
+.mutated-pill.alto  { color:rgba(150,200,255,.95); background:rgba(150,200,255,.09); }
+.mutated-pill.pleno { color:rgba(170,150,255,.95); background:rgba(170,150,255,.10); }
+
+/* En modo mutado: ring SVG + icono + label del grupo se desvanecen,
+   solo queda la vista mutada (nombre stat + pill) */
+.stat-card .ring-svg,
+.stat-card .ring-content,
+.stat-card .ring-label{ transition:opacity .5s ease, color .4s; }
+.stat-card.muted .ring-svg,
+.stat-card.muted .ring-content,
+.stat-card.muted .ring-label{ opacity:0; pointer-events:none; }
+.stat-card.muted .ring-mutated-view{ opacity:1; pointer-events:auto; }
+
 /* ===== OVERLAYS COMPARTIDOS ===== */
 .lxy-overlay{position:fixed;inset:0;z-index:200;background:rgba(8,10,18,.78);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);opacity:0;pointer-events:none;transition:opacity .3s ease;display:flex;align-items:center;justify-content:center;padding:24px}
 .lxy-overlay.on{opacity:1;pointer-events:auto}
@@ -5415,50 +5487,59 @@ window.addEventListener('deviceorientation',function(e){
     hasGenome: false,      // Si cargó genoma o no
     city: 'Valencia',
 
+    // Pesos I de stats por grupo según MOTOR §2.2 (Anexo 1).
+    // defaultFeatured = stat fija del grupo (MOTOR §3.2); featured se recalcula en recalcGroup.
     groups: {
       vitalidad: {
         value: 45, state: 'Suave', critical: false,
         stats: {
-          'Energía vital': { value: 48, state: 'Suave' },
-          'Recuperación':  { value: 40, state: 'Suave' },
-          'Movimiento':    { value: 52, state: 'Bien' }
+          'Energía vital': { value: 48, weight: 1.5, state: 'Suave' },
+          'Recuperación':  { value: 40, weight: 1.0, state: 'Suave' },
+          'Movimiento':    { value: 52, weight: 0.7, state: 'Bien' }
         },
+        defaultFeatured: 'Energía vital',
         featured: 'Energía vital'
       },
       mente: {
         value: 88, state: 'Pleno', critical: false,
         stats: {
-          'Foco':     { value: 92, state: 'Pleno' },
-          'Tensión':  { value: 22, state: 'Bajo' },
-          'Claridad': { value: 88, state: 'Pleno' }
+          'Foco':     { value: 92, weight: 1.2, state: 'Pleno' },
+          // Estrés es invertida: value = cantidad del fenómeno (78 = mucho estrés).
+          // En la matemática aporta (100-value) al promedio del grupo.
+          'Estrés':   { value: 78, weight: 1.3, invert: true, state: 'Alto' },
+          'Claridad': { value: 88, weight: 1.0, state: 'Pleno' }
         },
+        defaultFeatured: 'Foco',
         featured: 'Foco'
       },
       ritmo: {
         value: 32, state: 'Suave', critical: false,
         stats: {
-          'Calidad de sueño':   { value: 30, state: 'Suave' },
-          'Sueño profundo':     { value: 35, state: 'Suave' },
-          'Regularidad horaria':{ value: 32, state: 'Suave' }
+          'Calidad de sueño':   { value: 30, weight: 1.5, state: 'Suave' },
+          'Sueño profundo':     { value: 35, weight: 1.2, state: 'Suave' },
+          'Regularidad horaria':{ value: 32, weight: 1.0, state: 'Suave' }
         },
+        defaultFeatured: 'Calidad de sueño',
         featured: 'Calidad de sueño'
       },
       vinculo: {
         value: 18, state: 'Bajo', critical: true,
         stats: {
-          'Vínculo social activo': { value: 15, state: 'Bajo' },
-          'Diversidad de vínculos':{ value: 20, state: 'Bajo' },
-          'Iniciativa social':     { value: 22, state: 'Bajo' }
+          'Vínculo social activo': { value: 15, weight: 1.5, state: 'Bajo' },
+          'Diversidad de vínculos':{ value: 20, weight: 0.8, state: 'Bajo' },
+          'Iniciativa social':     { value: 22, weight: 0.7, state: 'Bajo' }
         },
+        defaultFeatured: 'Vínculo social activo',
         featured: 'Vínculo social activo'
       },
       entorno: {
         value: 70, state: 'Alto', critical: false,
         stats: {
-          'Carga ambiental':   { value: 65, state: 'Bien' },
-          'Exposición solar':  { value: 78, state: 'Alto' },
-          'Variabilidad':      { value: 68, state: 'Bien' }
+          'Carga ambiental':   { value: 65, weight: 1.2, state: 'Bien' },
+          'Exposición solar':  { value: 78, weight: 1.0, state: 'Alto' },
+          'Variabilidad':      { value: 68, weight: 0.5, state: 'Bien' }
         },
+        defaultFeatured: 'Exposición solar',
         featured: 'Exposición solar'
       }
     },
@@ -5775,16 +5856,46 @@ window.addEventListener('deviceorientation',function(e){
   }
 
   // ============ APLICACIÓN DE INPUTS (loop causal) ============
-  // Recalcula el valor del grupo desde el promedio de sus stats
+  // Valor efectivo de una stat para la matemática del grupo: para stats
+  // invertidas (estrés, tensión, deuda, carga ambiental, etc.), más value =
+  // peor wellbeing. Por eso aportan (100 - value) al promedio.
+  function statEffectiveValue(s){
+    if(!s) return 0;
+    return s.invert ? (100 - s.value) : s.value;
+  }
+
+  // Recalcula el valor del grupo como promedio ponderado de stats (MOTOR §2.3):
+  //   Card = Σ(Stat_efectiva · I) / Σ I
+  // y elige la stat destacada según prioridad crítica (MOTOR §3.2):
+  //   si el wellbeing efectivo de alguna stat < 30, destaca la más baja; si no, la fija.
   function recalcGroup(gKey){
     var g = userState.groups[gKey];
     if(!g) return;
     var statKeys = Object.keys(g.stats);
-    var sum = 0;
-    statKeys.forEach(function(k){ sum += g.stats[k].value; });
-    g.value = Math.round(sum / statKeys.length);
+    var weightedSum = 0;
+    var totalWeight = 0;
+    statKeys.forEach(function(k){
+      var s = g.stats[k];
+      var w = (typeof s.weight === 'number') ? s.weight : 1;
+      weightedSum += statEffectiveValue(s) * w;
+      totalWeight += w;
+    });
+    g.value = totalWeight > 0 ? Math.round(weightedSum / totalWeight) : 0;
     g.critical = g.value < 30;
     g.state = valueToStateLabel(g.value);
+
+    // Stat destacada: la de menor wellbeing efectivo si hay alguna <30
+    var critStats = statKeys.filter(function(k){
+      return statEffectiveValue(g.stats[k]) < 30;
+    });
+    if(critStats.length > 0){
+      critStats.sort(function(a, b){
+        return statEffectiveValue(g.stats[a]) - statEffectiveValue(g.stats[b]);
+      });
+      g.featured = critStats[0];
+    } else {
+      g.featured = g.defaultFeatured || statKeys[0];
+    }
   }
 
   function valueToStateLabel(v){
@@ -5793,6 +5904,218 @@ window.addEventListener('deviceorientation',function(e){
     if(v < 70) return 'Bien';
     if(v < 85) return 'Alta';
     return 'Pleno';
+  }
+
+  // ============ TRACKING DE TENDENCIA (snapshot diario) ============
+  // Compara el estado actual contra un snapshot persistido. El snapshot se
+  // refresca una vez por día (~24h), así la dirección refleja "lo que cambió hoy".
+  // Niveles: 0 estable, ±1 suave, ±2 fuerte. Render: ↑/↑↑ ↓/↓↓.
+  var SNAPSHOT_KEY = 'lxy_stats_snapshot_v1';
+  var SNAPSHOT_TTL_MS = 24 * 60 * 60 * 1000;
+  var trendBaseline = null;
+
+  function loadSnapshot(){
+    try {
+      var raw = localStorage.getItem(SNAPSHOT_KEY);
+      if(!raw) return null;
+      var snap = JSON.parse(raw);
+      if(!snap || !snap.ts || !snap.groups) return null;
+      return snap;
+    } catch(e){ return null; }
+  }
+
+  function saveSnapshotFromCurrent(){
+    var snap = { ts: Date.now(), groups: {} };
+    Object.keys(userState.groups).forEach(function(gKey){
+      var g = userState.groups[gKey];
+      snap.groups[gKey] = { value: g.value, stats: {} };
+      Object.keys(g.stats).forEach(function(k){
+        snap.groups[gKey].stats[k] = g.stats[k].value;
+      });
+    });
+    try { localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snap)); } catch(e){}
+    return snap;
+  }
+
+  function initTrendBaseline(){
+    var snap = loadSnapshot();
+    var now = Date.now();
+    if(!snap || (now - snap.ts) > SNAPSHOT_TTL_MS){
+      // Sin snapshot válido: el actual se convierte en la nueva línea base.
+      // Resultado: la primera apertura del día no muestra chevrones (no hay con qué comparar).
+      trendBaseline = saveSnapshotFromCurrent();
+    } else {
+      trendBaseline = snap;
+    }
+  }
+
+  function trendLevel(delta){
+    var abs = Math.abs(delta);
+    if(abs < 2) return 0;
+    if(abs < 8) return delta > 0 ? 1 : -1;
+    return delta > 0 ? 2 : -2;
+  }
+
+  function trendChevron(level){
+    if(level === 2)  return '↑↑';
+    if(level === 1)  return '↑';
+    if(level === -1) return '↓';
+    if(level === -2) return '↓↓';
+    return '';
+  }
+
+  function getGroupTrend(gKey){
+    if(!trendBaseline || !trendBaseline.groups[gKey]) return 0;
+    return trendLevel(userState.groups[gKey].value - trendBaseline.groups[gKey].value);
+  }
+
+  function getStatTrend(gKey, statName){
+    if(!trendBaseline || !trendBaseline.groups[gKey] || !trendBaseline.groups[gKey].stats) return 0;
+    var prev = trendBaseline.groups[gKey].stats[statName];
+    if(typeof prev !== 'number') return 0;
+    return trendLevel(userState.groups[gKey].stats[statName].value - prev);
+  }
+
+  // ============ MUTACIÓN DE CARD (ring → nombre stat + pill) ============
+  // Cuando hay stat(s) crítica(s) o tendencia notable, la card oculta su ring
+  // y muestra el nombre de la stat en grande + un pill con su estado/color.
+  // Si hay varias críticas: rota por todas (tipo "errores de tablero"), luego
+  // pausa larga en estado normal antes de volver a empezar.
+  //
+  // Cadencia por card:
+  //   NORMAL (10s) → stat[0] (3s) → stat[1] (3s) → ... → NORMAL (10s) → loop
+  var CARD_NORMAL_MS = 10000;
+  var CARD_MUTATED_STEP_MS = 3000;
+  var CARD_INITIAL_DELAY_MS = 2500;   // primer ciclo arranca más rápido
+  var CARD_SWAP_FADE_MS = 280;        // fade entre stat y stat dentro de la rotación
+  var cardMutationStates = new WeakMap();
+  var cardMutationTicker = null;
+
+  // Construye la lista de stats a rotar para una card.
+  // Prioridad: críticas (<30) ordenadas ascendente. Si no hay críticas, una sola
+  // pasada con la featured cuando tiene tendencia notable (≥1).
+  function buildMutationList(card){
+    var key = card.dataset.group;
+    var g = userState.groups[key];
+    if(!g) return [];
+    var crit = Object.keys(g.stats)
+      .filter(function(k){ return statEffectiveValue(g.stats[k]) < 30; })
+      .sort(function(a, b){
+        return statEffectiveValue(g.stats[a]) - statEffectiveValue(g.stats[b]);
+      });
+    if(crit.length > 0) return crit;
+    if(g.featured && Math.abs(getStatTrend(key, g.featured)) >= 1){
+      return [g.featured];
+    }
+    return [];
+  }
+
+  function ensureMutatedView(card){
+    var view = card.querySelector('.ring-mutated-view');
+    if(view) return view;
+    view = document.createElement('div');
+    view.className = 'ring-mutated-view';
+    var name = document.createElement('div');
+    name.className = 'mutated-name';
+    var pill = document.createElement('div');
+    pill.className = 'mutated-pill';
+    view.appendChild(name);
+    view.appendChild(pill);
+    var circle = card.querySelector('.ring-circle');
+    if(circle) circle.appendChild(view);
+    return view;
+  }
+
+  function applyMutatedStat(card, statName, withFade){
+    var key = card.dataset.group;
+    var g = userState.groups[key];
+    if(!g) return;
+    var s = g.stats[statName];
+    if(!s) return;
+    var view = ensureMutatedView(card);
+    var nameEl = view.querySelector('.mutated-name');
+    var pillEl = view.querySelector('.mutated-pill');
+    // Texto del pill: cantidad del fenómeno medido (Estrés "Alto").
+    // Color del pill: wellbeing efectivo (Estrés Alto → wellbeing Bajo → color crítico).
+    var st = s.state || valueToStateLabel(s.value);
+    var wellbeingState = valueToStateLabel(statEffectiveValue(s));
+
+    function commit(){
+      if(nameEl) nameEl.textContent = statName;
+      if(pillEl){
+        pillEl.textContent = st;
+        pillEl.className = 'mutated-pill ' + stateClass(wellbeingState);
+      }
+    }
+
+    if(withFade){
+      view.classList.add('swapping');
+      setTimeout(function(){
+        commit();
+        view.classList.remove('swapping');
+      }, CARD_SWAP_FADE_MS);
+    } else {
+      commit();
+    }
+  }
+
+  function setCardPhase(card, phase, statName){
+    if(phase === 'mutated'){
+      var wasMuted = card.classList.contains('muted');
+      // Si ya estaba mutada y pasa a otra stat → fade entre ellas
+      if(statName) applyMutatedStat(card, statName, wasMuted);
+      card.classList.add('muted');
+    } else {
+      card.classList.remove('muted');
+    }
+  }
+
+  function tickCardMutations(){
+    var now = Date.now();
+    document.querySelectorAll('.group-ring').forEach(function(card){
+      ensureMutatedView(card);
+      var list = buildMutationList(card);
+      var state = cardMutationStates.get(card);
+      if(!state){
+        state = { phase: 'normal', stepIndex: 0, nextAt: now + CARD_INITIAL_DELAY_MS };
+        cardMutationStates.set(card, state);
+        setCardPhase(card, 'normal');
+        return;
+      }
+      if(list.length === 0){
+        if(state.phase !== 'normal'){
+          state.phase = 'normal';
+          state.stepIndex = 0;
+          state.nextAt = now + CARD_NORMAL_MS;
+          setCardPhase(card, 'normal');
+        }
+        return;
+      }
+      if(now < state.nextAt) return;
+      if(state.phase === 'normal'){
+        state.phase = 'mutated';
+        state.stepIndex = 0;
+        state.nextAt = now + CARD_MUTATED_STEP_MS;
+        setCardPhase(card, 'mutated', list[0]);
+      } else {
+        var next = state.stepIndex + 1;
+        if(next < list.length){
+          state.stepIndex = next;
+          state.nextAt = now + CARD_MUTATED_STEP_MS;
+          setCardPhase(card, 'mutated', list[next]);
+        } else {
+          state.phase = 'normal';
+          state.stepIndex = 0;
+          state.nextAt = now + CARD_NORMAL_MS;
+          setCardPhase(card, 'normal');
+        }
+      }
+    });
+  }
+
+  function startCardMutations(){
+    if(cardMutationTicker) return;
+    cardMutationTicker = setInterval(tickCardMutations, 250);
   }
 
   // Cuando un desafío se completa, simulamos que el teléfono detectó los inputs
@@ -6140,9 +6463,34 @@ window.addEventListener('deviceorientation',function(e){
       // Estado crítico — se aplica al card, dispara los destellos rojos via CSS
       card.classList.toggle('critical', !!g.critical);
 
-      // El label también se tiñe cuando crítico (vive dentro del card)
+      // El label sigue siendo el nombre del grupo (no muta). El chevrón
+      // refleja la tendencia del grupo. La mutación ocurre dentro del ring-circle.
       var label = card.querySelector('.ring-label');
-      if(label) label.classList.toggle('critical', !!g.critical);
+      if(label){
+        label.classList.toggle('critical', !!g.critical);
+        if(!label.dataset.baseText) label.dataset.baseText = label.textContent.trim();
+
+        var textEl = label.querySelector('.ring-label-text');
+        var trendEl = label.querySelector('.ring-trend');
+        if(!textEl){
+          label.textContent = '';
+          textEl = document.createElement('span');
+          textEl.className = 'ring-label-text';
+          textEl.textContent = label.dataset.baseText;
+          label.appendChild(textEl);
+          trendEl = document.createElement('span');
+          trendEl.className = 'ring-trend';
+          label.appendChild(trendEl);
+        } else {
+          textEl.textContent = label.dataset.baseText;
+        }
+        var lv = getGroupTrend(key);
+        trendEl.textContent = trendChevron(lv);
+        trendEl.dataset.dir = lv > 0 ? 'up' : (lv < 0 ? 'down' : 'flat');
+      }
+
+      // Asegurar la vista mutada existe; el ticker decide cuándo mostrarla
+      ensureMutatedView(card);
     });
 
     // Reordenar el carrousel por prioridad: críticos primero, después por value ascendente.
@@ -6190,10 +6538,13 @@ window.addEventListener('deviceorientation',function(e){
     statsEl.innerHTML = '';
     Object.keys(g.stats).forEach(function(name){
       var s = g.stats[name];
+      // Texto: cantidad medida del fenómeno. Color: wellbeing efectivo
+      // (para stats invertidas como Estrés, "Alto" se pinta con el color crítico).
+      var wellbeingState = valueToStateLabel(statEffectiveValue(s));
       var row = document.createElement('div');
       row.className = 'gd-stat-row';
       row.innerHTML = '<div class="gd-stat-name">'+ name +'</div>' +
-                      '<div class="gd-stat-state '+ stateClass(s.state) +'">'+ s.state +'</div>';
+                      '<div class="gd-stat-state '+ stateClass(wellbeingState) +'">'+ s.state +'</div>';
       statsEl.appendChild(row);
     });
 
@@ -6334,12 +6685,21 @@ window.addEventListener('deviceorientation',function(e){
     if(window.LXY_proto.refresh) window.LXY_proto.refresh();
   }
 
+  // Recalcular todos los grupos al arrancar para que value/featured reflejen
+  // la fórmula ponderada (MOTOR §2.3) sobre los valores iniciales de stats.
+  Object.keys(userState.groups).forEach(recalcGroup);
+
+  // Línea base para chevrones de tendencia. Si no hay snapshot del día,
+  // el actual queda como base (la primera apertura no muestra chevrones).
+  initTrendBaseline();
+
   // Render inicial — anima el llenado
   setTimeout(function(){
     syncChallengesToOrb();
     renderGroups();
     updateProtocolNarrative();
     renderPaywallCard();
+    startCardMutations();
   }, 600);
 
 })();
