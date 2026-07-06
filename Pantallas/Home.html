@@ -389,7 +389,7 @@ input, textarea, [contenteditable="true"]{
   opacity: .9;
 }
 #shootingStarsCanvas{opacity:0;transition:opacity 2s ease}
-.app{position:relative;width:100%;max-width:480px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-left:7vw;padding-right:7vw;padding-bottom:40px;gap:18px;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.app{position:relative;width:100%;max-width:480px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-left:7vw;padding-right:7vw;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 104px);gap:18px;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
 
 /* ===== MODO ÉXTASIS (día completo) ===== */
 body.ecstasy{transition:background 2s ease}
@@ -2431,32 +2431,139 @@ body.pov-perfil .pov-edge-left{ opacity: 1; }
 }
 
 /* Indicador de pantallas (3 dots arriba) */
-.pov-indicator{
+/* ============================================================
+   LXY NAVBAR — barra flotante inferior estilo Liquid Glass iOS 26
+   (Mapa / Hoy / Perfil / GoCopilot). A nivel body: sin ancestro
+   con transform/filter/contain → el backdrop-filter no se rompe.
+   ============================================================ */
+:root{
+  /* ===== NAVBAR · perillas de TAMAÑO (estado GRANDE, en reposo/arriba de todo) ===== */
+  --nav-item-w: 62px;   /* ancho de cada tab */
+  --nav-item-h: 54px;   /* alto de cada tab → define la altura de la barra */
+  --nav-icon: 27px;     /* tamaño del ícono */
+  --nav-pad: 7px;       /* aire interno alrededor de los íconos */
+  --nav-radius: 30px;   /* redondez de la cápsula */
+  --nav-bottom: 5px;    /* separación del borde inferior de la pantalla */
+  --nav-safe: 0px;      /* respeto al home indicator del iPhone (0 = pegada; env(safe-area-inset-bottom) = respeta el gesto) */
+
+  /* ===== NAVBAR · perillas de TRANSPARENCIA / CRISTAL ===== */
+  --nav-tint: 22, 26, 42; /* color base del cristal (RGB) */
+  --nav-alpha: .38;       /* opacidad del fill — MÁS BAJO = más transparente/vidrio */
+  --nav-blur: 30px;       /* desenfoque del fondo (más = más lechoso) */
+  --nav-sat: 1.8;         /* saturación — revive el color que pasa por detrás */
+  --nav-rim: .16;         /* fuerza del brillo de luz superior (el "filo" del cristal) */
+}
+/* Estado CONDENSADO — al scrollear hacia abajo, la barra se achica a compacto */
+.lxy-navbar.condensed{
+  --nav-item-w: 52px;
+  --nav-item-h: 44px;
+  --nav-icon: 23px;
+  --nav-pad: 6px;
+  --nav-radius: 24px;
+}
+.lxy-navbar{
   position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 12px);
   left: 50%;
+  /* --nav-safe controla cuánto respeta el home indicator del iPhone.
+     0px = pegada al borde real (igual en Visor y móvil).
+     Para respetar la barrita del gesto en iPhone: poné env(safe-area-inset-bottom). */
+  bottom: calc(var(--nav-bottom) + var(--nav-safe, 0px));
   transform: translateX(-50%);
-  display: flex;
-  gap: 7px;
-  z-index: 50;
+  z-index: 9000;
   pointer-events: auto;
-  opacity: 0;
-  transition: opacity .4s ease;
+  transition: opacity .4s ease, transform .45s cubic-bezier(.32,1.3,.55,1);
 }
-.pov-indicator.visible{ opacity: 1; }
-.pov-dot{
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: rgba(200,215,240,.25);
-  transition: background .3s ease, transform .3s ease;
+/* La navbar es PERSISTENTE: nunca desaparece (ni con burbuja ni con chat).
+   En el chat full-screen, el input se eleva para no quedar tapado por la barra. */
+body.chat-open .chat-input-wrap{
+  padding-bottom: calc(env(safe-area-inset-bottom, 8px) + 84px);
+}
+/* El orbe/trigger de GoCopilot se retira: su forma vive ahora como ícono de la navbar */
+.menu-trigger{ display: none !important; }
+.lxy-nav{
+  position: relative;
+  display: flex;
+  padding: var(--nav-pad);
+  border-radius: var(--nav-radius);
+  background: rgba(var(--nav-tint), var(--nav-alpha));
+  backdrop-filter: blur(var(--nav-blur)) saturate(var(--nav-sat));
+  -webkit-backdrop-filter: blur(var(--nav-blur)) saturate(var(--nav-sat));
+  border: 1px solid rgba(255,255,255,.11);
+  box-shadow:
+    0 10px 34px rgba(0,0,0,.42),
+    0 2px 10px rgba(0,0,0,.25),
+    inset 0 1px 0 rgba(255,255,255, var(--nav-rim)),
+    inset 0 -1px 1px rgba(0,0,0,.22);
+  transition: padding .36s cubic-bezier(.4,.8,.3,1), border-radius .36s ease;
+}
+/* Highlight perlado superior — luz cayendo desde arriba */
+.lxy-nav::before{
+  content:'';
+  position:absolute; inset:0;
+  border-radius: var(--nav-radius);
+  background: linear-gradient(180deg, rgba(255,255,255, calc(var(--nav-rim) * .65)) 0%, rgba(255,255,255,0) 42%);
+  pointer-events:none;
+}
+/* Píldora líquida que se desliza detrás del tab activo */
+.lxy-nav-pill{
+  position: absolute;
+  top: var(--nav-pad); bottom: var(--nav-pad); left: var(--nav-pad);
+  width: calc((100% - var(--nav-pad) * 2) / 4);
+  border-radius: calc(var(--nav-radius) - var(--nav-pad));
+  background: rgba(255,255,255,.10);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 2px 8px rgba(0,0,0,.2);
+  transition:
+    transform .52s cubic-bezier(.4,1.28,.5,1),
+    width .36s cubic-bezier(.4,.8,.3,1),
+    border-radius .36s ease,
+    background .4s ease,
+    box-shadow .4s ease;
+  z-index: 1;
+  pointer-events: none;
+}
+.lxy-nav-item{
+  position: relative;
+  z-index: 2;
+  width: var(--nav-item-w);
+  height: var(--nav-item-h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  color: rgba(206,216,238,.5);
+  transition: color .32s ease, transform .18s cubic-bezier(.34,1.56,.64,1),
+    width .36s cubic-bezier(.4,.8,.3,1), height .36s cubic-bezier(.4,.8,.3,1);
 }
-.pov-dot.active{
-  background: rgba(180,160,250,.85);
-  transform: scale(1.3);
-  box-shadow: 0 0 8px rgba(180,160,250,.6);
+.lxy-nav-item svg{
+  width: var(--nav-icon); height: var(--nav-icon);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: filter .32s ease,
+    width .36s cubic-bezier(.4,.8,.3,1), height .36s cubic-bezier(.4,.8,.3,1);
 }
+.lxy-nav-item:active{ transform: scale(.86); }
+.lxy-nav-item.active{ color: rgba(245,248,255,.98); }
+.lxy-nav-item.active svg{ filter: drop-shadow(0 0 5px currentColor); }
+
+/* Acento por panel — pinta la píldora y el ícono activo */
+.lxy-nav[data-active="mapa"]   .lxy-nav-pill{ background: rgba(120,180,240,.20); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 18px rgba(120,180,240,.38); }
+.lxy-nav[data-active="mapa"]   .lxy-nav-item.active{ color: rgba(150,200,255,.98); }
+.lxy-nav[data-active="hoy"]    .lxy-nav-pill{ background: rgba(235,238,252,.13); box-shadow: inset 0 1px 0 rgba(255,255,255,.24), 0 0 16px rgba(220,225,245,.28); }
+.lxy-nav[data-active="hoy"]    .lxy-nav-item.active{ color: rgba(248,250,255,.99); }
+.lxy-nav[data-active="perfil"] .lxy-nav-pill{ background: rgba(180,160,250,.20); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 18px rgba(180,160,250,.38); }
+.lxy-nav[data-active="perfil"] .lxy-nav-item.active{ color: rgba(200,182,255,.98); }
+.lxy-nav[data-active="goco"]   .lxy-nav-pill{ background: rgba(140,175,255,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 20px rgba(140,175,255,.42); }
+.lxy-nav[data-active="goco"]   .lxy-nav-item.active{ color: rgba(175,198,255,.99); }
+
+/* Posición de la píldora según el tab activo (4 slots) */
+.lxy-nav[data-active="mapa"]   .lxy-nav-pill{ transform: translateX(0%); }
+.lxy-nav[data-active="hoy"]    .lxy-nav-pill{ transform: translateX(100%); }
+.lxy-nav[data-active="perfil"] .lxy-nav-pill{ transform: translateX(200%); }
+.lxy-nav[data-active="goco"]   .lxy-nav-pill{ transform: translateX(300%); }
 
 /* En MAPA o PERFIL, atenuar elementos del Home flotantes */
 body.pov-mapa .menu-trigger,
@@ -2681,10 +2788,23 @@ body.pov-perfil .swipe-chevrons{
 <div class="scroll-hint top" id="scrollHintTop"></div>
 <div class="scroll-hint bottom" id="scrollHintBottom"></div>
 <!-- POV Stage — sistema de 3 pantallas en arco curvo (MAPA / HOY / PERFIL) -->
-<div class="pov-indicator" id="povIndicator">
-  <div class="pov-dot" data-panel="mapa"></div>
-  <div class="pov-dot active" data-panel="hoy"></div>
-  <div class="pov-dot" data-panel="perfil"></div>
+<!-- LXY NAVBAR — barra flotante Liquid Glass (Mapa / Hoy / Perfil / GoCopilot) -->
+<div class="lxy-navbar" id="lxyNavbar">
+  <div class="lxy-nav" id="lxyNav" data-active="hoy">
+    <div class="lxy-nav-pill"></div>
+    <div class="lxy-nav-item" data-nav="mapa" aria-label="Mapa">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.7 2.6 15.3 0 18M12 3c-2.6 2.7-2.6 15.3 0 18"/></svg>
+    </div>
+    <div class="lxy-nav-item" data-nav="hoy" aria-label="Hoy">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.1"/></svg>
+    </div>
+    <div class="lxy-nav-item" data-nav="perfil" aria-label="Perfil">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.7"/><path d="M5.5 19.6c0-3.7 2.9-6.1 6.5-6.1s6.5 2.4 6.5 6.1"/></svg>
+    </div>
+    <div class="lxy-nav-item" data-nav="goco" aria-label="GoCopilot">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="9"/></svg>
+    </div>
+  </div>
 </div>
 <div class="pov-stage-wrap">
   <!-- Hints laterales — gradient sutil que insinúa hay otra pantalla a los lados -->
@@ -5267,6 +5387,7 @@ window.addEventListener('deviceorientation',function(e){
     }
     chatScreen.classList.add('visible');
     document.body.classList.add('chat-open');
+    if(window.__lxyNavSetActive) window.__lxyNavSetActive('goco');
     requestAnimationFrame(function(){ chatScreen.classList.add('active'); });
     renderHistory();
     if(typeof refreshChatPaywall === 'function') refreshChatPaywall();
@@ -5278,6 +5399,11 @@ window.addEventListener('deviceorientation',function(e){
   function closeChat(){
     chatScreen.classList.remove('active');
     document.body.classList.remove('chat-open');
+    // Devolver el tab activo al panel donde estábamos antes de abrir el chat
+    if(window.__lxyNavSetActive && window.__povCurrentPanel){
+      var _p = window.__povCurrentPanel();
+      window.__lxyNavSetActive(_p === -1 ? 'mapa' : (_p === 1 ? 'perfil' : 'hoy'));
+    }
     setTimeout(function(){ chatScreen.classList.remove('visible'); }, 400);
     // Restaurar scroll
     var sy = parseInt(document.body.dataset.scrollY || '0', 10);
@@ -5287,6 +5413,8 @@ window.addEventListener('deviceorientation',function(e){
     }
   }
   chatBack.addEventListener('click', closeChat);
+  window.__openChat = openChat;
+  window.__closeChat = closeChat;
 
   // Click en el CTA "Abramos más espacio" del bloque paywall → abre Apple Pay sheet
   chatMessages.addEventListener('click', function(e){
@@ -6914,6 +7042,8 @@ window.addEventListener('deviceorientation',function(e){
     updateIndicator(panel);
     updateBodyClass(panel);
     stage.dataset.panel = panel === -1 ? 'mapa' : (panel === 1 ? 'perfil' : 'hoy');
+    // Sincronizar la navbar inferior con el panel activo (tap y swipe comparten estado)
+    if(window.__lxyNavSetActive) window.__lxyNavSetActive(panel === -1 ? 'mapa' : (panel === 1 ? 'perfil' : 'hoy'));
 
     if(typeof window.__helixSpeedPulse === 'function'){
       window.__helixSpeedPulse();
@@ -7088,6 +7218,86 @@ window.addEventListener('deviceorientation',function(e){
       setTimeout(function(){ indicator.classList.remove('visible'); }, 3000);
     }
   }, 1500);
+})();
+
+/* ============================================================
+   LXY NAVBAR — lógica de la barra flotante inferior
+   Tap Mapa/Hoy/Perfil → snapToPanel · Tap GoCopilot → openChat
+   Comparte estado con el swipe vía window.__lxyNavSetActive
+   ============================================================ */
+(function initLxyNavbar(){
+  var nav = document.getElementById('lxyNav');
+  if(!nav) return;
+  var items = nav.querySelectorAll('.lxy-nav-item');
+
+  // Setea el tab activo (mueve la píldora líquida vía data-active en CSS)
+  function setActive(key){
+    nav.dataset.active = key;
+    items.forEach(function(it){
+      it.classList.toggle('active', it.dataset.nav === key);
+    });
+  }
+  window.__lxyNavSetActive = setActive;
+
+  items.forEach(function(it){
+    it.addEventListener('click', function(){
+      var k = it.dataset.nav;
+      if(navigator.vibrate) try{ navigator.vibrate(8); }catch(e){}
+      if(k === 'goco'){
+        // Las estrellitas SON el orbe de GoCopilot: mismo gesto que tocar el trigger
+        // → abre la burbuja (no el chat directo). La navbar se aparta sola mientras esté abierta.
+        if(window.__showGocoBubble) window.__showGocoBubble(false);
+        else if(window.__openChat) window.__openChat();
+        return;
+      }
+      // Si venís de la burbuja o el chat, se cierran para navegar al panel
+      if(document.body.classList.contains('goco-bubble-open') && window.__hideGocoBubble) window.__hideGocoBubble();
+      if(document.body.classList.contains('chat-open') && window.__closeChat) window.__closeChat();
+      var num = k === 'mapa' ? -1 : (k === 'perfil' ? 1 : 0);
+      if(window.__povSnapTo) window.__povSnapTo(num);
+      else setActive(k);
+    });
+  });
+
+  // Estado inicial coherente con el panel de arranque (HOY)
+  setActive('hoy');
+
+  // ===== Condensación por DIRECCIÓN de scroll =====
+  // Bajás un poco → se achica. Subís un poco (aunque estés en el medio) → se agranda.
+  // No reacciona al mínimo movimiento: hay que deslizar DIR_THRESHOLD en una dirección.
+  var navbar = document.getElementById('lxyNavbar');
+  var scroller = document.querySelector('.pov-panel-hoy .app');
+  if(navbar && scroller){
+    var DIR_THRESHOLD = 44;  // px que hay que deslizar en una dirección para cambiar de tamaño
+    var TOP_ZONE = 12;       // cerca del tope: siempre grande
+    var lastY = scroller.scrollTop, accum = 0, navTicking = false;
+
+    function syncNavScale(){
+      var y = scroller.scrollTop;
+      var delta = y - lastY;
+      lastY = y;
+      navTicking = false;
+
+      // Cerca del tope siempre grande (y reseteamos el acumulador)
+      if(y <= TOP_ZONE){ navbar.classList.remove('condensed'); accum = 0; return; }
+
+      // Si cambió la dirección respecto al acumulado, arrancamos a contar de cero
+      if((delta > 0 && accum < 0) || (delta < 0 && accum > 0)) accum = 0;
+      accum += delta;
+
+      if(accum > DIR_THRESHOLD){            // bajando lo suficiente → achicar
+        navbar.classList.add('condensed');
+        accum = 0;
+      } else if(accum < -DIR_THRESHOLD){    // subiendo lo suficiente → agrandar
+        navbar.classList.remove('condensed');
+        accum = 0;
+      }
+    }
+    scroller.addEventListener('scroll', function(){
+      if(!navTicking){ requestAnimationFrame(syncNavScale); navTicking = true; }
+    }, { passive: true });
+    syncNavScale();
+  }
 })();
 
 /* ============================================================
