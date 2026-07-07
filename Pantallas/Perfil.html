@@ -16,7 +16,7 @@ body{min-height:100%;background:transparent;color:rgba(245,248,255,.95);overflow
 .bg-layer{position:fixed;inset:0;pointer-events:none;z-index:0}
 .bg-layer canvas{position:absolute;top:0;left:0;width:100%;height:100%}
 
-.app{position:relative;width:100%;max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding-top:calc(env(safe-area-inset-top,0px) + 24px);padding-left:7vw;padding-right:7vw;padding-bottom:60px;box-sizing:border-box;z-index:1}
+.app{position:relative;width:100%;max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding-top:calc(env(safe-area-inset-top,0px) + 24px);padding-left:7vw;padding-right:7vw;padding-bottom:96px;box-sizing:border-box;z-index:1}
 
 .top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;opacity:0;animation:enterFade .8s ease .1s forwards}
 .back-btn{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(12px);transition:transform .12s}
@@ -55,6 +55,9 @@ body{min-height:100%;background:transparent;color:rgba(245,248,255,.95);overflow
 .orbit-card-dim{display:flex;align-items:center;gap:5px;font-size:8px;color:var(--dim-color);letter-spacing:1.5px;text-transform:uppercase;font-weight:500}
 .orbit-card-dim::before{content:'';width:4px;height:4px;border-radius:50%;background:var(--dim-color);box-shadow:0 0 6px var(--dim-color)}
 .orbit-card-text{font-size:11px;line-height:1.35;color:rgba(240,245,255,.92);letter-spacing:-.1px;font-weight:300}
+/* Grupo crítico (value<30, computado por la fórmula): el punto de la dimensión respira */
+@keyframes critDot{0%,100%{box-shadow:0 0 6px var(--dim-color);opacity:.7}50%{box-shadow:0 0 12px var(--dim-color),0 0 20px var(--dim-color);opacity:1}}
+.orbit-card.is-critical .orbit-card-dim::before{animation:critDot 1.8s ease-in-out infinite}
 
 .orbit-card.expanded{z-index:200 !important;transition:all .55s cubic-bezier(.34,1.4,.64,1);box-shadow:0 20px 60px rgba(0,0,0,.5),0 0 40px var(--dim-glow),inset 0 1px 0 rgba(255,255,255,.15);border-color:var(--dim-color);opacity:1 !important;filter:none !important}
 .orbit-card.faded{opacity:.12 !important;transition:opacity .45s ease;pointer-events:none;filter:blur(1px)}
@@ -232,6 +235,80 @@ body{min-height:100%;background:transparent;color:rgba(245,248,255,.95);overflow
 .plan-cta:active{transform:scale(.98)}
 .plan-cta.featured{background:linear-gradient(135deg,rgba(180,150,240,.3),rgba(120,100,220,.25));border:1px solid rgba(180,150,240,.4);color:rgba(245,240,255,.98);box-shadow:0 6px 24px rgba(140,100,220,.2),inset 0 1px 0 rgba(255,255,255,.15)}
 .plan-cta.disabled{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.05);color:rgba(200,215,240,.4);cursor:default}
+
+/* ============================================================
+   LXY NAVBAR — barra flotante inferior Liquid Glass (portada del Home/Mapa)
+   A nivel body: sin ancestro con transform/filter/contain → backdrop-filter OK.
+   z-index 600: por encima del contenido, por debajo de modales/drawer/paywall.
+   ============================================================ */
+:root{
+  --nav-item-w: 62px; --nav-item-h: 54px; --nav-icon: 27px; --nav-pad: 7px;
+  --nav-radius: 30px; --nav-bottom: 5px; --nav-safe: 0px;
+  --nav-tint: 22, 26, 42; --nav-alpha: .38; --nav-blur: 30px; --nav-sat: 1.8; --nav-rim: .16;
+}
+.lxy-navbar.condensed{
+  --nav-item-w: 52px; --nav-item-h: 44px; --nav-icon: 23px; --nav-pad: 6px; --nav-radius: 24px;
+}
+.lxy-navbar{
+  position: fixed; left: 50%;
+  bottom: calc(var(--nav-bottom) + var(--nav-safe, 0px));
+  transform: translateX(-50%);
+  z-index: 600; pointer-events: auto;
+  transition: opacity .4s ease, transform .45s cubic-bezier(.32,1.3,.55,1);
+}
+.lxy-nav{
+  position: relative; display: flex; padding: var(--nav-pad);
+  border-radius: var(--nav-radius);
+  background: rgba(var(--nav-tint), var(--nav-alpha));
+  backdrop-filter: blur(var(--nav-blur)) saturate(var(--nav-sat));
+  -webkit-backdrop-filter: blur(var(--nav-blur)) saturate(var(--nav-sat));
+  border: 1px solid rgba(255,255,255,.11);
+  box-shadow: 0 10px 34px rgba(0,0,0,.42), 0 2px 10px rgba(0,0,0,.25),
+    inset 0 1px 0 rgba(255,255,255, var(--nav-rim)), inset 0 -1px 1px rgba(0,0,0,.22);
+  transition: padding .36s cubic-bezier(.4,.8,.3,1), border-radius .36s ease;
+}
+.lxy-nav::before{
+  content:''; position:absolute; inset:0; border-radius: var(--nav-radius);
+  background: linear-gradient(180deg, rgba(255,255,255, calc(var(--nav-rim) * .65)) 0%, rgba(255,255,255,0) 42%);
+  pointer-events:none;
+}
+.lxy-nav-pill{
+  position: absolute; top: var(--nav-pad); bottom: var(--nav-pad); left: var(--nav-pad);
+  width: calc((100% - var(--nav-pad) * 2) / 4);
+  border-radius: calc(var(--nav-radius) - var(--nav-pad));
+  background: rgba(255,255,255,.10);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 2px 8px rgba(0,0,0,.2);
+  transition: transform .52s cubic-bezier(.4,1.28,.5,1), width .36s cubic-bezier(.4,.8,.3,1),
+    border-radius .36s ease, background .4s ease, box-shadow .4s ease;
+  z-index: 1; pointer-events: none;
+}
+.lxy-nav-item{
+  position: relative; z-index: 2; width: var(--nav-item-w); height: var(--nav-item-h);
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; color: rgba(206,216,238,.5);
+  transition: color .32s ease, transform .18s cubic-bezier(.34,1.56,.64,1),
+    width .36s cubic-bezier(.4,.8,.3,1), height .36s cubic-bezier(.4,.8,.3,1);
+}
+.lxy-nav-item svg{
+  width: var(--nav-icon); height: var(--nav-icon); fill: none; stroke: currentColor;
+  stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+  transition: filter .32s ease, width .36s cubic-bezier(.4,.8,.3,1), height .36s cubic-bezier(.4,.8,.3,1);
+}
+.lxy-nav-item:active{ transform: scale(.86); }
+.lxy-nav-item.active{ color: rgba(245,248,255,.98); }
+.lxy-nav-item.active svg{ filter: drop-shadow(0 0 5px currentColor); }
+.lxy-nav[data-active="mapa"]   .lxy-nav-pill{ background: rgba(120,180,240,.20); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 18px rgba(120,180,240,.38); }
+.lxy-nav[data-active="mapa"]   .lxy-nav-item.active{ color: rgba(150,200,255,.98); }
+.lxy-nav[data-active="hoy"]    .lxy-nav-pill{ background: rgba(235,238,252,.13); box-shadow: inset 0 1px 0 rgba(255,255,255,.24), 0 0 16px rgba(220,225,245,.28); }
+.lxy-nav[data-active="hoy"]    .lxy-nav-item.active{ color: rgba(248,250,255,.99); }
+.lxy-nav[data-active="perfil"] .lxy-nav-pill{ background: rgba(180,160,250,.20); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 18px rgba(180,160,250,.38); }
+.lxy-nav[data-active="perfil"] .lxy-nav-item.active{ color: rgba(200,182,255,.98); }
+.lxy-nav[data-active="goco"]   .lxy-nav-pill{ background: rgba(140,175,255,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 20px rgba(140,175,255,.42); }
+.lxy-nav[data-active="goco"]   .lxy-nav-item.active{ color: rgba(175,198,255,.99); }
+.lxy-nav[data-active="mapa"]   .lxy-nav-pill{ transform: translateX(0%); }
+.lxy-nav[data-active="hoy"]    .lxy-nav-pill{ transform: translateX(100%); }
+.lxy-nav[data-active="perfil"] .lxy-nav-pill{ transform: translateX(200%); }
+.lxy-nav[data-active="goco"]   .lxy-nav-pill{ transform: translateX(300%); }
 </style>
 </head>
 <body>
@@ -260,10 +337,10 @@ body{min-height:100%;background:transparent;color:rgba(245,248,255,.95);overflow
     </div>
   </div>
 
-  <!-- CARD DE DESCUBRIMIENTO (rota entre genética, patrón, triangulación) -->
+  <!-- CARD DE DESCUBRIMIENTO (rota entre Genética y Patrones) -->
   <div class="genetic-card" id="geneticCard">
     <div class="genetic-icon" id="geneticIcon">
-      <svg id="geneticIconSvg" viewBox="0 0 40 40" fill="none"><path d="M12 6c8 6 8 22 16 28M28 6c-8 6-8 22-16 28" stroke="rgba(200,180,255,.75)" stroke-width="1.6" stroke-linecap="round"/><path d="M13 11h14M13 19h14M13 27h14" stroke="rgba(200,180,255,.4)" stroke-width="1.2" stroke-linecap="round"/></svg>
+      <svg id="geneticIconSvg" viewBox="0 0 40 40" fill="none"><path d="M27 6 C27 12 13 14 13 20 C13 26 27 28 27 34" stroke="rgba(200,180,255,.82)" stroke-width="2.1" stroke-linecap="round"/><path d="M13 6 C13 12 27 14 27 20 C27 26 13 28 13 34" stroke="rgba(200,180,255,.55)" stroke-width="2.1" stroke-linecap="round"/><path d="M16 11H24M16 29H24" stroke="rgba(200,180,255,.38)" stroke-width="1.2" stroke-linecap="round"/></svg>
     </div>
     <div class="genetic-content" id="geneticContent">
       <div class="genetic-label" id="geneticLabel">Genética</div>
@@ -342,7 +419,7 @@ body{min-height:100%;background:transparent;color:rgba(245,248,255,.95);overflow
   <div class="paywall-sheet">
     <div class="paywall-close" id="paywallClose"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></div>
     <div class="paywall-icon">
-      <svg width="24" height="24" viewBox="0 0 40 40" fill="none"><path d="M12 6c8 6 8 22 16 28M28 6c-8 6-8 22-16 28" stroke="rgba(220,200,255,.9)" stroke-width="1.8" stroke-linecap="round"/><path d="M13 11h14M13 19h14M13 27h14" stroke="rgba(220,200,255,.5)" stroke-width="1.3" stroke-linecap="round"/></svg>
+      <svg width="24" height="24" viewBox="0 0 40 40" fill="none"><path d="M27 6 C27 12 13 14 13 20 C13 26 27 28 27 34" stroke="rgba(220,200,255,.92)" stroke-width="2.2" stroke-linecap="round"/><path d="M13 6 C13 12 27 14 27 20 C27 26 13 28 13 34" stroke="rgba(220,200,255,.62)" stroke-width="2.2" stroke-linecap="round"/><path d="M16 11H24M16 29H24" stroke="rgba(220,200,255,.5)" stroke-width="1.3" stroke-linecap="round"/></svg>
     </div>
     <div class="paywall-title">El mapa completo</div>
     <div class="paywall-sub">Gratis te decimos qué. Acá empieza el por qué, el cómo y el cuándo.</div>
@@ -354,15 +431,24 @@ body{min-height:100%;background:transparent;color:rgba(245,248,255,.95);overflow
   </div>
 </div>
 
-<!-- MENÚ RADIAL -->
-<div class="menu-overlay" id="menuOverlay"></div>
-<div class="menu-item item-hoy" style="--fdur:3.2s;--fy:-6px;--fr:3deg" data-go="Home.html"><div class="menu-item-ico"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg></div><div class="menu-item-lbl">Hoy</div></div>
-<div class="menu-item item-yo active" style="--fdur:3.8s;--fy:-4px;--fr:-3deg"><div class="menu-item-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6 19c1.5-3 4-4 6-4s4.5 1 6 4"/></svg></div><div class="menu-item-lbl">León</div></div>
-<div class="menu-item item-copilot" style="--fdur:3.5s;--fy:-7px;--fr:2deg"><div class="menu-item-ico"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></div><div class="menu-item-lbl">GoCopilot</div></div>
-<div class="menu-item item-conex" style="--fdur:4s;--fy:-5px;--fr:-4deg"><div class="menu-item-ico"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="7" r="3"/><circle cx="18" cy="17" r="3"/><path d="M8.6 10.6l6.8-3.2"/><path d="M8.6 13.4l6.8 3.2"/></svg></div><div class="menu-item-lbl">Conexiones</div></div>
-<div class="menu-item item-aj" style="--fdur:3.6s;--fy:-4px;--fr:-2deg" data-action="ajustes"><div class="menu-item-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 01-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 01-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 012.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 012.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></div><div class="menu-item-lbl">Ajustes</div></div>
-
-<div class="menu-trigger" id="menuTrigger"><div class="trigger-ico"><canvas id="triggerCanvas"></canvas></div></div>
+<!-- LXY NAVBAR — barra flotante Liquid Glass (Mapa / Hoy / Perfil / GoCopilot) -->
+<div class="lxy-navbar" id="lxyNavbar">
+  <div class="lxy-nav" id="lxyNav" data-active="perfil">
+    <div class="lxy-nav-pill"></div>
+    <div class="lxy-nav-item" data-nav="mapa" aria-label="Mapa">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.7 2.6 15.3 0 18M12 3c-2.6 2.7-2.6 15.3 0 18"/></svg>
+    </div>
+    <div class="lxy-nav-item" data-nav="hoy" aria-label="Hoy">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.1"/></svg>
+    </div>
+    <div class="lxy-nav-item" data-nav="perfil" aria-label="Perfil">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.7"/><path d="M5.5 19.6c0-3.7 2.9-6.1 6.5-6.1s6.5 2.4 6.5 6.1"/></svg>
+    </div>
+    <div class="lxy-nav-item" data-nav="goco" aria-label="GoCopilot">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="9"/></svg>
+    </div>
+  </div>
+</div>
 
 <!-- DRAWER DE AJUSTES -->
 <div class="drawer-overlay" id="drawerOverlay"></div>
@@ -426,6 +512,115 @@ orbEl.innerHTML = av.svg;
 document.getElementById('enlaceHalo').style.setProperty('--halo-color', av.halo);
 document.getElementById('heroName').textContent = userName;
 
+// === USER STATE — espejo del Home (mismo seed, misma matemática) ===
+// Mientras Perfil es standalone, el userState va hardcodeado (igual que el Home)
+// para que las fórmulas no den 0. Al unir en el SPA se reemplaza por el userState
+// real y compartido del Home — misma forma, enchufa sin tocar nada más.
+// Valores 0-100 internos, nunca visibles. Pesos I por MOTOR §2.2.
+var userState = {
+  name: userName,
+  isPlus: false,
+  hasGenome: false,
+  city: 'Valencia',
+  groups: {
+    vitalidad: {
+      value: 45, state: 'Suave', critical: false,
+      stats: {
+        'Energía vital': { value: 48, weight: 1.5, state: 'Suave' },
+        'Recuperación':  { value: 40, weight: 1.0, state: 'Suave' },
+        'Movimiento':    { value: 52, weight: 0.7, state: 'Bien' }
+      },
+      defaultFeatured: 'Energía vital',
+      featured: 'Energía vital'
+    },
+    mente: {
+      value: 88, state: 'Pleno', critical: false,
+      stats: {
+        'Foco':     { value: 92, weight: 1.2, state: 'Pleno' },
+        // Estrés invertida (MOTOR §1.13): value = cantidad del fenómeno; aporta (100-value).
+        'Estrés':   { value: 78, weight: 1.3, invert: true, state: 'Alto' },
+        'Claridad': { value: 88, weight: 1.0, state: 'Pleno' }
+      },
+      defaultFeatured: 'Foco',
+      featured: 'Foco'
+    },
+    ritmo: {
+      value: 32, state: 'Suave', critical: false,
+      stats: {
+        'Calidad de sueño':    { value: 30, weight: 1.5, state: 'Suave' },
+        'Sueño profundo':      { value: 35, weight: 1.2, state: 'Suave' },
+        'Regularidad horaria': { value: 32, weight: 1.0, state: 'Suave' }
+      },
+      defaultFeatured: 'Calidad de sueño',
+      featured: 'Calidad de sueño'
+    },
+    vinculo: {
+      value: 18, state: 'Bajo', critical: true,
+      stats: {
+        'Vínculo social activo':  { value: 15, weight: 1.5, state: 'Bajo' },
+        'Diversidad de vínculos': { value: 20, weight: 0.8, state: 'Bajo' },
+        'Iniciativa social':      { value: 22, weight: 0.7, state: 'Bajo' }
+      },
+      defaultFeatured: 'Vínculo social activo',
+      featured: 'Vínculo social activo'
+    },
+    entorno: {
+      value: 70, state: 'Alto', critical: false,
+      stats: {
+        'Carga ambiental':  { value: 65, weight: 1.2, state: 'Bien' },
+        'Exposición solar': { value: 78, weight: 1.0, state: 'Alto' },
+        'Variabilidad':     { value: 68, weight: 0.5, state: 'Bien' }
+      },
+      defaultFeatured: 'Exposición solar',
+      featured: 'Exposición solar'
+    }
+  }
+};
+
+// === HELPERS — copiados LITERAL del Home (MOTOR §1.13, §2.3, §2.4, §3.2) ===
+// No reimplementar: es la misma matemática del Home para que los números coincidan.
+function statEffectiveValue(s){
+  if(!s) return 0;
+  return s.invert ? (100 - s.value) : s.value;
+}
+function recalcGroup(gKey){
+  var g = userState.groups[gKey];
+  if(!g) return;
+  var statKeys = Object.keys(g.stats);
+  var weightedSum = 0;
+  var totalWeight = 0;
+  statKeys.forEach(function(k){
+    var s = g.stats[k];
+    var w = (typeof s.weight === 'number') ? s.weight : 1;
+    weightedSum += statEffectiveValue(s) * w;
+    totalWeight += w;
+  });
+  g.value = totalWeight > 0 ? Math.round(weightedSum / totalWeight) : 0;
+  g.critical = g.value < 30;
+  g.state = valueToStateLabel(g.value);
+  var critStats = statKeys.filter(function(k){
+    return statEffectiveValue(g.stats[k]) < 30;
+  });
+  if(critStats.length > 0){
+    critStats.sort(function(a, b){
+      return statEffectiveValue(g.stats[a]) - statEffectiveValue(g.stats[b]);
+    });
+    g.featured = critStats[0];
+  } else {
+    g.featured = g.defaultFeatured || statKeys[0];
+  }
+}
+function valueToStateLabel(v){
+  if(v < 30) return 'Bajo';
+  if(v < 50) return 'Suave';
+  if(v < 70) return 'Bien';
+  if(v < 85) return 'Alta';
+  return 'Pleno';
+}
+
+// Recalcular los 5 grupos desde sus stats (igual que el Home en init).
+Object.keys(userState.groups).forEach(recalcGroup);
+
 // === DIMENSIONES (alineadas a los 5 grupos del Home) ===
 var DIM = {
   vitalidad: {label:'Vitalidad', color:'rgba(140,220,170,.95)', glow:'rgba(140,220,170,.35)'},
@@ -442,7 +637,7 @@ var CARDS = [
   // VITALIDAD (estado: Suave, value 45)
   {dim:'vitalidad', text:'Tu Vitalidad viene en suave esta semana.'},
   {dim:'vitalidad', text:'Te moviste un poco menos que tu promedio.'},
-  // MENTE (estado: Pleno, value 88)
+  // MENTE (Foco en Pleno; el grupo computa Bien por el Estrés invertido — MOTOR §1.13)
   {dim:'mente',     text:'Tu Foco está en pico — pleno los últimos días.'},
   {dim:'mente',     text:'Tu tensión cayó: algo se destrabó.'},
   // RITMO (estado: Suave, value 32)
@@ -571,6 +766,9 @@ CARDS.forEach(function(card, i){
   var dim = DIM[card.dim];
   el.style.setProperty('--dim-color', dim.color);
   el.style.setProperty('--dim-glow', dim.glow);
+  // Criticidad viva: la marca la fórmula (userState), no un flag hardcodeado.
+  var gState = userState.groups[card.dim];
+  if(gState && gState.critical) el.classList.add('is-critical');
   el.innerHTML = '<div class="orbit-card-dim">'+dim.label+'</div><div class="orbit-card-text">'+card.text+'</div>';
   el.addEventListener('click', function(ev){
     ev.stopPropagation();
@@ -624,11 +822,11 @@ function closeCard(){ if(!openedCard) return; sndUndo(); openedCard.classList.re
 orbitStage.addEventListener('click', function(e){ if(openedCard && !e.target.closest('.orbit-card')) closeCard(); });
 
 // === CARD DE DESCUBRIMIENTO (rota cada 8s) ===
-// Dos fuentes: Patrón (del teléfono, siempre disponible) y Genética (requiere genoma cargado).
+// Dos fuentes: Patrones (del teléfono, siempre disponible) y Genética (requiere genoma cargado).
 // Los textos vienen del PAYWALL_POOL real del Home.
 var SOURCE_PALETTE = {
   patron: {
-    label:'Patrón',
+    label:'Patrones',
     bg:'linear-gradient(135deg,rgba(80,160,230,.14) 0%,rgba(100,180,240,.08) 100%)',
     border:'rgba(130,180,240,.24)',
     accent:'rgba(170,210,255,.35)',
@@ -655,7 +853,7 @@ var SOURCE_PALETTE = {
     dot:'rgba(200,180,255,.7)',
     cta:'rgba(220,200,255,.9)',
     ctaStroke:'rgba(220,200,255,.75)',
-    svg:'<svg viewBox="0 0 40 40" fill="none"><path d="M12 6c8 6 8 22 16 28M28 6c-8 6-8 22-16 28" stroke="rgba(200,180,255,.8)" stroke-width="1.6" stroke-linecap="round"/><path d="M13 11h14M13 19h14M13 27h14" stroke="rgba(200,180,255,.4)" stroke-width="1.2" stroke-linecap="round"/></svg>'
+    svg:'<svg viewBox="0 0 40 40" fill="none"><path d="M27 6 C27 12 13 14 13 20 C13 26 27 28 27 34" stroke="rgba(200,180,255,.82)" stroke-width="2.1" stroke-linecap="round"/><path d="M13 6 C13 12 27 14 27 20 C27 26 13 28 13 34" stroke="rgba(200,180,255,.55)" stroke-width="2.1" stroke-linecap="round"/><path d="M16 11H24M16 29H24" stroke="rgba(200,180,255,.38)" stroke-width="1.2" stroke-linecap="round"/></svg>'
   }
 };
 
@@ -866,101 +1064,41 @@ plansModal.addEventListener('click', function(e){
   if(e.target === this) closePlans();
 });
 
-// === MENÚ RADIAL ===
-var trigger = document.getElementById('menuTrigger');
-var menuOverlay = document.getElementById('menuOverlay');
-var mItems = document.querySelectorAll('.menu-item');
-var menuOpen = false;
-var mR = 108;
-var mAS = 360 / mItems.length;
-var mSA = -90;
-
-mItems.forEach(function(item, i){
-  var a = (mSA + mAS * i) * Math.PI / 180;
-  item.style.setProperty('--tx', Math.cos(a) * mR + 'px');
-  item.style.setProperty('--ty', Math.sin(a) * mR + 'px');
-});
-
-function openRadialMenu(){
-  menuOpen = true;
-  menuOverlay.classList.add('open');
-  trigger.classList.add('open');
-  mItems.forEach(function(it){
-    it.classList.remove('closing');
-    it.classList.add('open');
-    setTimeout(function(){ it.classList.add('floating'); }, 500);
-  });
-}
-function closeRadialMenu(){
-  menuOpen = false;
-  menuOverlay.classList.remove('open');
-  trigger.classList.remove('open');
-  mItems.forEach(function(it){
-    it.classList.remove('floating','open');
-    it.classList.add('closing');
-  });
-  setTimeout(function(){
-    mItems.forEach(function(it){ it.classList.remove('closing'); });
-  }, 500);
-}
-
-trigger.addEventListener('click', function(e){
-  e.stopPropagation();
-  menuOpen ? closeRadialMenu() : openRadialMenu();
-});
-menuOverlay.addEventListener('click', closeRadialMenu);
-
-mItems.forEach(function(it){
-  it.addEventListener('click', function(e){
-    e.stopPropagation();
-    var go = it.dataset.go;
-    var action = it.dataset.action;
-    closeRadialMenu();
-    if(action === 'ajustes'){
-      setTimeout(openDrawer, 350);
-    } else if(go){
-      setTimeout(function(){ window.location.href = go; }, 350);
-    }
-  });
-});
-
-// === NEBULOSA DEL TRIGGER (portada del Home) ===
+// === NAVBAR (portada del Home/Mapa) ===
 (function(){
-  var cv = document.getElementById('triggerCanvas');
-  var ctx = cv.getContext('2d');
-  var dpr = Math.min(window.devicePixelRatio||1, 2);
-  var sz = 60;
-  cv.width = sz * dpr; cv.height = sz * dpr;
-  cv.style.width = sz + 'px'; cv.style.height = sz + 'px';
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  var cx = sz/2, cy = sz/2, r = sz * .42;
-  var bl = [
-    {x:cx*.85, y:cy*.75, rx:r*.9,  ry:r*.8,  c:[120,180,255]},
-    {x:cx*1.15,y:cy*1.1, rx:r*.8,  ry:r*.9,  c:[190,150,255]},
-    {x:cx*.8, y:cy*1.2,  rx:r*.7,  ry:r*.65, c:[120,220,250]},
-    {x:cx*1.2,y:cy*.75,  rx:r*.65, ry:r*.75, c:[160,170,255]},
-    {x:cx*.9, y:cy*.95,  rx:r*.6,  ry:r*.6,  c:[210,170,255]}
-  ];
-  var t = 0;
-  (function draw(){
-    ctx.clearRect(0,0,sz,sz);
-    t += .004;
-    for(var i=0; i<bl.length; i++){
-      var b = bl[i];
-      var dx = Math.sin(t*(.7+i*.3) + i*1.2) * r*.15;
-      var dy = Math.cos(t*(.5+i*.25) + i*.8) * r*.12;
-      var sc = 1 + Math.sin(t*(.3+i*.15)) * .12;
-      var g = ctx.createRadialGradient(b.x+dx, b.y+dy, 0, b.x+dx, b.y+dy, b.rx*sc);
-      g.addColorStop(0, 'rgba('+b.c+',.7)');
-      g.addColorStop(.6, 'rgba('+b.c+',.26)');
-      g.addColorStop(1, 'rgba('+b.c+',0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.ellipse(b.x+dx, b.y+dy, b.rx*sc, b.ry*sc, 0, 0, Math.PI*2);
-      ctx.fill();
-    }
-    requestAnimationFrame(draw);
-  })();
+  var nav = document.getElementById('lxyNav');
+  var items = nav.querySelectorAll('.lxy-nav-item');
+  function setActive(key){
+    nav.dataset.active = key;
+    items.forEach(function(it){ it.classList.toggle('active', it.dataset.nav === key); });
+  }
+  items.forEach(function(it){
+    it.addEventListener('click', function(){
+      var k = it.dataset.nav;
+      if(navigator.vibrate) try{ navigator.vibrate(8); }catch(e){}
+      if(k === 'perfil') return;                       // ya estás en Perfil
+      if(k === 'mapa') { sndTap(); setTimeout(function(){ location.href = 'Mapa.html'; }, 120); return; }
+      if(k === 'hoy')  { sndTap(); setTimeout(function(){ location.href = 'Home.html'; }, 120); return; }
+      if(k === 'goco') { sndTap(); setTimeout(function(){ location.href = 'Home.html'; }, 120); return; } // GoCopilot vive en Home por ahora
+    });
+  });
+  setActive('perfil');
+
+  // Condensación por dirección de scroll (bajás → se achica; subís → se agranda).
+  // Perfil scrollea en la ventana (no hay contenedor scroller como en Mapa).
+  var navbar = document.getElementById('lxyNavbar');
+  var DIR_THRESHOLD = 44, TOP_ZONE = 12;
+  function curY(){ return window.pageYOffset || document.documentElement.scrollTop || 0; }
+  var lastY = curY(), accum = 0, ticking = false;
+  function sync(){
+    var y = curY(), delta = y - lastY; lastY = y; ticking = false;
+    if(y <= TOP_ZONE){ navbar.classList.remove('condensed'); accum = 0; return; }
+    if((delta > 0 && accum < 0) || (delta < 0 && accum > 0)) accum = 0;
+    accum += delta;
+    if(accum > DIR_THRESHOLD){ navbar.classList.add('condensed'); accum = 0; }
+    else if(accum < -DIR_THRESHOLD){ navbar.classList.remove('condensed'); accum = 0; }
+  }
+  window.addEventListener('scroll', function(){ if(!ticking){ requestAnimationFrame(sync); ticking = true; } }, { passive:true });
 })();
 
 setTimeout(function(){ orbitHint.classList.add('hidden'); }, 7000);
