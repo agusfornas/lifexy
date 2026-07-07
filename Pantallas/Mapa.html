@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="hsl(235,30%,6%)">
+<title>LifeXY — Mapa</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html{background:#06080f;overflow:hidden;overscroll-behavior:none}
+html,body{
+  font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','SF Pro Text','Helvetica Neue',sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  touch-action:pan-y;
+}
+
+:root{
+  --bg-base:#06080f;
+  --tx:rgba(245,248,255,.96);
+  --tx-soft:rgba(220,225,240,.62);
+  --tx-mute:rgba(200,210,230,.4);
+  --tx-faint:rgba(180,195,220,.26);
+  /* 5 grupos canónicos — colores noche */
+  --g-vitalidad:93,202,165;
+  --g-mente:170,150,255;
+  --g-ritmo:120,180,240;
+  --g-vinculo:255,180,90;
+  --g-entorno:220,140,180;
+}
+
+body{
+  background:var(--bg-base);
+  background-image:linear-gradient(165deg,
+    hsl(230,30%,7%) 0%, hsl(240,28%,8%) 25%, hsl(250,25%,9%) 50%,
+    hsl(245,28%,7%) 75%, hsl(235,30%,6%) 100%);
+  min-height:100vh;
+  color:var(--tx);
+  overflow:hidden;
+}
+
+/* ============ COSMOS DE FONDO ============ */
+.bg-layer{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.nebula{position:absolute;border-radius:50%;filter:blur(60px);pointer-events:none}
+.nebula-1{width:380px;height:380px;top:8%;left:-12%;
+  background:radial-gradient(circle,rgba(120,90,200,.20) 0%,transparent 70%);
+  animation:neb1 28s ease-in-out infinite}
+.nebula-2{width:460px;height:460px;top:52%;right:-16%;
+  background:radial-gradient(circle,rgba(80,130,200,.17) 0%,transparent 70%);
+  animation:neb2 36s ease-in-out infinite}
+.nebula-3{width:340px;height:340px;bottom:6%;left:28%;
+  background:radial-gradient(circle,rgba(140,100,220,.15) 0%,transparent 70%);
+  animation:neb3 32s ease-in-out infinite}
+@keyframes neb1{0%,100%{transform:scale(1) translate(0,0);opacity:.85}50%{transform:scale(1.15) translate(20px,-10px);opacity:1}}
+@keyframes neb2{0%,100%{transform:scale(1) translate(0,0);opacity:.8}50%{transform:scale(1.1) translate(-15px,15px);opacity:1}}
+@keyframes neb3{0%,100%{transform:scale(1.05) translate(0,0);opacity:.75}50%{transform:scale(.95) translate(10px,-20px);opacity:1}}
+
+/* Estrellas — 2 capas con parallax por scroll */
+.stars{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+.stars-far{opacity:.6}
+.stars-near{opacity:.9}
+
+/* Hélice viva — canvas fijo detrás del scroll */
+#helixSpine{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+
+/* Blur degradé del tope — frostea el fondo (cosmos+hélice) detrás del texto
+   del intro y se desvanece antes de las cards. Queda debajo del scroll (z1)
+   para no difuminar las cards, solo el fondo. */
+.top-blur{
+  position:absolute;top:0;left:0;right:0;height:440px;z-index:0;pointer-events:none;
+  backdrop-filter:blur(11px);-webkit-backdrop-filter:blur(11px);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 56%,transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 56%,transparent 100%);
+}
+
+/* ============ SCROLLER ============ */
+.map-scroll{
+  position:relative;z-index:2;
+  height:100vh;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+}
+.map-scroll::-webkit-scrollbar{display:none}
+
+/* ============ HEADER ============ */
+.map-header{
+  position:sticky;top:0;z-index:20;
+  padding:calc(env(safe-area-inset-top,0px) + 14px) 20px 14px;
+  display:flex;align-items:center;gap:12px;
+  background:linear-gradient(180deg,rgba(6,8,15,.72) 0%,rgba(6,8,15,.35) 70%,transparent 100%);
+  backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+}
+.map-back{
+  width:36px;height:36px;flex:0 0 auto;border-radius:50%;
+  display:grid;place-items:center;color:var(--tx-soft);
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);
+  transition:transform .18s ease,background .18s ease;
+}
+.map-back:active{transform:scale(.9);background:rgba(255,255,255,.1)}
+.map-back svg{width:18px;height:18px}
+.map-head-txt{flex:1;min-width:0}
+.map-title{
+  font-size:15px;font-weight:600;letter-spacing:.14em;color:var(--tx);
+  display:flex;align-items:center;gap:8px;
+}
+.map-title .dot{width:5px;height:5px;border-radius:50%;background:rgba(120,180,240,.9);
+  box-shadow:0 0 8px rgba(120,180,240,.8)}
+.map-sub{font-size:11.5px;color:var(--tx-mute);margin-top:2px;letter-spacing:.02em}
+
+/* Chip de estado del genoma */
+.genome-chip{
+  flex:0 0 auto;display:flex;align-items:center;gap:7px;
+  padding:7px 11px;border-radius:40px;
+  background:rgba(120,180,240,.1);border:1px solid rgba(120,180,240,.22);
+  font-size:10.5px;color:rgba(190,215,245,.9);letter-spacing:.01em;
+}
+.genome-chip .pulse{width:6px;height:6px;border-radius:50%;background:rgba(120,200,255,1);
+  box-shadow:0 0 8px rgba(120,200,255,.9);animation:pulseChip 2.4s ease-in-out infinite}
+@keyframes pulseChip{0%,100%{opacity:.5}50%{opacity:1}}
+.genome-chip.empty{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.09);color:var(--tx-mute)}
+.genome-chip.empty .pulse{background:rgba(200,210,230,.4);box-shadow:none;animation:none}
+
+/* ============ INTRO ============ */
+.track-intro{
+  padding:40px 32px 10px;text-align:center;position:relative;z-index:3;
+}
+.intro-kicker{font-size:11px;letter-spacing:.28em;color:var(--tx-mute);text-transform:uppercase;margin-bottom:14px}
+.intro-title{font-size:27px;font-weight:300;line-height:1.25;color:var(--tx);letter-spacing:-.01em}
+.intro-title b{font-weight:600}
+.intro-desc{font-size:13px;color:var(--tx-soft);margin-top:14px;line-height:1.55;max-width:300px;margin-left:auto;margin-right:auto}
+.intro-dive{
+  margin-top:26px;font-size:11px;letter-spacing:.2em;color:var(--tx-faint);text-transform:uppercase;
+  display:flex;flex-direction:column;align-items:center;gap:8px;animation:diveHint 2.6s ease-in-out infinite;
+}
+.intro-dive svg{width:16px;height:16px}
+@keyframes diveHint{0%,100%{opacity:.35;transform:translateY(0)}50%{opacity:.8;transform:translateY(5px)}}
+
+/* ============ TRACK (columna vertebral) ============ */
+.helix-track{position:relative;z-index:3;padding-top:78px}
+
+/* Cada astro es una fila en FLUJO (no absoluta) — nunca se superponen ni
+   quedan huecos: cada card ocupa su alto real + un ritmo parejo. */
+.astro-row{
+  position:relative;
+  display:flex;align-items:center;
+  min-height:150px;
+  padding:9px 0;
+  perspective:760px;   /* profundidad 3D para que la card se incline */
+}
+.astro-row[data-side="left"]{justify-content:flex-start;padding-left:14px;--ry:12deg;--tox:100% 50%}
+.astro-row[data-side="right"]{justify-content:flex-end;padding-right:14px;--ry:-12deg;--tox:0% 50%}
+
+/* filamento que ata la card a su hebra de la hélice.
+   Geometría (left/width) la setea JS: va del borde interno de la card
+   hasta el puntito anclado en la hebra opuesta (cruza la hélice). */
+.astro-link{
+  position:absolute;top:50%;height:1.5px;
+  transform:translateY(-50%);pointer-events:none;border-radius:2px;
+  background:rgba(var(--gc),.20);
+}
+/* pulso de luz que viaja de la card al punto — tenue, marca la "conexión" */
+.astro-link::after{
+  content:'';position:absolute;top:50%;width:26px;height:3px;border-radius:3px;
+  transform:translateY(-50%);
+  background:linear-gradient(90deg,rgba(var(--gc),0),rgba(var(--gc),.6),rgba(var(--gc),0));
+  filter:blur(.4px);
+  opacity:0;
+}
+.astro-row[data-side="left"]  .astro-link::after{animation:linkFlowLR 3.2s ease-in-out infinite}
+.astro-row[data-side="right"] .astro-link::after{animation:linkFlowRL 3.2s ease-in-out infinite}
+@keyframes linkFlowLR{0%{left:-26px;opacity:0}14%{opacity:.9}86%{opacity:.9}100%{left:100%;opacity:0}}
+@keyframes linkFlowRL{0%{left:100%;opacity:0}14%{opacity:.9}86%{opacity:.9}100%{left:-26px;opacity:0}}
+
+/* nodo brillante sobre la espina */
+.astro-node{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:12px;height:12px;border-radius:50%;
+  background:rgba(var(--gc),.95);
+  box-shadow:0 0 12px rgba(var(--gc),.9),0 0 22px rgba(var(--gc),.5);
+  pointer-events:none;
+}
+.astro-node::after{
+  content:'';position:absolute;inset:-6px;border-radius:50%;
+  border:1px solid rgba(var(--gc),.35);animation:nodeRing 3s ease-in-out infinite;
+}
+@keyframes nodeRing{0%,100%{transform:scale(1);opacity:.5}50%{transform:scale(1.5);opacity:0}}
+
+/* la card-astro */
+.astro-card{
+  position:relative;width:152px;
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+  padding:16px 14px 15px;border-radius:22px;
+  border:1px solid rgba(255,255,255,.09);
+  backdrop-filter:blur(14px) saturate(1.5);-webkit-backdrop-filter:blur(14px) saturate(1.5);
+  cursor:pointer;
+  transform-style:preserve-3d;
+  transform-origin:var(--tox,50% 50%);
+  transition:transform .6s cubic-bezier(.22,.9,.3,1),opacity .6s ease,filter .2s ease;
+  opacity:0;transform:translateY(24px) rotateY(var(--ry,0deg)) scale(var(--cs,1));
+}
+/* Ya reveladas: transición corta → el scale focal "persigue" al scroll
+   con un pequeño lag elástico, como la navbar */
+.astro-row.in .astro-card{
+  opacity:1;transform:translateY(0) rotateY(var(--ry,0deg)) scale(var(--cs,1));
+  transition:transform .25s ease-out,opacity .6s ease,filter .2s ease;
+}
+.astro-card:active{filter:brightness(1.12)}
+/* gradiente direccional: la luz "viene" del ADN (canto interno) + highlight de ese borde */
+.astro-row[data-side="left"] .astro-card{
+  background:linear-gradient(to left,rgba(var(--gc),.15),rgba(20,22,35,.4) 66%);
+  box-shadow:0 12px 34px rgba(0,0,0,.44),inset -1.5px 0 0 rgba(var(--gc),.45),
+    inset 0 1px 0 rgba(255,255,255,.1),inset 0 0 22px rgba(var(--gc),.07);
+}
+.astro-row[data-side="right"] .astro-card{
+  background:linear-gradient(to right,rgba(var(--gc),.15),rgba(20,22,35,.4) 66%);
+  box-shadow:0 12px 34px rgba(0,0,0,.44),inset 1.5px 0 0 rgba(var(--gc),.45),
+    inset 0 1px 0 rgba(255,255,255,.1),inset 0 0 22px rgba(var(--gc),.07);
+}
+
+/* gema */
+.astro-gem{width:56px;height:56px;position:relative;filter:drop-shadow(0 0 14px rgba(var(--gc),.5))}
+.astro-gem svg{width:100%;height:100%;display:block}
+.astro-gem .facet-a{fill:rgba(var(--gc),.9)}
+.astro-gem .facet-b{fill:rgba(var(--gc),.55)}
+.astro-gem .facet-c{fill:rgba(var(--gc),.72)}
+.astro-gem .facet-hi{fill:rgba(255,255,255,.7)}
+.astro-gem.breathe{animation:gemBreathe 4.5s ease-in-out infinite}
+@keyframes gemBreathe{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-4px) rotate(3deg)}}
+
+.astro-trait{font-size:13px;font-weight:600;color:var(--tx);text-align:center;line-height:1.25}
+.astro-human{font-size:11px;color:var(--tx-soft);text-align:center;line-height:1.4}
+.astro-pop{
+  margin-top:2px;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;
+  color:rgba(var(--gc),.95);padding:3px 9px;border-radius:20px;
+  background:rgba(var(--gc),.1);border:1px solid rgba(var(--gc),.22);
+}
+.astro-pop.rare{color:rgba(255,220,150,.95);background:rgba(255,200,120,.1);border-color:rgba(255,200,120,.28)}
+
+/* astro sellado (farmacogenética gateada) */
+.astro-card.sealed{background:rgba(18,20,30,.5);border-color:rgba(255,255,255,.06)}
+.astro-card.sealed .astro-gem{filter:drop-shadow(0 0 8px rgba(180,190,210,.25)) grayscale(.7);opacity:.55}
+.astro-card.sealed .astro-trait{color:var(--tx-soft)}
+.seal-badge{
+  display:flex;align-items:center;gap:5px;font-size:9.5px;letter-spacing:.05em;
+  color:var(--tx-mute);text-transform:uppercase;margin-top:1px;
+}
+.seal-badge svg{width:11px;height:11px}
+
+/* astro bloqueado (sin genoma — Tipo B) */
+.astro-card.locked{opacity:.4;filter:saturate(.3)}
+.astro-card.locked .astro-gem{filter:grayscale(1) drop-shadow(0 0 6px rgba(150,160,180,.2))}
+
+/* ============ OUTRO ============ */
+.track-outro{
+  padding:150px 32px calc(env(safe-area-inset-bottom,0px) + 120px);
+  text-align:center;position:relative;z-index:3;
+}
+/* Blur estático del final — espejo del de arriba: frostea el fondo detrás
+   del núcleo y se desvanece hacia arriba, antes de las últimas cards */
+.outro-blur{
+  position:absolute;left:0;right:0;top:40px;bottom:0;z-index:-1;pointer-events:none;
+  backdrop-filter:blur(11px);-webkit-backdrop-filter:blur(11px);
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 55%,#000 100%);
+  mask-image:linear-gradient(to bottom,transparent 0%,#000 55%,#000 100%);
+}
+/* Núcleo = el usuario. Mismo sistema de avatar que Perfil (lxy_avatar) */
+.outro-core{
+  width:92px;height:92px;margin:0 auto 14px;border-radius:50%;
+  /* base sólida oscura debajo del tinte del avatar → orbe opaco, con cuerpo */
+  background:
+    radial-gradient(circle at 40% 32%,rgba(255,255,255,.16),transparent 62%),
+    linear-gradient(var(--av-bg,rgba(110,50,180,.16)),var(--av-bg,rgba(110,50,180,.16))),
+    rgba(15,17,30,.94);
+  border:1px solid var(--av-border,rgba(110,50,180,.3));
+  box-shadow:0 0 46px var(--av-halo,rgba(170,120,230,.4)),inset 0 1px 0 rgba(255,255,255,.16);
+  display:grid;place-items:center;overflow:hidden;
+  animation:corePulse 5s ease-in-out infinite;
+}
+.outro-core svg{width:58%;height:58%;filter:brightness(1.3) saturate(1.25)}
+.outro-core img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.outro-name{font-size:15px;font-weight:600;color:var(--tx);letter-spacing:.01em;margin-bottom:10px}
+@keyframes corePulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.06);opacity:1}}
+.outro-txt{font-size:13px;color:var(--tx-soft);line-height:1.6;max-width:280px;margin:0 auto}
+.outro-count{font-size:11px;color:var(--tx-mute);margin-top:16px;letter-spacing:.04em}
+.outro-count b{color:rgba(150,190,240,.9);font-weight:600}
+
+/* ============ MEDIDOR DE PROFUNDIDAD ============ */
+.depth-gauge{
+  /* z-index:1 → queda DEBAJO del contenido scrolleable (z2): las cards
+     le pasan por encima y nunca se ve superpuesta */
+  position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:1;
+  display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;
+  opacity:0;transition:opacity .5s ease;
+}
+.depth-gauge.show{opacity:.75}
+.depth-track{width:2px;height:120px;border-radius:2px;background:rgba(255,255,255,.08);position:relative;overflow:hidden}
+.depth-fill{position:absolute;top:0;left:0;width:100%;border-radius:2px;
+  background:linear-gradient(180deg,rgba(120,180,240,.9),rgba(170,150,255,.9));height:0%}
+.depth-label{font-size:9px;letter-spacing:.12em;color:var(--tx-mute);text-transform:uppercase;writing-mode:vertical-rl;text-orientation:mixed}
+
+/* ============ SHEET DE INMERSIÓN ============ */
+.dive-scrim{
+  position:fixed;inset:0;z-index:9990;background:rgba(4,5,12,.58);
+  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+  opacity:0;pointer-events:none;transition:opacity .4s ease;
+}
+.dive-scrim.show{opacity:1;pointer-events:auto}
+.dive-sheet{
+  position:fixed;left:50%;top:50%;z-index:9991;
+  width:calc(100% - 34px);max-width:400px;
+  max-height:86vh;overflow-y:auto;overscroll-behavior:contain;
+  padding:22px 22px 24px;
+  border-radius:28px;
+  background:rgba(16,18,30,.86);
+  border:1px solid rgba(255,255,255,.1);
+  backdrop-filter:blur(30px) saturate(1.7);-webkit-backdrop-filter:blur(30px) saturate(1.7);
+  box-shadow:0 26px 80px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.1);
+  transform-origin:center center;
+  transform:translate(-50%,-50%) scale(.86);opacity:0;
+  pointer-events:none;   /* CERRADO: no captura toques → el mapa se puede scrollear/tocar */
+  /* UNA sola animación (transition con overshoot = el "pop"). Sin @keyframes para evitar doble efecto */
+  transition:transform .34s cubic-bezier(.26,1.2,.36,1),opacity .24s ease;
+}
+/* Abierto: crece desde el centro */
+.dive-sheet.show{transform:translate(-50%,-50%) scale(1);opacity:1;pointer-events:auto}
+.dive-sheet::-webkit-scrollbar{display:none}
+.dive-grab{display:none}   /* panel centrado: sin barrita de arrastre */
+.dive-grab{width:38px;height:4px;border-radius:4px;background:rgba(255,255,255,.22);margin:0 auto 20px}
+
+.dive-tag{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:5px 12px;border-radius:30px;font-size:10.5px;letter-spacing:.05em;
+  text-transform:uppercase;font-weight:500;margin-bottom:16px;
+  color:rgba(var(--gc),.98);background:rgba(var(--gc),.12);border:1px solid rgba(var(--gc),.28);
+}
+.dive-tag .g-dot{width:6px;height:6px;border-radius:50%;background:rgba(var(--gc),1);box-shadow:0 0 8px rgba(var(--gc),.9)}
+
+.dive-hero{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+.dive-gem{width:66px;height:66px;flex:0 0 auto;filter:drop-shadow(0 0 18px rgba(var(--gc),.55))}
+.dive-gem svg{width:100%;height:100%}
+.dive-gem .facet-a{fill:rgba(var(--gc),.9)}.dive-gem .facet-b{fill:rgba(var(--gc),.55)}
+.dive-gem .facet-c{fill:rgba(var(--gc),.72)}.dive-gem .facet-hi{fill:rgba(255,255,255,.75)}
+.dive-hero-txt{flex:1;min-width:0}
+.dive-trait{font-size:21px;font-weight:600;line-height:1.2;color:var(--tx);letter-spacing:-.01em}
+.dive-human{font-size:13.5px;color:var(--tx-soft);margin-top:6px;line-height:1.5}
+
+/* barra de población */
+.dive-pop{margin-bottom:22px}
+.dive-pop-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.dive-pop-label{font-size:11px;color:var(--tx-mute);letter-spacing:.03em}
+.dive-pop-val{font-size:13px;font-weight:600;color:rgba(var(--gc),.98)}
+.dive-pop-val.rare{color:rgba(255,220,150,.98)}
+.dive-pop-bar{height:6px;border-radius:6px;background:rgba(255,255,255,.06);overflow:hidden}
+.dive-pop-fill{height:100%;border-radius:6px;width:0%;
+  background:linear-gradient(90deg,rgba(var(--gc),.55),rgba(var(--gc),1));
+  transition:width .9s cubic-bezier(.3,.9,.3,1)}
+.dive-pop-fill.rare{background:linear-gradient(90deg,rgba(255,200,120,.6),rgba(255,220,150,1))}
+
+/* bloques el porqué / recomendación */
+.dive-block{
+  padding:16px 16px;border-radius:18px;margin-bottom:12px;
+  background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06);
+}
+.dive-block-head{
+  display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--tx-mute);margin-bottom:9px;
+}
+.dive-block-head svg{width:14px;height:14px}
+.dive-block-body{font-size:13.5px;line-height:1.6;color:var(--tx)}
+.dive-block .g-mod{margin-top:10px;font-size:11.5px;color:rgba(var(--gc),.9);line-height:1.4;
+  padding-top:10px;border-top:1px solid rgba(255,255,255,.06)}
+
+/* paywall (Free) */
+.dive-paywall{
+  position:relative;padding:22px 18px;border-radius:18px;margin-bottom:12px;overflow:hidden;
+  background:linear-gradient(135deg,rgba(100,130,255,.14),rgba(150,120,255,.08));
+  border:1px solid rgba(140,160,255,.24);text-align:center;
+}
+.dive-paywall::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at 50% 0%,rgba(150,170,255,.18),transparent 70%);pointer-events:none;
+}
+.paywall-lock{width:30px;height:30px;margin:0 auto 12px;color:rgba(180,195,255,.9)}
+.paywall-lock svg{width:100%;height:100%}
+.paywall-title{font-size:14px;font-weight:600;color:var(--tx);position:relative}
+.paywall-sub{font-size:12px;color:var(--tx-soft);margin-top:6px;line-height:1.5;position:relative}
+.paywall-cta{
+  margin-top:16px;display:inline-flex;align-items:center;gap:8px;position:relative;
+  padding:11px 22px;border-radius:40px;font-size:13px;font-weight:600;color:#fff;
+  background:linear-gradient(135deg,rgba(120,140,255,.95),rgba(160,120,255,.95));
+  box-shadow:0 6px 22px rgba(120,120,255,.35);cursor:pointer;
+  transition:transform .18s ease;
+}
+.paywall-cta:active{transform:scale(.95)}
+.paywall-cta svg{width:15px;height:15px}
+
+/* detalle técnico (colapsable) */
+.dive-tech{margin-top:6px}
+.tech-toggle{
+  width:100%;display:flex;align-items:center;justify-content:center;gap:6px;
+  padding:11px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--tx-mute);background:none;border:none;cursor:pointer;
+}
+.tech-toggle svg{width:12px;height:12px;transition:transform .3s ease}
+.dive-tech.open .tech-toggle svg{transform:rotate(180deg)}
+.tech-body{
+  max-height:0;overflow:hidden;transition:max-height .4s ease;
+  font-size:11.5px;color:var(--tx-soft);
+}
+.dive-tech.open .tech-body{max-height:200px}
+.tech-grid{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;padding:6px 4px 12px;font-variant-numeric:tabular-nums}
+.tech-grid dt{color:var(--tx-mute)}
+.tech-grid dd{color:var(--tx);text-align:right;font-weight:500}
+.tech-src{padding:0 4px 8px;font-size:10.5px;color:var(--tx-faint);text-align:center}
+
+/* ============ PROGRESO (intro) ============ */
+.prog{margin-top:24px;display:flex;flex-direction:column;align-items:center;gap:9px}
+.prog-bar{width:180px;height:4px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}
+.prog-fill{height:100%;border-radius:4px;width:0%;
+  background:linear-gradient(90deg,rgba(120,180,240,.9),rgba(170,150,255,.9));
+  transition:width .8s cubic-bezier(.3,.9,.3,1)}
+.prog-txt{font-size:11px;color:var(--tx-mute);letter-spacing:.03em}
+.prog-txt b{color:rgba(180,205,245,.95);font-weight:600}
+
+/* ============ ASTRO — silueta por descubrir ============ */
+.astro-card.undiscovered{
+  background:rgba(14,16,26,.42);border-color:rgba(255,255,255,.05);border-style:dashed;
+  box-shadow:0 6px 22px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.04);
+}
+.astro-gem.shadow{filter:grayscale(1) brightness(.4) drop-shadow(0 0 8px rgba(140,150,175,.2));opacity:.5}
+.astro-gem.shadow .facet-hi{fill:rgba(255,255,255,.15)}
+.astro-trait.mystery{color:var(--tx-mute);letter-spacing:.01em}
+.astro-lockline{
+  display:flex;align-items:center;gap:5px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;
+  color:rgba(255,205,140,.85);margin-top:1px;
+}
+.astro-lockline svg{width:12px;height:12px}
+.astro-node.dim{background:rgba(150,160,185,.5);box-shadow:0 0 8px rgba(150,160,185,.4)}
+.astro-node.dim::after{border-color:rgba(150,160,185,.25)}
+
+/* ============ CARD "POR REVELAR" — misterio ============ */
+.astro-row[data-side="left"] .astro-card.mystery-card,
+.astro-row[data-side="right"] .astro-card.mystery-card{
+  border-style:dashed;border-color:rgba(255,255,255,.08);
+  background:linear-gradient(to var(--dir,left),rgba(150,165,200,.07),rgba(14,16,26,.44) 70%);
+  box-shadow:0 10px 28px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.05);
+}
+.astro-gem.veiled{opacity:.6;animation:veilPulse 4s ease-in-out infinite}
+@keyframes veilPulse{
+  0%,100%{opacity:.42;filter:grayscale(.55) blur(1.4px) drop-shadow(0 0 8px rgba(var(--gc),.3))}
+  50%{opacity:.72;filter:grayscale(.35) blur(.5px) drop-shadow(0 0 15px rgba(var(--gc),.55))}
+}
+.astro-myst{font-size:10.5px;color:var(--tx-mute);font-style:italic;text-align:center;line-height:1.4;max-width:118px}
+.astro-proto{
+  display:flex;align-items:center;gap:5px;font-size:9px;letter-spacing:.05em;text-transform:uppercase;
+  color:rgba(150,190,240,.92);margin-top:3px;text-align:center;justify-content:center;line-height:1.3;
+}
+.astro-proto svg{width:12px;height:12px;flex:0 0 auto}
+.astro-proto.week{color:rgba(195,165,255,.92)}
+
+/* materialización — cuando una variante se suma al mapa */
+.astro-card.materialize{animation:materialize 1.1s cubic-bezier(.22,.9,.28,1) both}
+@keyframes materialize{
+  0%{opacity:0;transform:scale(.6);filter:brightness(2.2) drop-shadow(0 0 20px rgba(var(--gc),.9))}
+  55%{opacity:1;transform:scale(1.06);filter:brightness(1.5) drop-shadow(0 0 26px rgba(var(--gc),.7))}
+  100%{opacity:1;transform:scale(1);filter:none}
+}
+
+/* ============ BANNERS DE VALOR ============ */
+.banner-row{position:relative;display:flex;justify-content:center;padding:26px 20px}
+.banner-card{
+  width:100%;max-width:330px;text-align:center;
+  padding:22px 22px 20px;border-radius:24px;
+  background:linear-gradient(160deg,rgba(var(--bc),.16),rgba(var(--bc),.05));
+  border:1px solid rgba(var(--bc),.3);
+  backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);
+  box-shadow:0 10px 34px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.1),
+    inset 0 0 30px rgba(var(--bc),.08);
+  position:relative;overflow:hidden;
+}
+.banner-card::before{content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at 50% -10%,rgba(var(--bc),.22),transparent 65%);pointer-events:none}
+.banner-ic{font-size:22px;line-height:1;margin-bottom:10px;color:rgba(var(--bc),1);
+  filter:drop-shadow(0 0 10px rgba(var(--bc),.7));position:relative}
+.banner-t{font-size:16px;font-weight:600;color:var(--tx);position:relative;letter-spacing:-.01em}
+.banner-s{font-size:12px;color:var(--tx-soft);margin-top:8px;line-height:1.5;position:relative}
+.banner-cta{
+  margin-top:16px;position:relative;display:inline-flex;align-items:center;
+  padding:10px 20px;border-radius:40px;font-size:12.5px;font-weight:600;color:#fff;cursor:pointer;
+  border:1px solid rgba(var(--bc),.5);
+  background:linear-gradient(135deg,rgba(var(--bc),.55),rgba(var(--bc),.3));
+  box-shadow:0 6px 20px rgba(var(--bc),.25);transition:transform .18s ease;
+}
+.banner-cta:active{transform:scale(.95)}
+
+/* ============================================================
+   LXY NAVBAR — barra flotante inferior Liquid Glass (portada del Home)
+   A nivel body: sin ancestro con transform/filter/contain → backdrop-filter OK.
+   ============================================================ */
+:root{
+  --nav-item-w: 62px; --nav-item-h: 54px; --nav-icon: 27px; --nav-pad: 7px;
+  --nav-radius: 30px; --nav-bottom: 5px; --nav-safe: 0px;
+  --nav-tint: 22, 26, 42; --nav-alpha: .38; --nav-blur: 30px; --nav-sat: 1.8; --nav-rim: .16;
+}
+.lxy-navbar.condensed{
+  --nav-item-w: 52px; --nav-item-h: 44px; --nav-icon: 23px; --nav-pad: 6px; --nav-radius: 24px;
+}
+.lxy-navbar{
+  position: fixed; left: 50%;
+  bottom: calc(var(--nav-bottom) + var(--nav-safe, 0px));
+  transform: translateX(-50%);
+  z-index: 9000; pointer-events: auto;
+  transition: opacity .4s ease, transform .45s cubic-bezier(.32,1.3,.55,1);
+}
+.lxy-nav{
+  position: relative; display: flex; padding: var(--nav-pad);
+  border-radius: var(--nav-radius);
+  background: rgba(var(--nav-tint), var(--nav-alpha));
+  backdrop-filter: blur(var(--nav-blur)) saturate(var(--nav-sat));
+  -webkit-backdrop-filter: blur(var(--nav-blur)) saturate(var(--nav-sat));
+  border: 1px solid rgba(255,255,255,.11);
+  box-shadow: 0 10px 34px rgba(0,0,0,.42), 0 2px 10px rgba(0,0,0,.25),
+    inset 0 1px 0 rgba(255,255,255, var(--nav-rim)), inset 0 -1px 1px rgba(0,0,0,.22);
+  transition: padding .36s cubic-bezier(.4,.8,.3,1), border-radius .36s ease;
+}
+.lxy-nav::before{
+  content:''; position:absolute; inset:0; border-radius: var(--nav-radius);
+  background: linear-gradient(180deg, rgba(255,255,255, calc(var(--nav-rim) * .65)) 0%, rgba(255,255,255,0) 42%);
+  pointer-events:none;
+}
+.lxy-nav-pill{
+  position: absolute; top: var(--nav-pad); bottom: var(--nav-pad); left: var(--nav-pad);
+  width: calc((100% - var(--nav-pad) * 2) / 4);
+  border-radius: calc(var(--nav-radius) - var(--nav-pad));
+  background: rgba(255,255,255,.10);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 2px 8px rgba(0,0,0,.2);
+  transition: transform .52s cubic-bezier(.4,1.28,.5,1), width .36s cubic-bezier(.4,.8,.3,1),
+    border-radius .36s ease, background .4s ease, box-shadow .4s ease;
+  z-index: 1; pointer-events: none;
+}
+.lxy-nav-item{
+  position: relative; z-index: 2; width: var(--nav-item-w); height: var(--nav-item-h);
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; color: rgba(206,216,238,.5);
+  transition: color .32s ease, transform .18s cubic-bezier(.34,1.56,.64,1),
+    width .36s cubic-bezier(.4,.8,.3,1), height .36s cubic-bezier(.4,.8,.3,1);
+}
+.lxy-nav-item svg{
+  width: var(--nav-icon); height: var(--nav-icon); fill: none; stroke: currentColor;
+  stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+  transition: filter .32s ease, width .36s cubic-bezier(.4,.8,.3,1), height .36s cubic-bezier(.4,.8,.3,1);
+}
+.lxy-nav-item:active{ transform: scale(.86); }
+.lxy-nav-item.active{ color: rgba(245,248,255,.98); }
+.lxy-nav-item.active svg{ filter: drop-shadow(0 0 5px currentColor); }
+.lxy-nav[data-active="mapa"]   .lxy-nav-pill{ background: rgba(120,180,240,.20); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 18px rgba(120,180,240,.38); }
+.lxy-nav[data-active="mapa"]   .lxy-nav-item.active{ color: rgba(150,200,255,.98); }
+.lxy-nav[data-active="hoy"]    .lxy-nav-pill{ background: rgba(235,238,252,.13); box-shadow: inset 0 1px 0 rgba(255,255,255,.24), 0 0 16px rgba(220,225,245,.28); }
+.lxy-nav[data-active="hoy"]    .lxy-nav-item.active{ color: rgba(248,250,255,.99); }
+.lxy-nav[data-active="perfil"] .lxy-nav-pill{ background: rgba(180,160,250,.20); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 18px rgba(180,160,250,.38); }
+.lxy-nav[data-active="perfil"] .lxy-nav-item.active{ color: rgba(200,182,255,.98); }
+.lxy-nav[data-active="goco"]   .lxy-nav-pill{ background: rgba(140,175,255,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 20px rgba(140,175,255,.42); }
+.lxy-nav[data-active="goco"]   .lxy-nav-item.active{ color: rgba(175,198,255,.99); }
+.lxy-nav[data-active="mapa"]   .lxy-nav-pill{ transform: translateX(0%); }
+.lxy-nav[data-active="hoy"]    .lxy-nav-pill{ transform: translateX(100%); }
+.lxy-nav[data-active="perfil"] .lxy-nav-pill{ transform: translateX(200%); }
+.lxy-nav[data-active="goco"]   .lxy-nav-pill{ transform: translateX(300%); }
+
+/* ============ DEV DOCK ============ */
+.dev-step{display:flex;align-items:center;gap:10px}
+.dev-step button{
+  width:24px;height:24px;border-radius:50%;border:1px solid rgba(255,255,255,.12);
+  background:rgba(255,255,255,.06);color:var(--tx-soft);font-size:14px;cursor:pointer;
+  display:grid;place-items:center;line-height:1;
+}
+.dev-step button:active{background:rgba(120,150,255,.3)}
+.dev-step b{min-width:14px;text-align:center;color:#fff;font-size:12px}
+.dev-dock{
+  position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:60;
+  display:flex;flex-direction:column;gap:6px;
+}
+.dev-dock summary{
+  list-style:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(20,22,35,.7);border:1px solid rgba(255,255,255,.1);color:var(--tx-mute);
+  font-size:14px;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+}
+.dev-dock summary::-webkit-details-marker{display:none}
+.dev-panel{
+  margin-top:6px;padding:12px;border-radius:16px;min-width:150px;
+  background:rgba(16,18,30,.9);border:1px solid rgba(255,255,255,.1);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  box-shadow:0 10px 30px rgba(0,0,0,.5);
+}
+.dev-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;font-size:11px;color:var(--tx-soft)}
+.dev-seg{display:flex;background:rgba(255,255,255,.06);border-radius:20px;padding:2px}
+.dev-seg button{
+  border:none;background:none;color:var(--tx-mute);font-size:10.5px;padding:4px 9px;border-radius:18px;cursor:pointer;
+}
+.dev-seg button.on{background:rgba(120,150,255,.35);color:#fff}
+</style>
+</head>
+<body>
+
+<!-- COSMOS -->
+<div class="bg-layer">
+  <div class="nebula nebula-1"></div>
+  <div class="nebula nebula-2"></div>
+  <div class="nebula nebula-3"></div>
+  <canvas class="stars stars-far" id="starsFar"></canvas>
+  <canvas class="stars stars-near" id="starsNear"></canvas>
+</div>
+
+<!-- HÉLICE VIVA -->
+<canvas id="helixSpine"></canvas>
+
+<!-- MEDIDOR DE PROFUNDIDAD -->
+<div class="depth-gauge" id="depthGauge">
+  <div class="depth-track"><div class="depth-fill" id="depthFill"></div></div>
+  <div class="depth-label" id="depthLabel">superficie</div>
+</div>
+
+<!-- SCROLLER -->
+<div class="map-scroll" id="mapScroll">
+
+  <!-- Blur estático sobre el texto del intro: scrollea con el contenido y
+       desaparece al bajar (ya no te sigue) -->
+  <div class="top-blur"></div>
+
+  <div class="map-header">
+    <div class="map-head-txt">
+      <div class="map-title"><span class="dot"></span>MAPA</div>
+      <div class="map-sub">tu genética, traducida</div>
+    </div>
+    <div class="genome-chip" id="genomeChip">
+      <span class="pulse"></span><span id="genomeChipTxt">23andMe · 638.412</span>
+    </div>
+  </div>
+
+  <div class="track-intro">
+    <div class="intro-kicker">Descendé por tu genoma</div>
+    <div class="intro-title">Cada estrella es<br>una <b>variante tuya</b>.</div>
+    <div class="intro-desc" id="introDesc">
+      Leímos tu archivo genético y lo cruzamos con tu vida.
+      Bajá para bucear: cada gema es un gen que te hace ser como sos.
+    </div>
+  </div>
+
+  <div class="helix-track" id="helixTrack">
+    <!-- astros inyectados por JS -->
+    <div class="track-outro" id="trackOutro">
+      <div class="outro-blur"></div>
+      <div class="outro-core" id="outroCore"></div>
+      <div class="outro-name" id="outroName">León</div>
+      <div class="outro-txt">Llegaste al núcleo: vos. Todo este mapa vive en cada célula tuya —<br>y es apenas una capa: tu genoma guarda millones de historias más.</div>
+      <div class="outro-count" id="outroCount"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- SHEET DE INMERSIÓN -->
+<div class="dive-scrim" id="diveScrim"></div>
+<div class="dive-sheet" id="diveSheet" aria-hidden="true"></div>
+
+<!-- LXY NAVBAR — barra flotante Liquid Glass (Mapa / Hoy / Perfil / GoCopilot) -->
+<div class="lxy-navbar" id="lxyNavbar">
+  <div class="lxy-nav" id="lxyNav" data-active="mapa">
+    <div class="lxy-nav-pill"></div>
+    <div class="lxy-nav-item" data-nav="mapa" aria-label="Mapa">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.7 2.6 15.3 0 18M12 3c-2.6 2.7-2.6 15.3 0 18"/></svg>
+    </div>
+    <div class="lxy-nav-item" data-nav="hoy" aria-label="Hoy">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.1"/></svg>
+    </div>
+    <div class="lxy-nav-item" data-nav="perfil" aria-label="Perfil">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.7"/><path d="M5.5 19.6c0-3.7 2.9-6.1 6.5-6.1s6.5 2.4 6.5 6.1"/></svg>
+    </div>
+    <div class="lxy-nav-item" data-nav="goco" aria-label="GoCopilot">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="9"/></svg>
+    </div>
+  </div>
+</div>
+
+<!-- DEV DOCK -->
+<details class="dev-dock" id="devDock">
+  <summary>⚙</summary>
+  <div class="dev-panel">
+    <div class="dev-row">
+      <span>Plan</span>
+      <div class="dev-seg" data-seg="tier">
+        <button data-val="free" class="on">Free</button>
+        <button data-val="premium">Premium</button>
+      </div>
+    </div>
+    <div class="dev-row">
+      <span>Genoma</span>
+      <div class="dev-seg" data-seg="genome">
+        <button data-val="loaded" class="on">Cargado</button>
+        <button data-val="none">Sin</button>
+      </div>
+    </div>
+    <div class="dev-row">
+      <span>Trofeos</span>
+      <div class="dev-step">
+        <button id="devTMinus">−</button>
+        <b id="devTroph">0</b>
+        <button id="devTPlus">+</button>
+      </div>
+    </div>
+  </div>
+</details>
+
+<script>
+/* ============================================================
+   LXY_GENOME — data layer completo
+   Todo lo que sacamos del archivo genético queda enlazado acá.
+   Al usuario se le traduce a humano (regla MOTOR §3.1): nunca se
+   muestra el rsid crudo por default. Cada variante conoce su grupo
+   canónico (color) y cómo modula el motor (factor G).
+   Genotipos = ejemplo (como si vinieran de 23andMe / MyHeritage).
+   ============================================================ */
+const GROUPS = {
+  vitalidad:{v:'93,202,165',  label:'Vitalidad'},
+  mente:    {v:'170,150,255', label:'Mente'},
+  ritmo:    {v:'120,180,240', label:'Ritmo'},
+  vinculo:  {v:'255,180,90',  label:'Vínculo'},
+  entorno:  {v:'220,140,180', label:'Entorno'},
+};
+
+const LXY_GENOME = [
+  {
+    gene:'CYP1A2', rsid:'rs762551', genotype:'A;C', provider:'23andMe', group:'ritmo', tier:'A',
+    trait:'Metabolismo de cafeína',
+    human:'Procesás la cafeína más lento que la mayoría.',
+    population:46,
+    why:'Tu variante del gen CYP1A2 hace que la cafeína permanezca más horas en tu sangre. Un café a media tarde puede seguir activo cuando intentás dormir.',
+    reco:'Cortá la cafeína al menos 8 horas antes de acostarte. Tu límite útil probablemente esté cerca del mediodía.',
+    gMod:'Modula tu Ritmo — pesa más el sueño y la hora del último café.',
+    ref:'SNPedia · GWAS Catalog',
+  },
+  {
+    gene:'MCM6/LCT', rsid:'rs4988235', genotype:'A;G', provider:'23andMe', group:'vitalidad', tier:'B',
+    trait:'Tolerancia a la lactosa',
+    human:'Seguís produciendo lactasa de adulto: tolerás la lactosa.',
+    population:35,
+    why:'La variante persistente del gen que regula la lactasa mantiene la enzima activa más allá de la infancia. Solo una parte del mundo la tiene.',
+    reco:'Los lácteos no son tu problema si algo te cae mal. Buscá la causa en otro lado.',
+    gMod:'Modula tu Vitalidad — cómo tu cuerpo procesa parte de lo que comés.',
+    ref:'SNPedia · ClinVar',
+  },
+  {
+    gene:'ACTN3', rsid:'rs1815739', genotype:'C;T', provider:'23andMe', group:'vitalidad', tier:'B',
+    trait:'Tipo de fibra muscular',
+    human:'Mezcla de fibra explosiva y de resistencia.',
+    population:44,
+    why:'ACTN3 define cuánta alfa-actinina-3 producís, la proteína de las fibras rápidas. Tu combinación te da algo de potencia y algo de aguante.',
+    reco:'Respondés bien tanto a la fuerza como a la resistencia. No tenés que elegir un solo tipo de entrenamiento.',
+    gMod:'Modula tu Vitalidad — recuperación y respuesta al esfuerzo.',
+    ref:'SNPedia · GWAS Catalog',
+  },
+  {
+    gene:'COMT', rsid:'rs4680', genotype:'A;G', provider:'MyHeritage', group:'mente', tier:'B',
+    trait:'Manejo del estrés',
+    human:'Punto medio entre calma bajo presión y foco en concentración.',
+    population:49,
+    why:'COMT regula cuánto dura la dopamina en tu corteza. Tu variante mixta te da algo de resistencia al estrés y algo de ventaja en tareas de foco sostenido.',
+    reco:'Tu concentración rinde mejor con presión moderada, no extrema. Buscá retos, no caos.',
+    gMod:'Modula tu Mente — cómo el estrés inferido pesa en tu estado.',
+    ref:'SNPedia · PharmGKB',
+  },
+  {
+    gene:'CLOCK', rsid:'rs1801260', genotype:'T;C', provider:'23andMe', group:'ritmo', tier:'B',
+    trait:'Cronotipo genético',
+    human:'Tendencia leve a acostarte y despertarte más tarde.',
+    population:30,
+    why:'Variantes del gen CLOCK empujan tu reloj interno hacia la noche. Tu mejor hora natural probablemente llega más tarde que el promedio.',
+    reco:'Si podés, corré tus tareas exigentes hacia el final de la mañana o la tarde. Forzar las 7am te cuesta más que a otros.',
+    gMod:'Modula tu Ritmo — dónde cae tu ventana de energía real.',
+    ref:'SNPedia · GWAS Catalog',
+  },
+  {
+    gene:'OXTR', rsid:'rs53576', genotype:'G;G', provider:'MyHeritage', group:'vinculo', tier:'B',
+    trait:'Sensibilidad al vínculo',
+    human:'Mayor sensibilidad a las señales sociales y al apoyo cercano.',
+    population:50,
+    why:'La variante GG del receptor de oxitocina se asocia con más empatía y con sentir más el efecto del contacto cercano — para bien y para mal.',
+    reco:'El tiempo con gente que te importa no es un lujo para vos, es combustible. La soledad prolongada te pega más fuerte.',
+    gMod:'Modula tu Vínculo — cuánto te afecta la calidad de tus lazos.',
+    ref:'SNPedia · GWAS Catalog',
+  },
+  {
+    gene:'BDNF', rsid:'rs6265', genotype:'C;T', provider:'23andMe', group:'mente', tier:'B',
+    trait:'Plasticidad y memoria',
+    human:'Tu memoria bajo estrés es un poco más sensible.',
+    population:30,
+    why:'El gen BDNF ayuda a formar conexiones nuevas. Tu variante reduce un poco su disponibilidad, sobre todo cuando estás estresado o dormiste mal.',
+    reco:'El ejercicio aeróbico sube tu BDNF de forma natural. Para vos, moverte también es memoria.',
+    gMod:'Modula tu Mente — cómo el descanso impacta tu claridad.',
+    ref:'SNPedia · ClinVar',
+  },
+  {
+    gene:'ADH1B', rsid:'rs1229984', genotype:'G;G', provider:'MyHeritage', group:'ritmo', tier:'B',
+    trait:'Metabolismo del alcohol',
+    human:'Metabolizás el alcohol de forma lenta, como la mayoría europea.',
+    population:88,
+    why:'La variante rápida (que causa rubor y malestar temprano) no está en vos. Tu cuerpo no te avisa pronto cuando tomás de más.',
+    reco:'No tenés un freno biológico incorporado con el alcohol. La medida la ponés vos, no tu cuerpo.',
+    gMod:'Modula tu Ritmo — el alcohol afecta tu sueño más de lo que sentís.',
+    ref:'SNPedia · PharmGKB',
+  },
+  {
+    gene:'TAS2R38', rsid:'rs713598', genotype:'G;C', provider:'23andMe', group:'entorno', tier:'B',
+    trait:'Percepción del amargo',
+    human:'Sentís el amargo con intensidad media.',
+    population:45,
+    why:'TAS2R38 define si el amargo te resulta fuerte o casi neutro. Tu versión intermedia explica tu relación con el café, el brócoli o el tónico.',
+    reco:'Si evitás ciertos vegetales amargos, no es maña: los sentís distinto. Probá prepararlos de otra forma.',
+    gMod:'Modula tu Entorno — cómo percibís los sabores de lo que te rodea.',
+    ref:'SNPedia',
+  },
+  {
+    gene:'MC1R', rsid:'rs1805007', genotype:'C;T', provider:'23andMe', group:'entorno', tier:'B',
+    trait:'Sensibilidad de la piel al sol',
+    human:'Tu piel es algo más sensible a la radiación UV.',
+    population:25,
+    why:'Una variante del gen MC1R reduce la protección natural de tu piel frente al sol. Te quemás un poco más fácil que el promedio.',
+    reco:'Protección solar constante, no solo en verano. Tu piel perdona menos los descuidos.',
+    gMod:'Modula tu Entorno — cuánto te expone la luz que recibís.',
+    ref:'SNPedia · ClinVar',
+  },
+  {
+    gene:'FTO', rsid:'rs9939609', genotype:'A;T', provider:'MyHeritage', group:'vitalidad', tier:'B',
+    trait:'Regulación del apetito',
+    human:'Tu señal de saciedad puede tardar un poco más en llegar.',
+    population:40,
+    why:'La variante A del gen FTO se asocia con sentir menos rápido el "ya comí suficiente". No define tu peso, pero sí cómo se siente el hambre.',
+    reco:'Comer más lento y con proteína temprano ayuda a que la saciedad te alcance a tiempo.',
+    gMod:'Modula tu Vitalidad — cómo la comida sostiene tu energía.',
+    ref:'SNPedia · GWAS Catalog',
+  },
+  /* ===== Farmacogenética gateada (riesgo regulatorio IVDR) ===== */
+  {
+    gene:'APOE', rsid:'rs429358', genotype:'—', provider:'23andMe', group:'mente', tier:'B', gated:true,
+    trait:'Zona neurológica',
+    human:'Hay información sensible en tu gen APOE.',
+    seal:'Este dato se abre con tu reporte médico. En LifeXY solo te señalamos que existe — el resultado completo va acompañado, no suelto.',
+    ref:'ClinVar · PharmGKB',
+  },
+  {
+    gene:'OPRM1', rsid:'rs1799971', genotype:'—', provider:'23andMe', group:'vitalidad', tier:'B', gated:true,
+    trait:'Respuesta al dolor',
+    human:'Hay información farmacológica en tu gen OPRM1.',
+    seal:'Cómo respondés a ciertos analgésicos es información médica. Se entrega en tu reporte para el profesional, no como dato suelto.',
+    ref:'PharmGKB · ClinVar',
+  },
+];
+
+/* ============ ESTADO (free/premium · genoma) ============ */
+const STATE = {
+  tier: localStorage.getItem('lxy_user_tier') || 'free',
+  genome: localStorage.getItem('lxy_genome_state') || 'loaded',
+  trophies: parseInt(localStorage.getItem('lxy_trofeos') || '0', 10),
+};
+
+/* ============ GEMA SVG (faceteada) ============ */
+function gemSVG(){
+  return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+    <polygon class="facet-b" points="32,4 12,24 32,60"/>
+    <polygon class="facet-a" points="32,4 52,24 32,60"/>
+    <polygon class="facet-c" points="32,4 12,24 52,24"/>
+    <polygon class="facet-hi" points="32,4 22,24 32,24" opacity=".55"/>
+    <polygon class="facet-hi" points="12,24 32,24 32,60" opacity=".12"/>
+  </svg>`;
+}
+
+/* ============ CONSTRUCCIÓN DE ASTROS ============ */
+const track = document.getElementById('helixTrack');
+const outro = document.getElementById('trackOutro');
+let astros = [];
+
+/* Plan de descubrimiento progresivo — cuántos trofeos hacen falta para que
+   cada variante "se sume" al mapa. 0 = teaser, visible desde el inicio (la
+   carnada que llama la atención). El resto se revela ganando trofeos. */
+const REVEAL = {
+  'CYP1A2':0, 'MCM6/LCT':0, 'CLOCK':0, 'OXTR':0, 'TAS2R38':0,   // teasers
+  'ACTN3':1, 'MC1R':1, 'ADH1B':2, 'COMT':2, 'BDNF':3, 'FTO':4,  // se ganan con trofeos
+  'APOE':0, 'OPRM1':0,                                          // médicos: siempre visibles (sellados)
+};
+
+function buildAstros(justRevealed){
+  justRevealed = justRevealed || [];
+  document.querySelectorAll('.astro-row, .banner-row').forEach(n=>n.remove());
+  astros = [];
+
+  // Secuencia de descenso: astros + banners de valor intercalados
+  const seq = [];
+  LXY_GENOME.forEach((v,i)=>{
+    seq.push({t:'astro', v});
+    if(i===1 && STATE.tier!=='premium') seq.push({t:'banner', kind:'premium'});
+    if(i===4 && STATE.genome==='none') seq.push({t:'banner', kind:'genome'});
+    if(i===6) seq.push({t:'banner', kind:'trophy'});
+  });
+
+  let discovered=0, pending=0, astroIdx=0;
+  const mysteryPool = [];
+
+  seq.forEach((item)=>{
+    if(item.t==='banner'){ track.insertBefore(makeBanner(item.kind), outro); return; }
+
+    const v = item.v;
+    const need = REVEAL[v.gene] || 0;
+    const isDiscovered = v.gated || STATE.trophies >= need;
+    // las bloqueadas no se dibujan con su dato: van al pool de "por revelar"
+    // (mostramos solo unas pocas, con misterio). Aparecen al ganar trofeos.
+    if(!v.gated && !isDiscovered){ pending++; mysteryPool.push(v); return; }
+
+    const g = GROUPS[v.group];
+    const side = astroIdx%2===0 ? 'left' : 'right';  // alterna solo entre cards visibles
+    astroIdx++;
+    const rare = !v.gated && v.population <= 30;
+    const lockedNoGenome = STATE.genome==='none' && v.tier==='B' && !v.gated;
+    if(!v.gated) discovered++;
+
+    const row = document.createElement('div');
+    row.className='astro-row';
+    row.dataset.side=side;
+    row.style.setProperty('--gc', g.v);
+
+    let cardInner;
+    if(v.gated){
+      cardInner = `
+        <div class="astro-gem breathe">${gemSVG()}</div>
+        <div class="astro-trait">${v.trait}</div>
+        <div class="seal-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          Para tu médico
+        </div>`;
+    } else {
+      const popTag = rare
+        ? `<div class="astro-pop rare">raro · solo ${v.population}% de la humanidad</div>`
+        : `<div class="astro-pop">${v.population}% de la humanidad</div>`;
+      cardInner = `
+        <div class="astro-gem breathe">${gemSVG()}</div>
+        <div class="astro-trait">${v.trait}</div>
+        <div class="astro-human">${v.human}</div>
+        ${popTag}`;
+    }
+
+    const fresh = justRevealed.indexOf(v.gene) >= 0 ? ' materialize' : '';
+    row.innerHTML = `
+      <div class="astro-node"></div>
+      <div class="astro-link"></div>
+      <div class="astro-card ${v.gated?'sealed':''} ${lockedNoGenome?'locked':''}${fresh}">${cardInner}</div>`;
+
+    track.insertBefore(row, outro);
+
+    const cardEl = row.querySelector('.astro-card');
+    cardEl.addEventListener('click', ()=>{
+      if(lockedNoGenome){ openDive(v, true, cardEl); return; }
+      openDive(v, false, cardEl);
+    });
+
+    astros.push({ v, row, card:cardEl, color:g.v });
+  });
+
+  // 2-3 cards "por revelar" al final — aire de misterio + protocolos
+  mysteryPool.slice(0,3).forEach((v, mi)=>{
+    const g = GROUPS[v.group];
+    const side = astroIdx%2===0 ? 'left' : 'right';
+    astroIdx++;
+    const weekly = mi===2;  // la tercera es de protocolo semanal
+    const protoIcon = weekly
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 9h16M8 3v4M16 3v4"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+    const protoTxt = weekly ? 'con tu protocolo semanal' : 'con tu protocolo de hoy';
+
+    const row = document.createElement('div');
+    row.className='astro-row';
+    row.dataset.side=side;
+    row.style.setProperty('--gc', g.v);
+    row.innerHTML = `
+      <div class="astro-node dim"></div>
+      <div class="astro-link"></div>
+      <div class="astro-card mystery-card">
+        <div class="astro-gem veiled">${gemSVG()}</div>
+        <div class="astro-trait mystery">Por revelar</div>
+        <div class="astro-myst">Una parte tuya todavía en sombra.</div>
+        <div class="astro-proto ${weekly?'week':''}">${protoIcon} ${protoTxt}</div>
+      </div>`;
+    track.insertBefore(row, outro);
+    const mCard = row.querySelector('.astro-card');
+    mCard.addEventListener('click', ()=> openMystery(g, weekly, mCard));
+    astros.push({ v, row, card:mCard, color:g.v, faded:true });
+  });
+
+  // (outro fluye como último hijo del track — sin posiciones absolutas)
+
+  // progreso
+  const totalReveal = LXY_GENOME.filter(v=>!v.gated).length;
+  const pf = document.getElementById('progFill'), pc = document.getElementById('progCount');
+  if(pf) pf.style.width = (discovered/totalReveal*100)+'%';
+  if(pc) pc.textContent = discovered+' de '+totalReveal;
+  document.getElementById('outroCount').innerHTML =
+    `<b>${discovered}</b> reveladas · <b>${pending}</b> por revelar · <b>${LXY_GENOME.filter(v=>v.gated).length}</b> para tu médico`;
+
+  observeAstros();
+  computeSections();  // ubicar cada card sobre su tramo de hélice
+}
+
+/* Banner de valor — deja claro QUÉ desbloqueás y cómo */
+function makeBanner(kind){
+  const row = document.createElement('div');
+  row.className='banner-row';
+  let cfg;
+  if(kind==='premium'){
+    cfg={c:'150,130,255', ic:'✦', t:'El porqué de cada variante',
+      s:'Ves qué gen tenés gratis. Premium te explica por qué te afecta y qué cambiar por vos.',
+      cta:'Ver qué abre Premium', fn:"setTier('premium')"};
+  } else if(kind==='genome'){
+    cfg={c:'120,180,240', ic:'⟠', t:'Tu genoma multiplica el mapa',
+      s:'Con tu archivo de 23andMe, AncestryDNA o MyHeritage, este mapa se llena de variantes tuyas reales.',
+      cta:'Cargar mi genoma', fn:"alert('Carga de genoma — próximamente')"};
+  } else {
+    cfg={c:'255,200,120', ic:'★', t:'Cada trofeo suma una variante',
+      s:'Completá desafíos diarios en Hoy: cada trofeo que ganás revela una curiosidad nueva de tu genoma.',
+      cta:'Cómo gano trofeos', fn:"alert('Los trofeos se ganan completando desafíos diarios en la pantalla Hoy.')"};
+  }
+  row.style.setProperty('--bc', cfg.c);
+  row.innerHTML = `
+    <div class="banner-card">
+      <div class="banner-ic">${cfg.ic}</div>
+      <div class="banner-t">${cfg.t}</div>
+      <div class="banner-s">${cfg.s}</div>
+      <button class="banner-cta" onclick="${cfg.fn}">${cfg.cta} →</button>
+    </div>`;
+  return row;
+}
+
+/* Sheet de una card "por revelar" — se abre completando protocolos */
+function openMystery(g, weekly, cardEl){
+  sheet.style.setProperty('--gc', g.v);
+  const icon = weekly
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 9h16M8 3v4M16 3v4"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  sheet.innerHTML = `
+    <div class="dive-grab"></div>
+    <div class="dive-tag"><span class="g-dot"></span>${g.label}</div>
+    <div class="dive-hero">
+      <div class="dive-gem" style="filter:grayscale(.5) blur(1px) drop-shadow(0 0 12px rgba(var(--gc),.4));opacity:.75">${gemSVG()}</div>
+      <div class="dive-hero-txt">
+        <div class="dive-trait">Por revelar</div>
+        <div class="dive-human">Una parte tuya todavía en sombra, esperando el momento.</div>
+      </div>
+    </div>
+    <div class="dive-paywall">
+      <div class="paywall-lock">${icon}</div>
+      <div class="paywall-title">${weekly ? 'Se abre con tu protocolo semanal' : 'Se abre con tu protocolo de hoy'}</div>
+      <div class="paywall-sub">${weekly
+        ? 'Completá el protocolo de esta semana y esta variante se suma sola a tu mapa.'
+        : 'Completá tus protocolos de hoy y esta gema se revela sola en tu genoma.'}</div>
+      <div class="paywall-cta" onclick="closeDive()">Ir a mis protocolos →</div>
+    </div>`;
+  openSheetFrom(cardEl);
+  playDive();
+}
+
+
+/* reveal al entrar en viewport */
+let astroObserver;
+function observeAstros(){
+  if(astroObserver) astroObserver.disconnect();
+  astroObserver = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('in'); });
+  }, { root: document.getElementById('mapScroll'), threshold:.15 });
+  document.querySelectorAll('.astro-row').forEach(r=>astroObserver.observe(r));
+}
+
+/* ============ SHEET DE INMERSIÓN ============ */
+const scrim = document.getElementById('diveScrim');
+const sheet = document.getElementById('diveSheet');
+
+/* Apertura tipo App Store (FLIP): la card tocada "viene al frente y crece"
+   hasta convertirse en el panel de datos. La card original se oculta
+   mientras el panel está abierto y vuelve al cerrar. */
+let originCard = null;
+function openSheetFrom(cardEl){
+  originCard = cardEl || null;
+  if(cardEl) cardEl.style.opacity = '0';   // la card se "convierte" en el panel del centro
+  sheet.scrollTop = 0;
+  sheet.setAttribute('aria-hidden','false');
+  scrim.classList.add('show');
+  sheet.classList.add('show');   // @keyframes sheetPop: crece desde el centro
+}
+
+function openDive(v, locked, cardEl){
+  const g = GROUPS[v.group];
+  const rare = !v.gated && v.population <= 30;
+  sheet.style.setProperty('--gc', g.v);
+
+  let body;
+
+  if(v.gated){
+    body = `
+      <div class="dive-grab"></div>
+      <div class="dive-tag"><span class="g-dot"></span>${g.label}</div>
+      <div class="dive-hero">
+        <div class="dive-gem">${gemSVG()}</div>
+        <div class="dive-hero-txt">
+          <div class="dive-trait">${v.trait}</div>
+          <div class="dive-human">${v.human}</div>
+        </div>
+      </div>
+      <div class="dive-block">
+        <div class="dive-block-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7z"/></svg>Por qué la cuidamos</div>
+        <div class="dive-block-body">${v.seal}</div>
+      </div>
+      <div class="dive-paywall">
+        <div class="paywall-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2v5h5"/><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z"/><path d="M9 13h6M9 17h4"/></svg></div>
+        <div class="paywall-title">Tu informe genético para el médico</div>
+        <div class="paywall-sub">Preparamos este dato en un PDF clínico, listo para que lo lleves a tu consulta. Ahí adentro toma sentido, con tu historia al lado.</div>
+        <div class="paywall-cta" onclick="alert('Informe médico — próximamente')">
+          Preparar mi informe
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </div>
+      </div>
+      ${techBlock(v)}`;
+  } else if(locked){
+    body = `
+      <div class="dive-grab"></div>
+      <div class="dive-tag"><span class="g-dot"></span>${g.label}</div>
+      <div class="dive-hero">
+        <div class="dive-gem" style="filter:grayscale(1) drop-shadow(0 0 10px rgba(150,160,180,.3))">${gemSVG()}</div>
+        <div class="dive-hero-txt">
+          <div class="dive-trait">${v.trait}</div>
+          <div class="dive-human">Esta variante necesita tu archivo genético.</div>
+        </div>
+      </div>
+      <div class="dive-paywall">
+        <div class="paywall-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2v6M12 8l3-3M12 8L9 5"/><rect x="4" y="10" width="16" height="11" rx="2"/></svg></div>
+        <div class="paywall-title">Subí tu genoma para desbloquearla</div>
+        <div class="paywall-sub">Con tu archivo de 23andMe, AncestryDNA o MyHeritage, este gen deja de ser una silueta y pasa a ser tuyo.</div>
+        <div class="paywall-cta" onclick="alert('Carga de genoma — próximamente')">
+          Cargar archivo genético
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </div>
+      </div>`;
+  } else {
+    const popCls = rare ? 'rare' : '';
+    const popTxt = rare ? `Solo el ${v.population}% de la humanidad comparte tu variante` : `El ${v.population}% de la humanidad comparte tu variante`;
+
+    // el porqué + la recomendación: premium ve todo, free ve paywall
+    let deep;
+    if(STATE.tier === 'premium'){
+      deep = `
+        <div class="dive-block">
+          <div class="dive-block-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Por qué</div>
+          <div class="dive-block-body">${v.why}</div>
+          <div class="g-mod">${v.gMod}</div>
+        </div>
+        <div class="dive-block">
+          <div class="dive-block-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2zM9 21h6"/></svg>Qué hacer con esto</div>
+          <div class="dive-block-body">${v.reco}</div>
+        </div>`;
+    } else {
+      deep = `
+        <div class="dive-paywall">
+          <div class="paywall-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+          <div class="paywall-title">El porqué y qué hacer con esto</div>
+          <div class="paywall-sub">Ves qué variante tenés. Con LifeXY entendés por qué te afecta y qué cambiar por vos.</div>
+          <div class="paywall-cta" onclick="setTier('premium')">
+            Descubrí qué significa
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </div>
+        </div>`;
+    }
+
+    body = `
+      <div class="dive-grab"></div>
+      <div class="dive-tag"><span class="g-dot"></span>${g.label}</div>
+      <div class="dive-hero">
+        <div class="dive-gem">${gemSVG()}</div>
+        <div class="dive-hero-txt">
+          <div class="dive-trait">${v.trait}</div>
+          <div class="dive-human">${v.human}</div>
+        </div>
+      </div>
+      <div class="dive-pop">
+        <div class="dive-pop-head">
+          <span class="dive-pop-label">${popTxt}</span>
+          <span class="dive-pop-val ${popCls}">${v.population}%</span>
+        </div>
+        <div class="dive-pop-bar"><div class="dive-pop-fill ${popCls}" data-w="${v.population}"></div></div>
+      </div>
+      ${deep}
+      ${techBlock(v)}`;
+  }
+
+  sheet.innerHTML = body;
+  openSheetFrom(cardEl);
+  // animar barra población (después de que el panel creció)
+  const fill = sheet.querySelector('.dive-pop-fill');
+  if(fill) setTimeout(()=>{ fill.style.width = fill.dataset.w+'%'; }, 400);
+  bindTech();
+  playDive();
+  if(navigator.vibrate) try{ navigator.vibrate(10); }catch(e){}
+}
+
+function techBlock(v){
+  // Detalle técnico — oculto por default (regla: no jerga cruda al usuario)
+  // Disponible bajo toggle para el curioso. El data layer SÍ lo sabe todo.
+  return `
+    <div class="dive-tech">
+      <button class="tech-toggle">Detalle técnico
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="tech-body">
+        <dl class="tech-grid">
+          <dt>Gen</dt><dd>${v.gene}</dd>
+          <dt>Variante</dt><dd>${v.rsid}</dd>
+          <dt>Tu genotipo</dt><dd>${v.genotype}</dd>
+          <dt>Fuente archivo</dt><dd>${v.provider}</dd>
+        </dl>
+        <div class="tech-src">Referencia: ${v.ref}</div>
+      </div>
+    </div>`;
+}
+function bindTech(){
+  const t = sheet.querySelector('.dive-tech');
+  if(!t) return;
+  t.querySelector('.tech-toggle').addEventListener('click', ()=> t.classList.toggle('open'));
+}
+
+function closeDive(){
+  sheet.classList.remove('show');
+  scrim.classList.remove('show');
+  sheet.setAttribute('aria-hidden','true');
+  if(originCard){ originCard.style.opacity=''; originCard=null; }  // restaurar la card de origen
+}
+scrim.addEventListener('click', closeDive);
+// swipe-down sobre el sheet para cerrar
+(function(){
+  let sy=0, active=false;
+  sheet.addEventListener('pointerdown', e=>{
+    if(sheet.scrollTop>4) return;
+    sy=e.clientY; active=true;
+  });
+  sheet.addEventListener('pointermove', e=>{
+    if(!active) return;
+    if(e.clientY - sy > 60){ active=false; closeDive(); }
+  });
+  sheet.addEventListener('pointerup', ()=>active=false);
+})();
+
+/* activar premium desde paywall (mock, como Home) */
+function setTier(t){
+  STATE.tier = t;
+  localStorage.setItem('lxy_user_tier', t);
+  syncDev();
+  buildAstros();   // premium oculta el banner de premium
+  closeDive();
+}
+window.setTier = setTier;
+
+/* ============ SONIDO DE INMERSIÓN ============ */
+let actx=null;
+function playDive(){
+  try{
+    if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)();
+    const t=actx.currentTime, notes=[220,277,330], v=.05;
+    notes.forEach((f,i)=>{
+      const o=actx.createOscillator(), g=actx.createGain();
+      o.connect(g); g.connect(actx.destination);
+      o.type='sine'; o.frequency.setValueAtTime(f, t+i*.04);
+      g.gain.setValueAtTime(0, t+i*.04);
+      g.gain.linearRampToValueAtTime(v, t+i*.04+.05);
+      g.gain.exponentialRampToValueAtTime(.0001, t+i*.04+.5);
+      o.start(t+i*.04); o.stop(t+i*.04+.55);
+    });
+    // sub-bass
+    const os=actx.createOscillator(), gs=actx.createGain();
+    os.connect(gs); gs.connect(actx.destination); os.type='sine';
+    os.frequency.setValueAtTime(60,t); os.frequency.exponentialRampToValueAtTime(72,t+.6);
+    gs.gain.setValueAtTime(0,t); gs.gain.linearRampToValueAtTime(.02,t+.1); gs.gain.exponentialRampToValueAtTime(.0001,t+.7);
+    os.start(t); os.stop(t+.75);
+  }catch(e){}
+}
+
+/* ============ HÉLICE VIVA (canvas fijo) ============ */
+const spine = document.getElementById('helixSpine');
+const sctx = spine.getContext('2d');
+const mapScroll = document.getElementById('mapScroll');
+let W,H,dpr;
+let tm = 0;
+
+function sizeSpine(){
+  dpr = Math.min(window.devicePixelRatio||1, 2.5);
+  W = window.innerWidth; H = window.innerHeight;
+  spine.width = W*dpr; spine.height = H*dpr;
+  spine.style.width = W+'px'; spine.style.height = H+'px';
+  sctx.setTransform(dpr,0,0,dpr,0,0);
+}
+
+/* posición en el documento del centro de cada card → para marcar su tramo.
+   Usa offsetTop (independiente del scroll y del transform de reveal). */
+let sections = [];
+function computeSections(){
+  // La hélice es determinística (fase = altura × FREQ), así que podemos saber
+  // exactamente dónde está cada hebra a la altura de cada card.
+  const cx = W/2;
+  const A = Math.min(W*.19, 88);
+  const FREQ = .0095;
+  const trackTop = track.offsetTop;
+  sections = astros.map(a=>{
+    let y=0, node=a.row;
+    while(node && node!==mapScroll){ y += node.offsetTop; node = node.offsetParent; }
+    const yc = y + a.row.offsetHeight/2;
+    const s = Math.sin((yc - trackTop)*FREQ);
+    const side = a.row.dataset.side;
+    // card a la DERECHA → puntito en la hebra IZQUIERDA (y viceversa):
+    // la conexión cruza la hélice y se siente parte de ella
+    const nx = side==='right' ? cx - Math.abs(s)*A : cx + Math.abs(s)*A;
+    const nodeEl = a.row.querySelector('.astro-node');
+    const linkEl = a.row.querySelector('.astro-link');
+    if(nodeEl) nodeEl.style.left = nx+'px';
+    if(linkEl){
+      const EDGE = 14 + 152;  // borde interno de la card
+      if(side==='left'){
+        linkEl.style.left = EDGE+'px'; linkEl.style.right='auto';
+        linkEl.style.width = Math.max(0, nx-EDGE)+'px';
+      } else {
+        linkEl.style.left = nx+'px'; linkEl.style.right='auto';
+        linkEl.style.width = Math.max(0, (W-EDGE)-nx)+'px';
+      }
+    }
+    return { y: yc, color: a.color, faded: !!a.faded };
+  });
+}
+
+function drawSpine(){
+  const now = Date.now();
+  sctx.clearRect(0,0,W,H);
+  const cx = W/2;
+  // Hélice QUIETA (la fase depende del scroll, no del tiempo) con micro-vida:
+  // respiración mínima de amplitud + shimmer de brillo. Zoom = bolitas grandes.
+  const breathe = 1 + Math.sin(now*0.0006)*0.02;
+  const A = Math.min(W*.19, 88) * breathe;
+  const FREQ = .0095;
+  const scroll = mapScroll.scrollTop;
+  const trackTop = track.offsetTop;
+
+  // (sin banda de glow — el realce vive solo en el tinte de las bolitas,
+  //  que se desvanece gradualmente y no genera cortes)
+
+  for(let y=-16; y<H+16; y+=5){
+    const T = y + scroll - trackTop;
+    const phase = T*FREQ;                 // sin tiempo → estructura quieta
+    const s = Math.sin(phase);
+    const x1 = cx + s*A;
+    const x2 = cx - s*A;
+    const front = (Math.cos(phase)+1)/2;  // qué hebra está al frente
+
+    // ¿este tramo pertenece a la sección de una card? → tíñelo en su color
+    let tint=null, boost=0;
+    for(const sec of sections){
+      const d = Math.abs((sec.y - scroll) - y);
+      if(d < 52){ tint = sec.color; boost = (1 - d/52)*0.9*(sec.faded?.45:1); break; }
+    }
+    const twk = .82 + .18*Math.sin(now*0.002 + y*0.05);  // shimmer estático leve
+    // Base gris tirando a blanco, MUY translúcida — el boost (secciones
+    // iluminadas por cards) mantiene su intensidad intacta
+    const c1 = tint || '198,206,224';
+    const c2 = tint || '222,228,242';
+    dot(x1, y, 3.2 + front*2.6, (.022 + front*.11 + boost)*twk, c1);
+    dot(x2, y, 3.2 + (1-front)*2.6, (.022 + (1-front)*.11 + boost)*twk, c2);
+    // (sin travesaños — las hebras van limpias)
+  }
+
+  requestAnimationFrame(drawSpine);
+}
+function dot(x,y,r,op,col){
+  if(op<.01) return;
+  sctx.beginPath();
+  sctx.arc(x,y,r,0,Math.PI*2);
+  sctx.fillStyle='rgba('+col+','+op+')';
+  sctx.fill();
+}
+
+/* ============ ESTRELLAS DE FONDO (parallax por scroll) ============ */
+function makeStars(canvas, count, sizeRange){
+  const ctx = canvas.getContext('2d');
+  let cw,ch,pts=[];
+  function resize(){
+    cw=window.innerWidth; ch=window.innerHeight;
+    canvas.width=cw*dpr; canvas.height=ch*2.4*dpr;
+    canvas.style.width=cw+'px'; canvas.style.height=(ch*2.4)+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    pts=[];
+    for(let i=0;i<count;i++){
+      pts.push({ x:Math.random()*cw, y:Math.random()*ch*2.4,
+        r:sizeRange[0]+Math.random()*(sizeRange[1]-sizeRange[0]),
+        o:.3+Math.random()*.5, tw:Math.random()*6.28 });
+    }
+  }
+  resize();
+  window.addEventListener('resize',resize);
+  return {
+    draw(t){
+      ctx.clearRect(0,0,cw,ch*2.4);
+      for(const p of pts){
+        const tw = .6+.4*Math.sin(t*.001*2 + p.tw);
+        ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+        ctx.fillStyle='rgba(220,228,255,'+(p.o*tw)+')'; ctx.fill();
+      }
+    }
+  };
+}
+
+/* ============ DEPTH GAUGE + parallax scroll ============ */
+const depthGauge = document.getElementById('depthGauge');
+const depthFill = document.getElementById('depthFill');
+const depthLabel = document.getElementById('depthLabel');
+const starsFarEl = document.getElementById('starsFar');
+const starsNearEl = document.getElementById('starsNear');
+const DEPTH_WORDS = ['superficie','poco profundo','descendiendo','en tu genoma','cerca del núcleo','núcleo'];
+
+function onScroll(){
+  const max = track.scrollHeight - mapScroll.clientHeight;
+  const p = max>0 ? Math.min(1, mapScroll.scrollTop/max) : 0;
+  depthFill.style.height = (p*100)+'%';
+  depthGauge.classList.toggle('show', mapScroll.scrollTop > 120);
+  depthLabel.textContent = DEPTH_WORDS[Math.min(DEPTH_WORDS.length-1, Math.floor(p*DEPTH_WORDS.length))];
+  // parallax estrellas
+  starsFarEl.style.transform = 'translateY('+(-mapScroll.scrollTop*.04)+'px)';
+  starsNearEl.style.transform = 'translateY('+(-mapScroll.scrollTop*.12)+'px)';
+
+  // Lente focal — las cards respiran al pasar por el centro (como la navbar):
+  // se agrandan sutilmente hacia el centro de pantalla y se repliegan al alejarse
+  const vh = mapScroll.clientHeight, vc = vh/2;
+  astros.forEach(function(a, i){
+    const sec = sections[i]; if(!sec || !a.card) return;
+    const sy = sec.y - mapScroll.scrollTop;
+    if(sy < -240 || sy > vh+240) return;          // fuera de vista: no tocar
+    const d = Math.min(1, Math.abs(sy - vc)/vc);  // 0 en el centro → 1 en el borde
+    a.card.style.setProperty('--cs', (1.04 - .09*d).toFixed(4));
+  });
+}
+mapScroll.addEventListener('scroll', onScroll, {passive:true});
+
+/* ============ DEV DOCK ============ */
+function syncDev(){
+  const dt = document.getElementById('devTroph'); if(dt) dt.textContent = STATE.trophies;
+  document.querySelectorAll('.dev-seg[data-seg="tier"] button').forEach(b=>
+    b.classList.toggle('on', b.dataset.val===STATE.tier));
+  document.querySelectorAll('.dev-seg[data-seg="genome"] button').forEach(b=>
+    b.classList.toggle('on', b.dataset.val===STATE.genome));
+  // chip de genoma
+  const chip = document.getElementById('genomeChip');
+  const chipTxt = document.getElementById('genomeChipTxt');
+  if(STATE.genome==='none'){
+    chip.classList.add('empty'); chipTxt.textContent='Sin genoma';
+  } else {
+    chip.classList.remove('empty'); chipTxt.textContent='23andMe · 638.412';
+  }
+  // intro copy
+  document.getElementById('introDesc').textContent = STATE.genome==='none'
+    ? 'Todavía no subiste tu archivo genético. Estas son las siluetas de lo que podrías descubrir — cargá tu genoma para que sean tuyas.'
+    : 'Leímos tu archivo genético y lo cruzamos con tu vida. Bajá para bucear: cada gema es un gen que te hace ser como sos.';
+}
+document.querySelectorAll('.dev-seg').forEach(seg=>{
+  seg.addEventListener('click', e=>{
+    const btn = e.target.closest('button'); if(!btn) return;
+    const key = seg.dataset.seg==='tier' ? 'tier' : 'genome';
+    STATE[key] = btn.dataset.val;
+    if(key==='tier') localStorage.setItem('lxy_user_tier', STATE.tier);
+    else localStorage.setItem('lxy_genome_state', STATE.genome);
+    syncDev();
+    buildAstros(); // reconstruir (tier oculta banner premium · genome afecta locked)
+  });
+});
+
+/* trofeos — al subir, las variantes cuyo umbral cruzamos se materializan */
+function setTrophies(n){
+  const old = STATE.trophies;
+  STATE.trophies = Math.max(0, Math.min(6, n));
+  localStorage.setItem('lxy_trofeos', STATE.trophies);
+  const dt = document.getElementById('devTroph'); if(dt) dt.textContent = STATE.trophies;
+  const revealed = Object.keys(REVEAL).filter(gene =>
+    REVEAL[gene] > old && REVEAL[gene] <= STATE.trophies);
+  buildAstros(revealed);
+  if(revealed.length && STATE.trophies > old) playDive();
+}
+document.getElementById('devTPlus').addEventListener('click', ()=> setTrophies(STATE.trophies+1));
+document.getElementById('devTMinus').addEventListener('click', ()=> setTrophies(STATE.trophies-1));
+
+/* ============ ARRANQUE ============ */
+sizeSpine();
+window.addEventListener('resize', ()=>{ sizeSpine(); computeSections(); });
+const sFar = makeStars(starsFarEl, 90, [.4,.9]);
+const sNear = makeStars(starsNearEl, 45, [.7,1.6]);
+(function loopStars(t){ sFar.draw(t); sNear.draw(t); requestAnimationFrame(loopStars); })(0);
+drawSpine();
+buildAstros();
+syncDev();
+onScroll();
+
+/* ============ NÚCLEO = EL USUARIO ============ */
+// Mismo sistema de avatar que Perfil.html (lxy_avatar + AVATARS).
+// Si lxy_avatar es una foto propia (data:), se muestra la imagen.
+(function(){
+  var AVATARS = {
+    onda:    {bg:'rgba(30,150,210,.18)',  border:'rgba(30,150,210,.35)',  halo:'rgba(60,180,240,.4)',
+              svg:'<svg viewBox="0 0 40 40" fill="none"><path d="M4 20c4-8 8 8 12 0s8 8 12 0s8 8 12 0" stroke="rgba(20,130,200,.85)" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M4 25c4-6 8 6 12 0s8 6 12 0s8 6 12 0" stroke="rgba(80,180,240,.5)" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>'},
+    montana: {bg:'rgba(140,95,50,.16)',   border:'rgba(140,95,50,.3)',    halo:'rgba(180,130,80,.35)',
+              svg:'<svg viewBox="0 0 40 40" fill="none"><path d="M4 33L16 10l8 14 4-6 8 15z" fill="rgba(140,95,50,.15)" stroke="rgba(140,95,50,.7)" stroke-width="1.8" stroke-linejoin="round"/><circle cx="31" cy="9" r="3.5" fill="rgba(200,165,100,.2)" stroke="rgba(200,165,100,.6)" stroke-width="1.2"/></svg>'},
+    arbol:   {bg:'rgba(50,150,50,.16)',   border:'rgba(50,150,50,.3)',    halo:'rgba(80,180,80,.35)',
+              svg:'<svg viewBox="0 0 40 40" fill="none"><line x1="20" y1="38" x2="20" y2="18" stroke="rgba(50,150,50,.6)" stroke-width="2.2" stroke-linecap="round"/><circle cx="20" cy="14" r="10" fill="rgba(50,150,50,.1)" stroke="rgba(50,150,50,.55)" stroke-width="1.8"/><circle cx="20" cy="14" r="5" fill="rgba(80,180,80,.15)" stroke="rgba(80,180,80,.45)" stroke-width="1.2"/></svg>'},
+    cosmos:  {bg:'rgba(110,50,180,.16)',  border:'rgba(110,50,180,.3)',   halo:'rgba(170,120,230,.4)',
+              svg:'<svg viewBox="0 0 40 40" fill="none"><circle cx="10" cy="12" r="2.5" fill="rgba(110,50,180,.6)"/><circle cx="28" cy="8" r="1.8" fill="rgba(130,70,200,.5)"/><circle cx="20" cy="22" r="3" fill="rgba(140,80,210,.6)"/><circle cx="33" cy="28" r="2" fill="rgba(110,50,180,.4)"/><circle cx="12" cy="33" r="2.2" fill="rgba(170,120,230,.55)"/><line x1="10" y1="12" x2="28" y2="8" stroke="rgba(110,50,180,.25)" stroke-width="1"/><line x1="28" y1="8" x2="20" y2="22" stroke="rgba(110,50,180,.25)" stroke-width="1"/><line x1="20" y1="22" x2="33" y2="28" stroke="rgba(110,50,180,.25)" stroke-width="1"/><line x1="20" y1="22" x2="12" y2="33" stroke="rgba(110,50,180,.25)" stroke-width="1"/></svg>'},
+    gota:    {bg:'rgba(20,150,190,.16)',  border:'rgba(20,150,190,.3)',   halo:'rgba(60,190,220,.4)',
+              svg:'<svg viewBox="0 0 40 40" fill="none"><path d="M20 4C20 4 8 18 8 26a12 12 0 0024 0C32 18 20 4 20 4z" fill="rgba(20,150,190,.1)" stroke="rgba(20,150,190,.6)" stroke-width="1.8"/><ellipse cx="20" cy="26" rx="6" ry="4" fill="none" stroke="rgba(60,190,220,.45)" stroke-width="1.2"/></svg>'},
+    sol:     {bg:'rgba(210,170,20,.16)',  border:'rgba(210,170,20,.32)',  halo:'rgba(230,190,60,.4)',
+              svg:'<svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="7" fill="rgba(210,170,20,.15)" stroke="rgba(210,170,20,.7)" stroke-width="1.8"/><line x1="20" y1="4" x2="20" y2="9" stroke="rgba(210,170,20,.55)" stroke-width="1.8" stroke-linecap="round"/><line x1="20" y1="31" x2="20" y2="36" stroke="rgba(210,170,20,.55)" stroke-width="1.8" stroke-linecap="round"/><line x1="4" y1="20" x2="9" y2="20" stroke="rgba(210,170,20,.55)" stroke-width="1.8" stroke-linecap="round"/><line x1="31" y1="20" x2="36" y2="20" stroke="rgba(210,170,20,.55)" stroke-width="1.8" stroke-linecap="round"/></svg>'}
+  };
+  var core = document.getElementById('outroCore');
+  var key = localStorage.getItem('lxy_avatar') || 'cosmos';
+  document.getElementById('outroName').textContent = localStorage.getItem('lxy_user_name') || 'León';
+  if(key.indexOf('data:') === 0){
+    core.innerHTML = '<img src="'+key+'" alt="" />';
+  } else {
+    var av = AVATARS[key] || AVATARS.cosmos;
+    core.style.setProperty('--av-bg', av.bg);
+    core.style.setProperty('--av-border', av.border);
+    core.style.setProperty('--av-halo', av.halo);
+    core.innerHTML = av.svg;
+  }
+})();
+
+/* ============ NAVBAR (portada del Home) ============ */
+(function(){
+  var nav = document.getElementById('lxyNav');
+  var items = nav.querySelectorAll('.lxy-nav-item');
+  function setActive(key){
+    nav.dataset.active = key;
+    items.forEach(function(it){ it.classList.toggle('active', it.dataset.nav === key); });
+  }
+  items.forEach(function(it){
+    it.addEventListener('click', function(){
+      var k = it.dataset.nav;
+      if(navigator.vibrate) try{ navigator.vibrate(8); }catch(e){}
+      if(k === 'mapa') return;                       // ya estás en el Mapa
+      if(k === 'hoy')    { location.href = 'Home.html';   return; }
+      if(k === 'perfil') { location.href = 'Perfil.html'; return; }
+      if(k === 'goco')   { location.href = 'Home.html';   return; } // GoCopilot vive en Home por ahora
+    });
+  });
+  setActive('mapa');
+
+  // Condensación por dirección de scroll (bajás → se achica; subís → se agranda)
+  var navbar = document.getElementById('lxyNavbar');
+  var scroller = document.getElementById('mapScroll');
+  if(navbar && scroller){
+    var DIR_THRESHOLD = 44, TOP_ZONE = 12;
+    var lastY = scroller.scrollTop, accum = 0, ticking = false;
+    function sync(){
+      var y = scroller.scrollTop, delta = y - lastY; lastY = y; ticking = false;
+      if(y <= TOP_ZONE){ navbar.classList.remove('condensed'); accum = 0; return; }
+      if((delta > 0 && accum < 0) || (delta < 0 && accum > 0)) accum = 0;
+      accum += delta;
+      if(accum > DIR_THRESHOLD){ navbar.classList.add('condensed'); accum = 0; }
+      else if(accum < -DIR_THRESHOLD){ navbar.classList.remove('condensed'); accum = 0; }
+    }
+    scroller.addEventListener('scroll', function(){ if(!ticking){ requestAnimationFrame(sync); ticking = true; } }, { passive:true });
+  }
+})();
+</script>
+</body>
+</html>

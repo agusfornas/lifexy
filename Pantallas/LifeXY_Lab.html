@@ -1,0 +1,2962 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="hsl(235,30%,6%)">
+<title>LifeXY — Lab</title>
+
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@300,400,500,700&display=swap" rel="stylesheet">
+
+<!-- Para exportar PNG (limitación conocida: no captura backdrop-filter — el cristal queda degradado) -->
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+<script type="application/json" id="lifexy-meta">
+{
+  "nombre": "Lab",
+  "version": "v0.1",
+  "fecha": "23 may 2026",
+  "descripcion": "Sala de experimentos. Fondo configurable + componentes drag-eables. Cada componente trae su código fuente."
+}
+</script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+
+/* ============================================================
+   TOKENS — extraídos de Home.html (canónicos LifeXY noche)
+   ============================================================ */
+:root{
+  --f-display: 'Cabinet Grotesk', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+  --f-body: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', sans-serif;
+  --fluid: clamp(0px, (100vw - 360px) / 70, 1px);
+  --t-caption: calc(11px + var(--fluid) * 1);
+  --t-body:    calc(13px + var(--fluid) * 1);
+  --t-body-lg: calc(15px + var(--fluid) * 1.5);
+  --t-subhead: calc(18px + var(--fluid) * 2);
+  --t-heading: calc(22px + var(--fluid) * 2.5);
+  --t-display: calc(32px + var(--fluid) * 4);
+  --w-light:300; --w-regular:400; --w-medium:500;
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:20px; --s-6:24px; --s-8:32px;
+  --r-sm:16px; --r-md:24px; --r-pill:50px;
+
+  /* Luz direccional */
+  --light-direction: 135deg;
+  --light-blur: 14px;
+  --light-intensity: .35;
+  --glass-highlight-rgb: 200, 210, 225;
+
+  /* Paleta noche */
+  --bg-base: #06080f;
+  --bg-gradient-1: hsl(230,30%,7%);
+  --bg-gradient-2: hsl(240,28%,8%);
+  --bg-gradient-3: hsl(250,25%,9%);
+  --bg-gradient-4: hsl(245,28%,7%);
+  --bg-gradient-5: hsl(235,30%,6%);
+  --bg-angle: 165deg;
+  --bg-image: linear-gradient(var(--bg-angle),
+    var(--bg-gradient-1) 0%, var(--bg-gradient-2) 25%,
+    var(--bg-gradient-3) 50%, var(--bg-gradient-4) 75%,
+    var(--bg-gradient-5) 100%);
+
+  --surface-1: rgba(255,255,255,.025);
+  --surface-1-border: rgba(255,255,255,.05);
+  --surface-2: rgba(255,255,255,.04);
+  --surface-2-border: rgba(255,255,255,.07);
+  --shadow-soft: 0 4px 18px rgba(0,0,0,.15);
+  --shadow-medium: 0 6px 22px rgba(0,0,0,.18);
+
+  --tx-primary: rgba(245,248,255,.96);
+  --tx-soft:    rgba(220,225,240,.62);
+  --tx-mute:    rgba(200,210,230,.4);
+  --tx-faint:   rgba(180,195,220,.28);
+
+  --stars-opacity: 1;
+  --helix-opacity: 1;
+  --nebula-opacity: 1;
+
+  /* Lab UI */
+  --lab-panel-bg: rgba(14,16,26,.72);
+  --lab-panel-border: rgba(255,255,255,.06);
+  --lab-accent: rgba(120,170,255,.85);
+}
+
+html,body{
+  min-height:100%;
+  background:var(--bg-base);
+  background-image:var(--bg-image);
+  background-attachment:fixed;
+  font-family:var(--f-body);
+  color:var(--tx-primary);
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:pan-x pan-y;
+}
+input, textarea, [contenteditable="true"]{ user-select:text; -webkit-user-select:text; }
+
+/* ============================================================
+   BACKGROUND COSMOS — helix + estrellas + nebulosas
+   (extraído de Home, canónico)
+   ============================================================ */
+.bg-layer{position:fixed;inset:0;pointer-events:none;z-index:0}
+.bg-layer canvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+
+.nebulae-deep{position:absolute;inset:0;pointer-events:none;opacity:var(--nebula-opacity,1);transition:opacity .8s ease}
+.nebula{position:absolute;border-radius:50%;filter:blur(60px);pointer-events:none}
+.nebula-1{width:380px;height:380px;top:12%;left:-10%;background:radial-gradient(circle, rgba(120,90,200,.18) 0%, transparent 70%);animation:nebBreathe1 28s ease-in-out infinite}
+.nebula-2{width:460px;height:460px;top:50%;right:-15%;background:radial-gradient(circle, rgba(80,130,200,.16) 0%, transparent 70%);animation:nebBreathe2 36s ease-in-out infinite}
+.nebula-3{width:320px;height:320px;bottom:8%;left:30%;background:radial-gradient(circle, rgba(140,100,220,.14) 0%, transparent 70%);animation:nebBreathe3 32s ease-in-out infinite}
+@keyframes nebBreathe1{0%,100%{transform:scale(1) translate(0,0);opacity:.9}50%{transform:scale(1.15) translate(20px,-10px);opacity:1}}
+@keyframes nebBreathe2{0%,100%{transform:scale(1) translate(0,0);opacity:.85}50%{transform:scale(1.1) translate(-15px,15px);opacity:1}}
+@keyframes nebBreathe3{0%,100%{transform:scale(1.05) translate(0,0);opacity:.8}50%{transform:scale(.95) translate(10px,-20px);opacity:1}}
+
+.stars-far,.stars-mid,.stars-near{
+  position:absolute;top:-50vh;left:0;width:100%;height:250vh;pointer-events:none;
+  opacity:var(--stars-opacity,1);transition:opacity .8s ease;
+}
+.stars-far{
+  background-image:
+    radial-gradient(0.5px 0.5px at 4% 3%, rgba(255,255,255,.45), transparent),
+    radial-gradient(0.6px 0.6px at 7% 5%, rgba(200,220,255,.4), transparent),
+    radial-gradient(0.5px 0.5px at 11% 4%, rgba(255,255,255,.35), transparent),
+    radial-gradient(0.6px 0.6px at 14% 8%, rgba(220,210,255,.5), transparent),
+    radial-gradient(0.5px 0.5px at 9% 11%, rgba(255,255,255,.4), transparent),
+    radial-gradient(0.6px 0.6px at 16% 13%, rgba(200,200,255,.4), transparent),
+    radial-gradient(0.5px 0.5px at 25% 7%, rgba(255,255,255,.35), transparent),
+    radial-gradient(0.7px 0.7px at 33% 10%, rgba(220,230,255,.55), transparent),
+    radial-gradient(0.5px 0.5px at 39% 6%, rgba(255,255,255,.4), transparent),
+    radial-gradient(0.6px 0.6px at 45% 12%, rgba(200,210,255,.45), transparent),
+    radial-gradient(0.5px 0.5px at 52% 8%, rgba(255,255,255,.3), transparent),
+    radial-gradient(0.5px 0.5px at 58% 14%, rgba(255,255,255,.35), transparent),
+    radial-gradient(0.6px 0.6px at 68% 5%, rgba(220,220,255,.4), transparent),
+    radial-gradient(0.5px 0.5px at 73% 9%, rgba(255,255,255,.35), transparent),
+    radial-gradient(0.7px 0.7px at 79% 7%, rgba(220,210,255,.5), transparent),
+    radial-gradient(0.5px 0.5px at 84% 12%, rgba(255,255,255,.35), transparent),
+    radial-gradient(0.6px 0.6px at 89% 4%, rgba(200,220,255,.4), transparent),
+    radial-gradient(0.5px 0.5px at 95% 10%, rgba(255,255,255,.4), transparent),
+    radial-gradient(0.6px 0.6px at 4% 22%, rgba(220,230,255,.4), transparent),
+    radial-gradient(0.5px 0.5px at 19% 26%, rgba(255,255,255,.35), transparent),
+    radial-gradient(0.7px 0.7px at 28% 23%, rgba(220,210,255,.5), transparent),
+    radial-gradient(0.5px 0.5px at 41% 28%, rgba(255,255,255,.35), transparent),
+    radial-gradient(0.6px 0.6px at 55% 24%, rgba(220,220,255,.4), transparent),
+    radial-gradient(0.5px 0.5px at 67% 27%, rgba(255,255,255,.3), transparent),
+    radial-gradient(0.7px 0.7px at 78% 22%, rgba(220,210,255,.5), transparent),
+    radial-gradient(0.5px 0.5px at 91% 26%, rgba(255,255,255,.35), transparent),
+    radial-gradient(0.5px 0.5px at 8% 38%, rgba(255,255,255,.3), transparent),
+    radial-gradient(0.6px 0.6px at 22% 42%, rgba(220,220,255,.35), transparent),
+    radial-gradient(0.5px 0.5px at 38% 39%, rgba(255,255,255,.3), transparent),
+    radial-gradient(0.7px 0.7px at 53% 44%, rgba(220,210,255,.45), transparent),
+    radial-gradient(0.5px 0.5px at 70% 41%, rgba(255,255,255,.3), transparent),
+    radial-gradient(0.6px 0.6px at 85% 43%, rgba(220,220,255,.35), transparent),
+    radial-gradient(0.5px 0.5px at 95% 38%, rgba(255,255,255,.3), transparent),
+    radial-gradient(0.6px 0.6px at 11% 58%, rgba(200,220,255,.4), transparent),
+    radial-gradient(0.5px 0.5px at 24% 62%, rgba(255,255,255,.4), transparent),
+    radial-gradient(0.6px 0.6px at 35% 56%, rgba(220,230,255,.4), transparent),
+    radial-gradient(0.7px 0.7px at 47% 64%, rgba(200,210,255,.5), transparent),
+    radial-gradient(0.5px 0.5px at 58% 59%, rgba(255,255,255,.35), transparent),
+    radial-gradient(0.5px 0.5px at 69% 63%, rgba(255,255,255,.3), transparent),
+    radial-gradient(0.7px 0.7px at 81% 57%, rgba(220,210,255,.5), transparent),
+    radial-gradient(0.5px 0.5px at 93% 62%, rgba(255,255,255,.35), transparent),
+    radial-gradient(0.6px 0.6px at 7% 78%, rgba(220,220,255,.4), transparent),
+    radial-gradient(0.5px 0.5px at 13% 82%, rgba(255,255,255,.3), transparent),
+    radial-gradient(0.7px 0.7px at 18% 86%, rgba(220,210,255,.5), transparent),
+    radial-gradient(0.5px 0.5px at 11% 92%, rgba(255,255,255,.35), transparent),
+    radial-gradient(0.5px 0.5px at 28% 84%, rgba(255,255,255,.3), transparent),
+    radial-gradient(0.6px 0.6px at 38% 88%, rgba(220,220,255,.4), transparent),
+    radial-gradient(0.5px 0.5px at 48% 81%, rgba(255,255,255,.35), transparent),
+    radial-gradient(0.7px 0.7px at 58% 87%, rgba(220,210,255,.5), transparent),
+    radial-gradient(0.5px 0.5px at 67% 92%, rgba(255,255,255,.3), transparent),
+    radial-gradient(0.6px 0.6px at 79% 83%, rgba(220,220,255,.4), transparent),
+    radial-gradient(0.5px 0.5px at 85% 88%, rgba(255,255,255,.35), transparent),
+    radial-gradient(0.7px 0.7px at 91% 84%, rgba(220,210,255,.5), transparent),
+    radial-gradient(0.5px 0.5px at 95% 92%, rgba(255,255,255,.3), transparent);
+}
+.stars-mid{
+  background-image:
+    radial-gradient(1px 1px at 8% 6%, rgba(255,255,255,.65), transparent),
+    radial-gradient(1.1px 1.1px at 18% 14%, rgba(200,220,255,.55), transparent),
+    radial-gradient(1px 1px at 32% 9%, rgba(255,255,255,.6), transparent),
+    radial-gradient(1.2px 1.2px at 44% 16%, rgba(220,210,255,.65), transparent),
+    radial-gradient(1px 1px at 56% 11%, rgba(255,255,255,.55), transparent),
+    radial-gradient(1.1px 1.1px at 68% 18%, rgba(220,230,255,.6), transparent),
+    radial-gradient(1px 1px at 81% 8%, rgba(255,255,255,.6), transparent),
+    radial-gradient(1.2px 1.2px at 92% 15%, rgba(200,210,255,.55), transparent),
+    radial-gradient(1px 1px at 5% 28%, rgba(255,255,255,.5), transparent),
+    radial-gradient(1.1px 1.1px at 19% 34%, rgba(220,230,255,.6), transparent),
+    radial-gradient(1px 1px at 33% 30%, rgba(255,255,255,.55), transparent),
+    radial-gradient(1.2px 1.2px at 46% 36%, rgba(200,220,255,.65), transparent),
+    radial-gradient(1px 1px at 62% 32%, rgba(255,255,255,.5), transparent),
+    radial-gradient(1.1px 1.1px at 76% 38%, rgba(220,210,255,.6), transparent),
+    radial-gradient(1px 1px at 89% 30%, rgba(255,255,255,.55), transparent),
+    radial-gradient(1.2px 1.2px at 12% 48%, rgba(200,220,255,.55), transparent),
+    radial-gradient(1px 1px at 27% 52%, rgba(255,255,255,.5), transparent),
+    radial-gradient(1.1px 1.1px at 42% 46%, rgba(220,230,255,.6), transparent),
+    radial-gradient(1px 1px at 58% 54%, rgba(255,255,255,.55), transparent),
+    radial-gradient(1.2px 1.2px at 73% 48%, rgba(200,220,255,.65), transparent),
+    radial-gradient(1px 1px at 86% 52%, rgba(255,255,255,.5), transparent),
+    radial-gradient(1.1px 1.1px at 8% 66%, rgba(220,210,255,.6), transparent),
+    radial-gradient(1px 1px at 22% 70%, rgba(255,255,255,.55), transparent),
+    radial-gradient(1.2px 1.2px at 37% 64%, rgba(220,230,255,.6), transparent),
+    radial-gradient(1px 1px at 52% 72%, rgba(255,255,255,.5), transparent),
+    radial-gradient(1.1px 1.1px at 66% 68%, rgba(200,220,255,.55), transparent),
+    radial-gradient(1px 1px at 78% 72%, rgba(255,255,255,.55), transparent),
+    radial-gradient(1.2px 1.2px at 92% 66%, rgba(220,210,255,.6), transparent),
+    radial-gradient(1px 1px at 14% 84%, rgba(255,255,255,.5), transparent),
+    radial-gradient(1.1px 1.1px at 28% 88%, rgba(220,230,255,.6), transparent),
+    radial-gradient(1px 1px at 44% 82%, rgba(255,255,255,.55), transparent),
+    radial-gradient(1.2px 1.2px at 58% 88%, rgba(200,220,255,.65), transparent),
+    radial-gradient(1px 1px at 72% 84%, rgba(255,255,255,.5), transparent),
+    radial-gradient(1.1px 1.1px at 88% 90%, rgba(220,210,255,.6), transparent),
+    radial-gradient(1px 1px at 95% 80%, rgba(255,255,255,.55), transparent);
+}
+.stars-near{
+  background-image:
+    radial-gradient(1.6px 1.6px at 12% 8%, rgba(255,255,255,.85), transparent),
+    radial-gradient(1.8px 1.8px at 28% 14%, rgba(220,230,255,.8), transparent),
+    radial-gradient(1.5px 1.5px at 46% 6%, rgba(255,255,255,.75), transparent),
+    radial-gradient(1.7px 1.7px at 64% 16%, rgba(220,210,255,.85), transparent),
+    radial-gradient(1.5px 1.5px at 82% 10%, rgba(255,255,255,.8), transparent),
+    radial-gradient(1.6px 1.6px at 94% 18%, rgba(220,220,255,.8), transparent),
+    radial-gradient(1.8px 1.8px at 8% 28%, rgba(220,230,255,.8), transparent),
+    radial-gradient(1.5px 1.5px at 22% 38%, rgba(255,255,255,.75), transparent),
+    radial-gradient(1.7px 1.7px at 38% 32%, rgba(220,210,255,.8), transparent),
+    radial-gradient(1.6px 1.6px at 55% 42%, rgba(255,255,255,.85), transparent),
+    radial-gradient(1.5px 1.5px at 72% 36%, rgba(220,230,255,.75), transparent),
+    radial-gradient(1.8px 1.8px at 88% 40%, rgba(220,210,255,.8), transparent),
+    radial-gradient(1.5px 1.5px at 14% 52%, rgba(255,255,255,.75), transparent),
+    radial-gradient(1.7px 1.7px at 32% 58%, rgba(220,210,255,.8), transparent),
+    radial-gradient(1.6px 1.6px at 48% 56%, rgba(255,255,255,.85), transparent),
+    radial-gradient(1.5px 1.5px at 66% 60%, rgba(220,230,255,.75), transparent),
+    radial-gradient(1.8px 1.8px at 82% 54%, rgba(220,210,255,.8), transparent),
+    radial-gradient(1.5px 1.5px at 95% 58%, rgba(255,255,255,.75), transparent),
+    radial-gradient(1.6px 1.6px at 18% 72%, rgba(255,255,255,.85), transparent),
+    radial-gradient(1.7px 1.7px at 36% 78%, rgba(220,210,255,.8), transparent),
+    radial-gradient(1.5px 1.5px at 52% 74%, rgba(220,230,255,.75), transparent),
+    radial-gradient(1.8px 1.8px at 68% 80%, rgba(220,210,255,.8), transparent),
+    radial-gradient(1.5px 1.5px at 84% 76%, rgba(255,255,255,.8), transparent),
+    radial-gradient(1.6px 1.6px at 24% 90%, rgba(220,230,255,.8), transparent),
+    radial-gradient(1.7px 1.7px at 44% 86%, rgba(220,210,255,.85), transparent),
+    radial-gradient(1.5px 1.5px at 62% 92%, rgba(255,255,255,.75), transparent),
+    radial-gradient(1.8px 1.8px at 78% 88%, rgba(220,210,255,.8), transparent),
+    radial-gradient(1.5px 1.5px at 92% 92%, rgba(255,255,255,.75), transparent);
+}
+#helixCanvas{opacity:var(--helix-opacity,1);transition:opacity .8s ease}
+
+/* ============================================================
+   LAB LAYOUT
+   ============================================================ */
+.lab{
+  position:relative;z-index:2;
+  width:100vw;height:100vh;height:100dvh;
+  display:grid;
+  grid-template-columns: 280px 1fr 280px;
+  grid-template-rows: 52px 1fr;
+  grid-template-areas:
+    "header header header"
+    "panel  stage  palette";
+}
+
+/* HEADER */
+.lab-header{
+  grid-area:header;
+  display:flex;align-items:center;gap:14px;
+  padding:0 18px;
+  background:var(--lab-panel-bg);
+  border-bottom:1px solid var(--lab-panel-border);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  z-index:10;
+}
+.lab-brand{
+  font-family:var(--f-display);
+  font-size:13px;font-weight:var(--w-light);
+  letter-spacing:4px;text-transform:uppercase;
+  color:rgba(220,225,240,.5);
+}
+.lab-brand .x{color:rgba(120,170,255,.8)}
+.lab-brand .y{color:rgba(180,140,255,.8)}
+.lab-title{
+  font-family:var(--f-display);
+  font-size:14px;font-weight:var(--w-regular);
+  color:var(--tx-primary);letter-spacing:.5px;
+}
+.lab-version{
+  font-size:10px;color:var(--tx-mute);
+  letter-spacing:1px;text-transform:uppercase;
+  padding:2px 8px;border-radius:var(--r-pill);
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.06);
+}
+.lab-spacer{flex:1}
+.lab-hint{
+  font-size:11px;color:var(--tx-soft);
+  letter-spacing:.3px;
+}
+.lab-hint kbd{
+  display:inline-block;padding:1px 6px;
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:4px;font-size:10px;font-family:inherit;
+  color:var(--tx-primary);margin:0 2px;
+}
+.lab-toggle-btn{
+  display:flex;
+  width:32px;height:32px;border-radius:8px;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.08);
+  color:var(--tx-soft);cursor:pointer;
+  align-items:center;justify-content:center;
+  transition:background .15s, color .15s, border-color .15s;
+}
+.lab-toggle-btn:hover{color:var(--tx-primary);background:rgba(255,255,255,.06)}
+.lab-toggle-btn.drawer-toggle{display:none}
+.lab-toggle-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lab-toggle-btn:active{transform:scale(.95)}
+
+/* PANELS */
+.lab-panel, .lab-palette{
+  background:var(--lab-panel-bg);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-right:1px solid var(--lab-panel-border);
+  overflow-y:auto;
+  z-index:5;
+}
+.lab-palette{border-right:none;border-left:1px solid var(--lab-panel-border);grid-area:palette}
+.lab-panel{grid-area:panel}
+
+.lab-panel::-webkit-scrollbar, .lab-palette::-webkit-scrollbar{width:6px}
+.lab-panel::-webkit-scrollbar-thumb, .lab-palette::-webkit-scrollbar-thumb{background:rgba(255,255,255,.06);border-radius:3px}
+
+.panel-section{padding:16px 18px;border-bottom:1px solid rgba(255,255,255,.04)}
+.panel-section:last-child{border-bottom:none}
+.panel-title{
+  font-family:var(--f-display);
+  font-size:11px;font-weight:var(--w-medium);
+  letter-spacing:2px;text-transform:uppercase;
+  color:var(--tx-soft);margin-bottom:14px;
+}
+.panel-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.panel-row:last-child{margin-bottom:0}
+.panel-row-label{font-size:12px;color:var(--tx-primary);letter-spacing:.1px;flex:1;min-width:0}
+.panel-row-value{font-size:11px;color:var(--tx-mute);font-variant-numeric:tabular-nums;min-width:42px;text-align:right}
+
+/* Preset chips */
+.preset-row{display:flex;gap:6px;flex-wrap:wrap}
+.preset-chip{
+  flex:1;min-width:0;
+  padding:8px 10px;border-radius:10px;
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,255,255,.06);
+  color:var(--tx-soft);
+  font-size:11px;letter-spacing:.2px;cursor:pointer;
+  transition:background .2s, color .2s, border-color .2s;
+  text-align:center;
+}
+.preset-chip:hover{background:rgba(255,255,255,.06);color:var(--tx-primary)}
+.preset-chip.active{
+  background:rgba(120,170,255,.12);
+  border-color:rgba(120,170,255,.32);
+  color:rgba(200,220,255,.95);
+}
+
+/* Toggle switch */
+.toggle{
+  width:34px;height:20px;border-radius:10px;
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.08);
+  position:relative;cursor:pointer;
+  flex-shrink:0;transition:background .25s;
+}
+.toggle::after{
+  content:'';position:absolute;top:1px;left:1px;
+  width:16px;height:16px;border-radius:50%;
+  background:rgba(220,225,240,.7);
+  transition:transform .25s, background .25s;
+}
+.toggle.on{background:rgba(120,170,255,.32);border-color:rgba(120,170,255,.4)}
+.toggle.on::after{transform:translateX(14px);background:rgba(255,255,255,.95)}
+
+/* Slider */
+.slider{
+  -webkit-appearance:none;appearance:none;
+  width:100%;height:3px;border-radius:2px;
+  background:rgba(255,255,255,.08);
+  outline:none;cursor:pointer;
+}
+.slider::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  width:14px;height:14px;border-radius:50%;
+  background:rgba(220,225,240,.95);
+  cursor:pointer;
+  box-shadow:0 2px 6px rgba(0,0,0,.4);
+}
+.slider::-moz-range-thumb{
+  width:14px;height:14px;border-radius:50%;
+  background:rgba(220,225,240,.95);
+  cursor:pointer;border:none;
+  box-shadow:0 2px 6px rgba(0,0,0,.4);
+}
+
+/* Color picker */
+.color-row{display:flex;gap:6px;flex-wrap:wrap}
+.color-swatch{
+  width:28px;height:28px;border-radius:8px;
+  border:2px solid transparent;cursor:pointer;
+  transition:transform .15s, border-color .2s;
+}
+.color-swatch:hover{transform:scale(1.1)}
+.color-swatch.active{border-color:rgba(255,255,255,.9)}
+
+.color-input-wrap{
+  display:flex;gap:6px;align-items:center;
+  margin-top:8px;
+}
+.color-input{
+  width:32px;height:32px;border:none;
+  background:transparent;cursor:pointer;
+  padding:0;border-radius:8px;
+}
+.color-input::-webkit-color-swatch-wrapper{padding:0;border-radius:8px}
+.color-input::-webkit-color-swatch{border:1px solid rgba(255,255,255,.15);border-radius:8px}
+.color-hex{
+  flex:1;background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:6px;padding:6px 8px;
+  font-family:inherit;font-size:11px;
+  color:var(--tx-primary);letter-spacing:.5px;
+  text-transform:uppercase;outline:none;
+}
+
+/* Composiciones guardadas */
+.saved-layout{
+  display:flex;align-items:center;gap:6px;
+  padding:7px 9px;border-radius:8px;
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,255,255,.06);
+  cursor:pointer;
+  transition:background .15s, border-color .15s;
+}
+.saved-layout:hover{background:rgba(120,170,255,.08);border-color:rgba(120,170,255,.22)}
+.saved-layout-name{
+  flex:1;min-width:0;font-size:11px;color:var(--tx-primary);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.saved-layout-meta{font-size:9px;color:var(--tx-mute);font-variant-numeric:tabular-nums}
+.saved-layout-del{
+  width:18px;height:18px;border-radius:5px;
+  background:transparent;border:none;cursor:pointer;
+  color:var(--tx-mute);
+  display:flex;align-items:center;justify-content:center;
+}
+.saved-layout-del:hover{background:rgba(255,90,110,.18);color:rgba(255,170,180,.95)}
+.saved-layout-del svg{width:10px;height:10px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
+
+/* Dimension fields (W / H con candado) */
+.dim-row{
+  display:flex;align-items:center;gap:8px;
+}
+.dim-field{
+  flex:1;display:flex;align-items:center;gap:6px;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:8px;padding:5px 9px;
+  transition:border-color .2s;
+}
+.dim-field:focus-within{border-color:rgba(120,170,255,.4)}
+.dim-label{
+  font-size:10px;color:var(--tx-mute);
+  letter-spacing:1px;text-transform:uppercase;
+  font-family:'SF Mono','Monaco','Menlo',monospace;
+}
+.dim-input{
+  flex:1;min-width:0;width:100%;
+  background:transparent;border:none;outline:none;
+  font-family:inherit;font-size:12px;
+  color:var(--tx-primary);
+  font-variant-numeric:tabular-nums;
+  text-align:right;
+  padding:0;
+  -moz-appearance:textfield;
+}
+.dim-input::-webkit-outer-spin-button,
+.dim-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.lock-btn{
+  width:26px;height:26px;border-radius:6px;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.08);
+  color:var(--tx-mute);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+  transition:background .15s, color .15s, border-color .15s;
+}
+.lock-btn:hover{color:var(--tx-soft)}
+.lock-btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lock-btn .lock-closed{display:none}
+.lock-btn.locked{
+  background:rgba(120,170,255,.16);
+  border-color:rgba(120,170,255,.32);
+  color:rgba(200,220,255,.95);
+}
+.lock-btn.locked .lock-open{display:none}
+.lock-btn.locked .lock-closed{display:block}
+
+/* Text fields (edición de textos del componente) */
+.text-field{margin-bottom:10px}
+.text-field:last-child{margin-bottom:0}
+.text-field-label{
+  display:block;
+  font-size:10px;color:var(--tx-mute);
+  letter-spacing:1px;text-transform:uppercase;
+  margin-bottom:4px;
+}
+.text-field-input, .text-field-area{
+  width:100%;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:6px;
+  padding:7px 9px;
+  font-family:inherit;font-size:12px;
+  color:var(--tx-primary);
+  outline:none;resize:vertical;
+  transition:border-color .2s;
+}
+.text-field-input:focus, .text-field-area:focus{border-color:rgba(120,170,255,.4)}
+.text-field-area{min-height:46px;line-height:1.4;font-size:11px}
+
+/* PALETTE */
+.palette-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.palette-item{
+  aspect-ratio:1;
+  border-radius:12px;
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,255,255,.06);
+  cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  padding:8px;
+  transition:background .2s, border-color .2s, transform .12s;
+  position:relative;
+  overflow:hidden;
+}
+.palette-item:hover{background:rgba(255,255,255,.06);border-color:rgba(120,170,255,.25)}
+.palette-item:active{transform:scale(.96)}
+.palette-thumb{
+  width:36px;height:36px;
+  display:flex;align-items:center;justify-content:center;
+  pointer-events:none;
+}
+.palette-name{
+  font-size:10px;color:var(--tx-soft);
+  letter-spacing:.3px;text-align:center;
+  pointer-events:none;
+}
+
+/* STAGE */
+.lab-stage{
+  grid-area:stage;
+  position:relative;
+  overflow:hidden;
+  cursor:grab;
+}
+.lab-stage.panning{cursor:grabbing}
+#stageCanvas{
+  position:absolute;inset:0;
+  z-index:1;
+}
+#stageWorld{
+  position:absolute;top:0;left:0;
+  width:1px;height:1px;
+  will-change:transform;
+}
+/* Origen del world (0,0) — marca visible para tener referencia al hacer pan */
+#stageWorld::before{
+  content:'';
+  position:absolute;
+  left:-7px;top:-1px;width:14px;height:1px;
+  background:rgba(120,170,255,.4);
+}
+#stageWorld::after{
+  content:'';
+  position:absolute;
+  left:-1px;top:-7px;width:1px;height:14px;
+  background:rgba(120,170,255,.4);
+}
+/* Mesa de trabajo — doble grilla estilo cutting mat (sub cada 40, main cada 200) */
+.stage-grid{
+  position:absolute;inset:0;
+  pointer-events:none;
+  z-index:0;
+  background-image:
+    /* Sub-grid: líneas finas cada 40px */
+    linear-gradient(rgba(140,180,255,.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(140,180,255,.07) 1px, transparent 1px),
+    /* Main grid: líneas más marcadas cada 200px (5 sub-unidades) */
+    linear-gradient(rgba(140,180,255,.18) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(140,180,255,.18) 1px, transparent 1px);
+  background-size:
+    40px 40px,
+    40px 40px,
+    200px 200px,
+    200px 200px;
+  background-position:0 0;
+  -webkit-mask-image:linear-gradient(180deg, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%);
+          mask-image:linear-gradient(180deg, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%);
+  transition:opacity .3s ease;
+}
+.stage-hint{
+  position:absolute;left:50%;top:50%;
+  transform:translate(-50%,-50%);
+  text-align:center;color:var(--tx-mute);
+  font-size:12px;letter-spacing:.5px;
+  pointer-events:none;
+  transition:opacity .4s ease;
+  z-index:2;
+}
+.stage-hint.hidden{opacity:0}
+
+/* Componentes en el escenario */
+.stage-item{
+  position:absolute;
+  cursor:grab;
+  touch-action:none;
+  transition:box-shadow .25s ease, outline-color .25s ease;
+  outline:1.5px solid transparent;
+  outline-offset:4px;
+  border-radius:var(--r-md);
+}
+.stage-item.dragging{cursor:grabbing;transition:none}
+.stage-item.selected{outline-color:rgba(120,170,255,.6)}
+
+/* Mini-controles del escenario (centrar / coords) */
+.stage-controls{
+  position:absolute;
+  bottom:14px;left:14px;
+  display:flex;align-items:center;gap:6px;
+  z-index:5;
+  background:rgba(14,16,26,.7);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid rgba(255,255,255,.06);
+  border-radius:10px;
+  padding:4px 6px 4px 10px;
+}
+.stage-coords{
+  font-size:10px;color:var(--tx-mute);
+  font-variant-numeric:tabular-nums;letter-spacing:.3px;
+  font-family:'SF Mono','Monaco','Menlo',monospace;
+  min-width:96px;
+}
+.stage-ctrl-btn{
+  width:24px;height:24px;border-radius:6px;
+  background:transparent;border:none;cursor:pointer;
+  color:var(--tx-soft);
+  display:flex;align-items:center;justify-content:center;
+}
+.stage-ctrl-btn:hover{background:rgba(255,255,255,.08);color:var(--tx-primary)}
+.stage-ctrl-btn:active{transform:scale(.9)}
+.stage-ctrl-btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Toolbar flotante */
+.item-toolbar{
+  position:absolute;
+  display:flex;align-items:center;gap:2px;
+  padding:4px;
+  background:rgba(14,16,26,.92);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:10px;
+  box-shadow:0 8px 24px rgba(0,0,0,.4);
+  z-index:1000;
+  opacity:0;pointer-events:none;
+  transition:opacity .2s ease;
+}
+.item-toolbar.visible{opacity:1;pointer-events:auto}
+.toolbar-btn{
+  width:30px;height:30px;border-radius:7px;
+  display:flex;align-items:center;justify-content:center;
+  background:transparent;border:none;cursor:pointer;
+  color:var(--tx-soft);
+  transition:background .15s, color .15s;
+}
+.toolbar-btn:hover{background:rgba(255,255,255,.08);color:var(--tx-primary)}
+.toolbar-btn:active{transform:scale(.92)}
+.toolbar-btn.danger:hover{background:rgba(255,90,110,.18);color:rgba(255,170,180,.95)}
+.toolbar-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.toolbar-sep{width:1px;height:18px;background:rgba(255,255,255,.08);margin:0 2px}
+.toolbar-label{
+  font-size:10px;color:var(--tx-mute);
+  padding:0 6px;letter-spacing:.3px;
+  white-space:nowrap;
+}
+
+/* CODE MODAL */
+.code-modal{
+  position:fixed;inset:0;z-index:9999;
+  display:none;align-items:center;justify-content:center;
+  background:rgba(6,8,15,.78);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.code-modal.visible{display:flex}
+.code-modal-box{
+  width:min(720px,90vw);
+  max-height:80vh;
+  background:rgba(14,16,26,.96);
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:var(--r-md);
+  box-shadow:0 24px 60px rgba(0,0,0,.6);
+  display:flex;flex-direction:column;
+  overflow:hidden;
+}
+.code-modal-header{
+  display:flex;align-items:center;gap:12px;
+  padding:14px 18px;
+  border-bottom:1px solid rgba(255,255,255,.06);
+}
+.code-modal-title{
+  font-family:var(--f-display);
+  font-size:14px;color:var(--tx-primary);
+  letter-spacing:.2px;flex:1;
+}
+.code-tabs{display:flex;gap:2px}
+.code-tab{
+  padding:5px 10px;border-radius:6px;
+  font-size:11px;color:var(--tx-mute);
+  background:transparent;border:none;cursor:pointer;
+  letter-spacing:.4px;text-transform:uppercase;
+}
+.code-tab:hover{color:var(--tx-soft)}
+.code-tab.active{color:var(--tx-primary);background:rgba(120,170,255,.12)}
+.code-close{
+  width:28px;height:28px;border-radius:7px;
+  background:transparent;border:none;cursor:pointer;
+  color:var(--tx-soft);
+  display:flex;align-items:center;justify-content:center;
+}
+.code-close:hover{background:rgba(255,255,255,.06);color:var(--tx-primary)}
+.code-close svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.code-modal-body{
+  flex:1;overflow:auto;
+  padding:16px 18px;
+  position:relative;
+}
+.code-modal-body pre{
+  margin:0;font-family:'SF Mono','Monaco','Menlo',monospace;
+  font-size:12px;line-height:1.55;
+  color:rgba(220,230,250,.9);
+  white-space:pre;
+  user-select:text;-webkit-user-select:text;
+}
+.code-modal-body pre code{display:block}
+.code-copy-btn{
+  position:absolute;top:14px;right:18px;
+  padding:5px 10px;border-radius:6px;
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.08);
+  color:var(--tx-soft);cursor:pointer;
+  font-size:10px;letter-spacing:.5px;text-transform:uppercase;font-family:inherit;
+}
+.code-copy-btn:hover{background:rgba(120,170,255,.18);color:var(--tx-primary)}
+.code-copy-btn.copied{background:rgba(140,220,170,.18);color:rgba(180,240,200,.95)}
+
+/* ============================================================
+   COMPONENTES CANÓNICOS LIFEXY
+   ============================================================ */
+
+/* .lxy-glass — la card de cristal canónica (basada en proto-card de Home) */
+.lxy-glass{
+  --card-refract-color: rgba(120, 150, 255, .05);
+  padding:20px 22px;
+  border-radius:var(--r-md);
+  background:
+    radial-gradient(ellipse 100% 70% at 50% 65%,
+      var(--card-refract-color) 0%, transparent 80%),
+    linear-gradient(var(--light-direction),
+      rgba(var(--glass-highlight-rgb), calc(.28 * var(--light-intensity))) 0%,
+      transparent 40%),
+    linear-gradient(calc(var(--light-direction) + 90deg),
+      rgba(var(--glass-highlight-rgb), calc(.12 * var(--light-intensity))) 0%,
+      transparent 35%),
+    linear-gradient(calc(var(--light-direction) + 135deg),
+      rgba(var(--glass-highlight-rgb), calc(.20 * var(--light-intensity))) 0%,
+      rgba(var(--glass-highlight-rgb), .04) 50%,
+      rgba(0, 0, 0, .08) 100%);
+  backdrop-filter: blur(var(--light-blur)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--light-blur)) saturate(160%);
+  border:1px solid transparent;
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, .42),
+    0 6px 12px rgba(0, 0, 0, .22),
+    inset 0 0 0 1px rgba(var(--glass-highlight-rgb), .09),
+    inset 0 1px 1px rgba(var(--glass-highlight-rgb), calc(.4 * var(--light-intensity))),
+    inset 0 -3px 3px -1px rgba(0, 0, 0, .14),
+    0 0 8px var(--card-refract-color);
+  position:relative;overflow:hidden;
+}
+.lxy-glass::before{
+  content:'';position:absolute;inset:0;
+  border-radius:var(--r-md);padding:1px;
+  background:linear-gradient(var(--light-direction),
+    rgba(var(--glass-highlight-rgb), calc(.5 * var(--light-intensity))) 0%,
+    transparent 30%, transparent 70%,
+    rgba(0, 0, 0, .15) 100%);
+  -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite:exclude;
+  pointer-events:none;z-index:2;
+}
+.lxy-glass > *{position:relative;z-index:1}
+.lxy-glass .lxy-glass-eyebrow{
+  font-size:var(--t-caption);
+  color:var(--tx-mute);letter-spacing:1.5px;
+  text-transform:uppercase;margin-bottom:8px;
+}
+.lxy-glass .lxy-glass-title{
+  font-family:var(--f-display);
+  font-size:var(--t-subhead);
+  font-weight:var(--w-light);
+  color:var(--tx-primary);
+  letter-spacing:-.2px;line-height:1.25;
+  margin-bottom:4px;
+}
+.lxy-glass .lxy-glass-body{
+  font-size:var(--t-body);
+  color:var(--tx-soft);
+  line-height:1.45;letter-spacing:-.05px;
+}
+
+/* Msg card */
+.lab-msg-card{
+  width:280px;
+  padding:16px 18px 14px 56px;
+  border-radius:var(--r-md);
+  background:var(--surface-2);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--surface-2-border);
+  box-shadow:var(--shadow-soft),
+    inset 0 1px 0 rgba(255,255,255,.05),
+    inset var(--rim-x,0px) var(--rim-y,0px) 6px 0 rgba(255,255,255,.04);
+  position:relative;overflow:hidden;
+  -webkit-mask-image:radial-gradient(circle 24px at 26px 26px,transparent 100%,#000 101%);
+  mask-image:radial-gradient(circle 24px at 26px 26px,transparent 100%,#000 101%);
+  height:118px;
+}
+.lab-msg-card::before{content:'';position:absolute;top:0;left:54px;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent)}
+.lab-msg-card::after{content:'';position:absolute;top:0;left:0;width:1px;height:100%;background:linear-gradient(180deg,rgba(255,255,255,.3),transparent,rgba(255,255,255,.1));pointer-events:none}
+.lab-msg-orb{
+  position:absolute;top:5px;left:5px;
+  width:42px;height:42px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, rgba(190,170,255,.5), rgba(80,60,160,.4) 60%, rgba(20,10,50,.6) 100%);
+  border:1px solid rgba(170,150,255,.18);
+  box-shadow:0 4px 12px rgba(120,100,220,.18), 0 0 10px rgba(170,150,255,.12), inset 0 1px 0 rgba(255,255,255,.18);
+}
+.lab-msg-from{font-size:11px;color:rgba(230,235,250,.5);margin-bottom:4px}
+.lab-msg-text{font-size:15.5px;color:rgba(245,248,255,1);line-height:1.4;letter-spacing:-.1px}
+
+/* Stat ring */
+.lab-stat-ring{
+  width:140px;height:140px;
+  padding:0;background:transparent;border:none;box-shadow:none;
+  display:flex;align-items:center;justify-content:center;
+  position:relative;
+}
+.lab-stat-ring svg{
+  width:100%;height:100%;
+  filter:drop-shadow(0 0 14px var(--gc-soft, rgba(120,170,255,.3)));
+}
+.lab-stat-ring .ring-bg{stroke:rgba(255,255,255,.06);fill:none;stroke-width:7}
+.lab-stat-ring .ring-fg{
+  stroke:var(--gc, rgba(120,170,255,1));
+  fill:none;stroke-width:7;stroke-linecap:round;
+  transition:stroke-dashoffset 1.2s cubic-bezier(.22,1,.36,1);
+  transform:rotate(-90deg);transform-origin:center;
+}
+.lab-stat-label{
+  position:absolute;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+}
+.lab-stat-label .label-name{
+  font-family:var(--f-display);
+  font-size:13px;font-weight:var(--w-regular);
+  color:var(--tx-primary);letter-spacing:.3px;
+}
+.lab-stat-label .label-sub{
+  font-size:10px;color:var(--tx-mute);
+  letter-spacing:.5px;text-transform:uppercase;
+}
+
+/* Orbe */
+.lab-orbe{
+  width:90px;height:90px;border-radius:50%;
+  background:
+    radial-gradient(circle at 35% 30%,
+      rgba(255,220,180,.6) 0%,
+      rgba(200,120,80,.5) 30%,
+      rgba(80,40,20,.6) 70%,
+      rgba(20,10,5,.85) 100%);
+  border:1px solid rgba(255,200,150,.22);
+  box-shadow:
+    0 8px 24px rgba(0,0,0,.4),
+    0 0 32px rgba(255,180,120,.22),
+    inset 0 2px 4px rgba(255,255,255,.15),
+    inset 0 -4px 8px rgba(0,0,0,.3);
+  position:relative;
+}
+.lab-orbe::after{
+  content:'';position:absolute;
+  top:18%;left:22%;width:30%;height:25%;
+  border-radius:50%;
+  background:radial-gradient(circle, rgba(255,240,220,.6) 0%, transparent 70%);
+  filter:blur(3px);
+}
+
+/* Pill */
+.lab-pill{
+  display:inline-flex;align-items:center;gap:10px;
+  padding:6px 14px 6px 6px;
+  border-radius:var(--r-pill);
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.06);
+}
+.lab-pill-icon{
+  width:26px;height:26px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(130,180,240,.14);
+  border:1px solid rgba(130,180,240,.3);
+}
+.lab-pill-icon svg{width:13px;height:13px;stroke:rgba(160,210,250,.95);stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.lab-pill-text{font-size:var(--t-body);color:var(--tx-primary);letter-spacing:-.05px;white-space:nowrap}
+.lab-pill[data-group="vitalidad"] .lab-pill-icon{background:rgba(93,202,165,.14);border-color:rgba(93,202,165,.3)}
+.lab-pill[data-group="vitalidad"] .lab-pill-icon svg{stroke:rgba(140,230,200,.95)}
+.lab-pill[data-group="mente"] .lab-pill-icon{background:rgba(170,150,255,.14);border-color:rgba(170,150,255,.3)}
+.lab-pill[data-group="mente"] .lab-pill-icon svg{stroke:rgba(200,180,255,.95)}
+.lab-pill[data-group="ritmo"] .lab-pill-icon{background:rgba(120,180,240,.14);border-color:rgba(120,180,240,.3)}
+.lab-pill[data-group="ritmo"] .lab-pill-icon svg{stroke:rgba(160,210,250,.95)}
+.lab-pill[data-group="vinculo"] .lab-pill-icon{background:rgba(255,180,90,.14);border-color:rgba(255,180,90,.3)}
+.lab-pill[data-group="vinculo"] .lab-pill-icon svg{stroke:rgba(255,200,140,.95)}
+.lab-pill[data-group="entorno"] .lab-pill-icon{background:rgba(220,140,180,.14);border-color:rgba(220,140,180,.3)}
+.lab-pill[data-group="entorno"] .lab-pill-icon svg{stroke:rgba(240,170,210,.9)}
+
+/* ============================================================
+   COMPONENTES DE ONBOARDING (con prefijo .lab- para aislarlos
+   del namespace canónico LifeXY)
+   ============================================================ */
+
+/* Welcome logo */
+.lab-welcome-logo{
+  font-size:42px;font-weight:300;
+  color:rgba(220,225,240,.75);
+  letter-spacing:14px;line-height:1;
+  text-transform:uppercase;
+  text-shadow:0 0 30px rgba(120,140,255,.15), 0 0 60px rgba(120,140,255,.08);
+  white-space:nowrap;
+}
+.lab-welcome-logo .x{
+  color:rgba(90,155,255,.85);
+  text-shadow:0 0 20px rgba(90,155,255,.3), 0 0 50px rgba(90,155,255,.12);
+}
+.lab-welcome-logo .y{
+  color:rgba(170,115,255,.85);
+  text-shadow:0 0 20px rgba(170,115,255,.3), 0 0 50px rgba(170,115,255,.12);
+}
+
+/* Glass buttons */
+.lab-glass-btn{
+  width:220px;padding:16px;border-radius:50px;
+  text-align:center;position:relative;overflow:hidden;
+  border:none;outline:none;
+}
+.lab-glass-btn::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+}
+.lab-glass-btn.primary{
+  background:rgba(100,130,255,.22);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid rgba(140,160,255,.3);
+  box-shadow:0 8px 32px rgba(100,120,255,.08),
+    inset 0 1px 0 rgba(255,255,255,.12),
+    inset 0 -1px 0 rgba(255,255,255,.04),
+    inset 0 0 12px 4px rgba(120,140,255,.06);
+}
+.lab-glass-btn.primary::before{background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent)}
+.lab-glass-btn.primary span{font-size:16px;font-weight:500;color:#FFF;letter-spacing:.5px;position:relative;z-index:1;text-shadow:0 1px 3px rgba(0,0,0,.3)}
+.lab-glass-btn.secondary{
+  background:rgba(255,255,255,.04);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid rgba(255,255,255,.08);
+  box-shadow:0 8px 32px rgba(0,0,0,.08),
+    inset 0 1px 0 rgba(255,255,255,.06),
+    inset 0 -1px 0 rgba(255,255,255,.02),
+    inset 0 0 12px 4px rgba(255,255,255,.03);
+}
+.lab-glass-btn.secondary::before{background:linear-gradient(90deg,transparent,rgba(255,255,255,.8),transparent)}
+.lab-glass-btn.secondary span{font-size:16px;font-weight:500;color:rgba(200,210,230,.6);position:relative;z-index:1}
+
+/* Inputs */
+.lab-name-input{
+  width:280px;padding:16px 24px;border-radius:50px;
+  background:rgba(255,255,255,.06);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,.12);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),
+    inset 0 0 12px 4px rgba(255,255,255,.03);
+  font-size:18px;color:rgba(220,225,240,.85);
+  text-align:center;outline:none;font-family:inherit;
+}
+.lab-name-input::placeholder{color:rgba(200,210,230,.3)}
+
+.lab-date-row{display:flex;gap:10px;width:280px}
+.lab-date-input{
+  flex:1;padding:14px 8px;border-radius:20px;
+  background:rgba(255,255,255,.06);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,.12);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),
+    inset 0 0 10px 3px rgba(255,255,255,.03);
+  font-size:17px;color:rgba(220,225,240,.85);
+  text-align:center;outline:none;font-family:inherit;min-width:0;
+}
+.lab-date-input::placeholder{color:rgba(200,210,230,.3);font-size:15px}
+
+/* Avatares — usan inline-style para el color del grupo */
+.lab-av{
+  width:78px;height:78px;border-radius:50%;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;
+}
+.lab-av::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);
+}
+.lab-av::after{
+  content:'';position:absolute;top:0;left:0;width:1px;height:100%;
+  background:linear-gradient(180deg,rgba(255,255,255,.6),transparent 60%);
+}
+.lab-av svg{width:36px;height:36px}
+@keyframes labBreathe{
+  0%,100%{box-shadow:0 6px 24px var(--glow,rgba(0,0,0,.05)),inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 12px 5px rgba(255,255,255,.2)}
+  50%{box-shadow:0 8px 28px var(--glow,rgba(0,0,0,.08)),inset 0 1px 0 rgba(255,255,255,.6),inset 0 0 14px 6px rgba(255,255,255,.25)}
+}
+
+/* Bio card */
+.lab-bio-card{
+  width:300px;padding:28px 24px;border-radius:24px;
+  background:rgba(255,255,255,.04);
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  border:1px solid rgba(255,255,255,.06);
+  box-shadow:0 8px 40px rgba(0,0,0,.15),
+    inset 0 1px 0 rgba(255,255,255,.06),
+    inset 0 -1px 0 rgba(255,255,255,.02),
+    inset 0 0 20px 6px rgba(255,255,255,.03);
+  position:relative;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;gap:14px;
+}
+.lab-bio-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent)}
+.lab-bio-card::after{content:'';position:absolute;top:0;left:0;width:1px;height:100%;background:linear-gradient(180deg,rgba(255,255,255,.7),transparent 60%)}
+.lab-bio-icon{width:50px;height:50px;border-radius:50%;background:rgba(120,140,255,.08);border:1px solid rgba(120,140,255,.12);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.lab-bio-icon svg{width:26px;height:26px}
+.lab-bio-desc{font-size:14px;color:rgba(200,210,230,.5);text-align:center;line-height:1.5}
+
+/* Slide text */
+.lab-slide-text{
+  font-size:30px;font-weight:400;
+  color:rgba(220,225,240,.85);
+  letter-spacing:-.5px;line-height:1.35;
+  text-align:center;max-width:300px;
+  text-shadow:0 1px 4px rgba(0,0,0,.3);
+}
+
+/* Back button */
+.lab-back-btn{
+  width:40px;height:40px;border-radius:50%;
+  background:rgba(255,255,255,.04);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid rgba(255,255,255,.08);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),
+    inset 0 0 8px 3px rgba(255,255,255,.02);
+  display:flex;align-items:center;justify-content:center;
+}
+.lab-back-btn svg{width:18px;height:18px;stroke:rgba(200,210,230,.4);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+/* ============================================================
+   MODO PRESENTACIÓN — oculta toda la UI, deja solo el escenario
+   ============================================================ */
+body.presentation-mode .lab-header,
+body.presentation-mode .lab-panel,
+body.presentation-mode .lab-palette,
+body.presentation-mode .stage-controls,
+body.presentation-mode .item-toolbar,
+body.presentation-mode .stage-hint{
+  opacity:0 !important;
+  pointer-events:none !important;
+  transition:opacity .3s ease;
+}
+body.presentation-mode .stage-item.selected{outline-color:transparent}
+body.presentation-mode .lab{
+  grid-template-columns:1fr;
+  grid-template-rows:1fr;
+  grid-template-areas:"stage";
+}
+body.presentation-mode .lab-stage{cursor:default}
+/* Botón flotante "salir" en modo presentación */
+.exit-presentation{
+  position:fixed;top:12px;right:12px;
+  width:36px;height:36px;border-radius:10px;
+  background:rgba(14,16,26,.75);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid rgba(255,255,255,.08);
+  display:none;align-items:center;justify-content:center;
+  cursor:pointer;z-index:9000;
+  color:var(--tx-soft);
+}
+.exit-presentation svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+body.presentation-mode .exit-presentation{display:flex;opacity:.5;transition:opacity .3s ease}
+body.presentation-mode .exit-presentation:hover{opacity:1}
+
+/* ============================================================
+   MOBILE
+   ============================================================ */
+@media (max-width: 860px){
+  .lab{grid-template-columns:1fr;grid-template-areas:"header" "stage"}
+  .lab-panel, .lab-palette{
+    position:fixed;top:52px;bottom:0;width:280px;
+    transform:translateX(-100%);
+    transition:transform .35s cubic-bezier(.34,1.4,.64,1);
+    z-index:8;
+  }
+  .lab-palette{left:auto;right:0;transform:translateX(100%);border-left:1px solid var(--lab-panel-border)}
+  .lab-panel.open{transform:translateX(0)}
+  .lab-palette.open{transform:translateX(0)}
+  .lab-toggle-btn.drawer-toggle{display:flex}
+  .lab-hint{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- Background cosmos -->
+<div class="bg-layer">
+  <div class="nebulae-deep">
+    <div class="nebula nebula-1"></div>
+    <div class="nebula nebula-2"></div>
+    <div class="nebula nebula-3"></div>
+  </div>
+  <div class="stars-far"></div>
+  <div class="stars-mid"></div>
+  <div class="stars-near"></div>
+  <canvas id="helixCanvas"></canvas>
+</div>
+
+<div class="lab">
+
+  <!-- Header -->
+  <header class="lab-header">
+    <button class="lab-toggle-btn drawer-toggle" id="togglePanel" aria-label="Panel">
+      <svg viewBox="0 0 24 24"><line x1="3" y1="7" x2="21" y2="7"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="17" x2="21" y2="17"/></svg>
+    </button>
+    <span class="lab-brand">LIFE<span class="x">X</span><span class="y">Y</span></span>
+    <span class="lab-title">Lab</span>
+    <span class="lab-version">v0.1</span>
+    <div class="lab-spacer"></div>
+    <span class="lab-hint">Tap en paleta para sumar · Drag para mover · <kbd>P</kbd> presenta · <kbd>⌫</kbd> elimina</span>
+    <button class="lab-toggle-btn" id="btnPresentation" aria-label="Modo presentación" title="Modo presentación (P)">
+      <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><line x1="8" y1="22" x2="16" y2="22"/><line x1="12" y1="18" x2="12" y2="22"/></svg>
+    </button>
+    <button class="lab-toggle-btn" id="btnExport" aria-label="Exportar PNG" title="Exportar PNG">
+      <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    </button>
+    <button class="lab-toggle-btn drawer-toggle" id="togglePalette" aria-label="Paleta">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+    </button>
+  </header>
+
+  <!-- Botón salir del modo presentación (visible solo en modo) -->
+  <button class="exit-presentation" id="exitPresentation" title="Salir (Esc)">
+    <svg viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg>
+  </button>
+
+  <!-- Panel Fondo -->
+  <aside class="lab-panel" id="panelFondo">
+    <div class="panel-section">
+      <div class="panel-title">Fondo · Preset</div>
+      <div class="preset-row" id="presetRow">
+        <button class="preset-chip active" data-preset="cosmos">Cosmos</button>
+        <button class="preset-chip" data-preset="solid">Sólido</button>
+        <button class="preset-chip" data-preset="custom">Custom</button>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-title">Capas Cosmos</div>
+      <div class="panel-row">
+        <span class="panel-row-label">Hélice DNA</span>
+        <div class="toggle on" data-toggle="helix"></div>
+      </div>
+      <div class="panel-row">
+        <span class="panel-row-label">Estrellas</span>
+        <div class="toggle on" data-toggle="stars"></div>
+      </div>
+      <div class="panel-row">
+        <span class="panel-row-label">Nebulosas</span>
+        <div class="toggle on" data-toggle="nebula"></div>
+      </div>
+      <div class="panel-row">
+        <span class="panel-row-label">Cuadrícula</span>
+        <div class="toggle on" data-toggle="grid"></div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-title">Hélice DNA · colores</div>
+      <div class="panel-row">
+        <span class="panel-row-label">Hebra A</span>
+      </div>
+      <div class="color-input-wrap">
+        <input type="color" class="color-input" id="helixA" value="#7896FF">
+        <input type="text" class="color-hex" id="helixAHex" value="#7896FF" maxlength="7">
+      </div>
+      <div class="panel-row" style="margin-top:14px">
+        <span class="panel-row-label">Hebra B</span>
+      </div>
+      <div class="color-input-wrap">
+        <input type="color" class="color-input" id="helixB" value="#B48CFF">
+        <input type="text" class="color-hex" id="helixBHex" value="#B48CFF" maxlength="7">
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-title">Luz direccional</div>
+      <div class="panel-row">
+        <span class="panel-row-label">Dirección</span>
+        <span class="panel-row-value" id="lightDirVal">135°</span>
+      </div>
+      <input type="range" class="slider" id="lightDir" min="0" max="360" value="135">
+      <div class="panel-row" style="margin-top:14px">
+        <span class="panel-row-label">Intensidad</span>
+        <span class="panel-row-value" id="lightIntVal">0.35</span>
+      </div>
+      <input type="range" class="slider" id="lightInt" min="0" max="100" value="35">
+      <div class="panel-row" style="margin-top:14px">
+        <span class="panel-row-label">Highlight (tinte)</span>
+      </div>
+      <div class="color-input-wrap">
+        <input type="color" class="color-input" id="hlColor" value="#c8d2e1">
+        <input type="text" class="color-hex" id="hlColorHex" value="#C8D2E1" maxlength="7">
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-title">Gradient base</div>
+      <div class="panel-row">
+        <span class="panel-row-label">Ángulo</span>
+        <span class="panel-row-value" id="bgAngleVal">165°</span>
+      </div>
+      <input type="range" class="slider" id="bgAngle" min="0" max="360" value="165">
+      <div class="panel-row" style="margin-top:14px">
+        <span class="panel-row-label">Color base</span>
+      </div>
+      <div class="color-input-wrap">
+        <input type="color" class="color-input" id="bgColor" value="#0d1019">
+        <input type="text" class="color-hex" id="bgColorHex" value="#0D1019" maxlength="7">
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-title">Escenario</div>
+      <button class="preset-chip" id="clearStage" style="width:100%">Vaciar escenario</button>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-title">Composiciones</div>
+      <button class="preset-chip active" id="saveLayout" style="width:100%;margin-bottom:8px">Guardar actual</button>
+      <div id="savedLayoutsList" style="display:flex;flex-direction:column;gap:5px"></div>
+    </div>
+
+    <div class="panel-section" id="itemPanel">
+      <div class="panel-title">Componente</div>
+      <div id="itemPanelEmpty" style="font-size:11px;color:var(--tx-mute);line-height:1.5">
+        Seleccioná un componente del escenario para editarlo.
+      </div>
+      <div id="itemPanelBody" style="display:none">
+        <div class="dim-row">
+          <div class="dim-field">
+            <span class="dim-label">W</span>
+            <input type="number" class="dim-input" id="itemW" min="20" max="800" value="280">
+          </div>
+          <button class="lock-btn" id="itemLock" title="Bloquear proporción">
+            <svg class="lock-open" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0"/></svg>
+            <svg class="lock-closed" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          </button>
+          <div class="dim-field">
+            <span class="dim-label">H</span>
+            <input type="number" class="dim-input" id="itemH" min="20" max="800" value="118">
+          </div>
+        </div>
+        <input type="range" class="slider" id="itemWRange" min="40" max="600" value="280" style="margin-top:8px">
+        <input type="range" class="slider" id="itemHRange" min="30" max="600" value="118" style="margin-top:8px">
+
+        <div class="panel-row" style="margin-top:16px">
+          <span class="panel-row-label">Blur (cristal)</span>
+          <span class="panel-row-value" id="itemBlurVal">14px</span>
+        </div>
+        <input type="range" class="slider" id="itemBlur" min="0" max="40" value="14">
+
+        <div class="panel-row" style="margin-top:16px">
+          <span class="panel-row-label">Rotación</span>
+          <span class="panel-row-value" id="itemRotateVal">0°</span>
+        </div>
+        <input type="range" class="slider" id="itemRotate" min="-180" max="180" value="0">
+
+        <div class="panel-row" style="margin-top:16px">
+          <span class="panel-row-label">Tinte del cristal</span>
+        </div>
+        <div class="color-input-wrap">
+          <input type="color" class="color-input" id="itemTint" value="#7896FF">
+          <input type="text" class="color-hex" id="itemTintHex" value="#7896FF" maxlength="7">
+          <button class="lock-btn" id="itemTintReset" title="Reset tinte" style="width:26px;height:26px;border-radius:6px">
+            <svg style="display:block" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 4 3 10 9 10"/></svg>
+          </button>
+        </div>
+
+        <div id="itemTextFields" style="margin-top:14px"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Stage -->
+  <main class="lab-stage" id="stage">
+    <div id="stageCanvas">
+      <div class="stage-grid" id="stageGrid"></div>
+      <div id="stageWorld"></div>
+    </div>
+    <div class="stage-hint" id="stageHint">
+      Toca un componente de la derecha →<br>
+      <span style="opacity:.5">aparece acá para experimentar</span><br><br>
+      <span style="opacity:.4">arrastrá el fondo para moverte por la mesa</span>
+    </div>
+    <div class="stage-controls">
+      <span class="stage-coords" id="stageCoords">0, 0</span>
+      <button class="stage-ctrl-btn" id="btnCenter" title="Centrar">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>
+      </button>
+    </div>
+    <div class="item-toolbar" id="toolbar">
+      <span class="toolbar-label" id="toolbarLabel">card</span>
+      <span class="toolbar-sep"></span>
+      <button class="toolbar-btn" id="btnLayerDown" title="Atrás">
+        <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <button class="toolbar-btn" id="btnLayerUp" title="Adelante">
+        <svg viewBox="0 0 24 24"><polyline points="6 15 12 9 18 15"/></svg>
+      </button>
+      <span class="toolbar-sep"></span>
+      <button class="toolbar-btn" id="btnDuplicate" title="Duplicar">
+        <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+      </button>
+      <button class="toolbar-btn" id="btnCode" title="Ver código">
+        <svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      </button>
+      <span class="toolbar-sep"></span>
+      <button class="toolbar-btn danger" id="btnDelete" title="Eliminar">
+        <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+      </button>
+    </div>
+  </main>
+
+  <!-- Palette -->
+  <aside class="lab-palette" id="palette">
+    <div class="panel-section">
+      <div class="panel-title">Componentes</div>
+      <div class="palette-grid" id="paletteGrid"></div>
+    </div>
+    <div class="panel-section">
+      <div class="panel-title">Próximamente</div>
+      <div style="font-size:11px;color:var(--tx-mute);line-height:1.55;letter-spacing:.2px">
+        Avisame qué pantalla querés sumar y agrego sus componentes acá.
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<!-- Code Modal -->
+<div class="code-modal" id="codeModal">
+  <div class="code-modal-box">
+    <div class="code-modal-header">
+      <div class="code-modal-title" id="codeModalTitle">Código</div>
+      <div class="code-tabs" id="codeTabs">
+        <button class="code-tab active" data-tab="html">HTML</button>
+        <button class="code-tab" data-tab="css">CSS</button>
+      </div>
+      <button class="code-close" id="codeClose" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg>
+      </button>
+    </div>
+    <div class="code-modal-body">
+      <button class="code-copy-btn" id="codeCopyBtn">Copiar</button>
+      <pre><code id="codeContent"></code></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   HELIX DNA — canvas, idéntico a Home.html
+   ============================================================ */
+var dpr = window.devicePixelRatio || 1;
+var W, H;
+var hC = document.getElementById('helixCanvas');
+var hX = hC.getContext('2d');
+var cnt = 100, tm = 0, hP = [], vS, hCX, bR;
+var hx = { sp: .0006, bo: 0, op: .62, pr: 1 };
+
+function resizeHelix(){
+  W = window.innerWidth; H = window.innerHeight;
+  hC.width = W * dpr; hC.height = H * dpr;
+  hC.style.width = W + 'px'; hC.style.height = H + 'px';
+  hX.setTransform(dpr, 0, 0, dpr, 0, 0);
+  hCX = W / 2;
+  bR = Math.min(W * .14, 55);
+  vS = H / cnt * 2.4;
+  hP = [];
+  for(var i = 0; i < cnt; i++){
+    hP.push({
+      ph: i % 2 === 0 ? 0 : Math.PI,
+      pi: Math.floor(i / 2),
+      sz: 1.5 + Math.random() * 2,
+      op: .15 + Math.random() * .2,
+      dr: Math.random() * .3 - .15,
+      accent: Math.random() < .15
+    });
+  }
+}
+resizeHelix();
+window.addEventListener('resize', resizeHelix);
+
+// Colores dinámicos de la hélice — los pisa el color picker
+window.__helixColors = {
+  a: { r: 120, g: 150, b: 255 },  // azul default
+  b: { r: 180, g: 140, b: 255 }   // violeta default
+};
+
+(function drawHelix(){
+  hX.clearRect(0, 0, W, H);
+  tm += hx.sp;
+  var r = bR + hx.bo, tH = H * 1.6;
+  var ca = window.__helixColors.a, cb = window.__helixColors.b;
+  var s1 = 'rgba(' + ca.r + ',' + ca.g + ',' + ca.b + ',';
+  var s2 = 'rgba(' + cb.r + ',' + cb.g + ',' + cb.b + ',';
+  var sA = s2; // acento usa la hebra B
+  for(var i = 0; i < cnt; i++){
+    var p = hP[i];
+    var raw = (p.pi * vS + tm * tH * .5) % tH;
+    var y = raw - H * .2;
+    var a = (hx.pr * p.pi * .22) + tm * 2 + p.ph;
+    var x = hCX + Math.cos(a) * (r + p.dr * 15);
+    var d = (Math.sin(a) + 1) / 2;
+    var fade = Math.max(0, Math.min(1, 1 - Math.abs(y - H * .5) / (H * .55)));
+    var opF = p.op * hx.op * fade * (.5 + d * .5);
+    if(opF < .005) continue;
+    hX.beginPath();
+    hX.arc(x, y, p.sz * (.6 + d * .4), 0, Math.PI * 2);
+    var color = p.accent ? sA : (p.ph === 0 ? s1 : s2);
+    hX.fillStyle = color + opF + ')';
+    hX.fill();
+  }
+  requestAnimationFrame(drawHelix);
+})();
+
+/* ============================================================
+   RIM LIGHT + TILT — el mouse mueve la luz y el rim
+   ============================================================ */
+(function(){
+  var root = document.documentElement;
+  var BASE = 135, RANGE = 35;
+  var curDir = BASE, tgtDir = BASE;
+  var curTX = 0, curTY = 0, tgtTX = 0, tgtTY = 0;
+
+  function tick(){
+    var diff = tgtDir - curDir;
+    if(diff > 180) diff -= 360;
+    if(diff < -180) diff += 360;
+    curDir += diff * .12;
+    if(curDir < 0) curDir += 360;
+    if(curDir >= 360) curDir -= 360;
+    if(!window.__lightDirManual){
+      root.style.setProperty('--light-direction', curDir.toFixed(1) + 'deg');
+    }
+    curTX += (tgtTX - curTX) * .10;
+    curTY += (tgtTY - curTY) * .10;
+    root.style.setProperty('--rim-x', (curTX * 2).toFixed(2) + 'px');
+    root.style.setProperty('--rim-y', (curTY * 2).toFixed(2) + 'px');
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  document.addEventListener('mousemove', function(e){
+    var cx = window.innerWidth / 2;
+    var cy = window.innerHeight / 2;
+    var dx = e.clientX - cx;
+    var dy = e.clientY - cy;
+    var ang = Math.atan2(dy, dx) * 180 / Math.PI;
+    ang = (ang + 90 + 360) % 360;
+    var delta = ((ang - BASE + 540) % 360) - 180;
+    var clamped = Math.max(-RANGE, Math.min(RANGE, delta));
+    if(!window.__lightDirManual) tgtDir = BASE + clamped;
+    tgtTX = Math.max(-1, Math.min(1, -dx / (cx || 1)));
+    tgtTY = Math.max(-1, Math.min(1, -dy / (cy || 1)));
+  }, { passive: true });
+})();
+
+/* ============================================================
+   DEFINICIONES DE COMPONENTES
+   Cada componente: name, label, thumb (preview chico),
+   factory (devuelve un HTMLElement), code (HTML + CSS para copy).
+   ============================================================ */
+var COMPONENTS = {
+
+  glass: {
+    name: 'glass',
+    label: 'Glass card',
+    thumb: function(){
+      var d = document.createElement('div');
+      d.style.cssText = 'width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,rgba(200,210,225,.18),rgba(200,210,225,.04));border:1px solid rgba(200,210,225,.15);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)';
+      return d;
+    },
+    factory: function(){
+      var el = document.createElement('div');
+      el.className = 'lxy-glass';
+      el.style.width = '280px';
+      el.innerHTML = '<div class="lxy-glass-eyebrow" data-edit="eyebrow">CRISTAL</div>' +
+        '<div class="lxy-glass-title" data-edit="título">Card de cristal</div>' +
+        '<div class="lxy-glass-body" data-edit="cuerpo">Este es el canónico .lxy-glass — reacciona al sistema de luz direccional.</div>';
+      return el;
+    },
+    code: {
+      html: '<div class="lxy-glass">\n  <div class="lxy-glass-eyebrow">CRISTAL</div>\n  <div class="lxy-glass-title">Card de cristal</div>\n  <div class="lxy-glass-body">Reacciona al sistema de luz direccional.</div>\n</div>',
+      css: '.lxy-glass{\n  --card-refract-color: rgba(120, 150, 255, .05);\n  padding: 20px 22px;\n  border-radius: var(--r-md);\n  background:\n    radial-gradient(ellipse 100% 70% at 50% 65%,\n      var(--card-refract-color) 0%, transparent 80%),\n    linear-gradient(var(--light-direction),\n      rgba(var(--glass-highlight-rgb), calc(.28 * var(--light-intensity))) 0%,\n      transparent 40%),\n    linear-gradient(calc(var(--light-direction) + 90deg),\n      rgba(var(--glass-highlight-rgb), calc(.12 * var(--light-intensity))) 0%,\n      transparent 35%),\n    linear-gradient(calc(var(--light-direction) + 135deg),\n      rgba(var(--glass-highlight-rgb), calc(.20 * var(--light-intensity))) 0%,\n      rgba(var(--glass-highlight-rgb), .04) 50%,\n      rgba(0, 0, 0, .08) 100%);\n  backdrop-filter: blur(var(--light-blur)) saturate(160%);\n  border: 1px solid transparent;\n  box-shadow:\n    0 16px 40px rgba(0, 0, 0, .42),\n    0 6px 12px rgba(0, 0, 0, .22),\n    inset 0 0 0 1px rgba(var(--glass-highlight-rgb), .09),\n    inset 0 1px 1px rgba(var(--glass-highlight-rgb), calc(.4 * var(--light-intensity))),\n    inset 0 -3px 3px -1px rgba(0, 0, 0, .14),\n    0 0 8px var(--card-refract-color);\n  position: relative; overflow: hidden;\n}\n/* Borde direccional (luz/sombra opuestas) */\n.lxy-glass::before{\n  content: ""; position: absolute; inset: 0;\n  border-radius: var(--r-md); padding: 1px;\n  background: linear-gradient(var(--light-direction),\n    rgba(var(--glass-highlight-rgb), calc(.5 * var(--light-intensity))) 0%,\n    transparent 30%, transparent 70%,\n    rgba(0, 0, 0, .15) 100%);\n  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);\n  -webkit-mask-composite: xor;\n          mask-composite: exclude;\n  pointer-events: none;\n}'
+    }
+  },
+
+  msg: {
+    name: 'msg',
+    label: 'Msg card',
+    thumb: function(){
+      var d = document.createElement('div');
+      d.style.cssText = 'width:36px;height:24px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);position:relative;padding-left:10px;display:flex;align-items:center';
+      d.innerHTML = '<div style="width:8px;height:8px;border-radius:50%;background:radial-gradient(circle,rgba(190,170,255,.7),rgba(80,60,160,.5));position:absolute;left:3px;top:3px"></div>' +
+        '<div style="width:18px;height:1.5px;background:rgba(255,255,255,.3);margin-left:4px"></div>';
+      return d;
+    },
+    factory: function(){
+      var el = document.createElement('div');
+      el.className = 'lab-msg-card';
+      el.innerHTML = '<div class="lab-msg-orb"></div>' +
+        '<div class="lab-msg-from" data-edit="de">GoCopilot</div>' +
+        '<div class="lab-msg-text" data-edit="mensaje">¿cómo va el día?</div>';
+      return el;
+    },
+    code: {
+      html: '<div class="msg-card">\n  <div class="msg-orb"></div>\n  <div class="msg-from">GoCopilot</div>\n  <div class="msg-text">¿cómo va el día?</div>\n</div>',
+      css: '.msg-card{\n  width: 100%;\n  padding: 16px 18px 14px 56px;\n  border-radius: var(--r-md);\n  background: var(--surface-2);\n  backdrop-filter: blur(14px);\n  border: 1px solid var(--surface-2-border);\n  box-shadow:\n    var(--shadow-soft),\n    inset 0 1px 0 rgba(255,255,255,.05),\n    inset var(--rim-x,0px) var(--rim-y,0px) 6px 0 rgba(255,255,255,.04);\n  position: relative; overflow: hidden;\n  /* mask radial para "espacio" del orbe */\n  -webkit-mask-image: radial-gradient(circle 24px at 26px 26px, transparent 100%, #000 101%);\n          mask-image: radial-gradient(circle 24px at 26px 26px, transparent 100%, #000 101%);\n  height: 118px;\n}\n.msg-card::before{ /* highlight top */\n  content: ""; position: absolute; top: 0; left: 54px; right: 0; height: 1px;\n  background: linear-gradient(90deg, transparent, rgba(255,255,255,.3), transparent);\n}\n.msg-card::after{  /* highlight left */\n  content: ""; position: absolute; top: 0; left: 0; width: 1px; height: 100%;\n  background: linear-gradient(180deg, rgba(255,255,255,.3), transparent, rgba(255,255,255,.1));\n}\n.msg-orb{\n  position: absolute; top: 5px; left: 5px;\n  width: 42px; height: 42px; border-radius: 50%;\n  background: radial-gradient(circle at 35% 30%,\n    rgba(190,170,255,.5), rgba(80,60,160,.4) 60%, rgba(20,10,50,.6) 100%);\n  border: 1px solid rgba(170,150,255,.18);\n}'
+    }
+  },
+
+  stat_vitalidad: {
+    name: 'stat_vitalidad',
+    label: 'Stat · Vitalidad',
+    thumb: function(){ return ringThumb('rgba(93,202,165,1)'); },
+    factory: function(){ return statRing('vitalidad', 'rgba(93,202,165,1)', 'rgba(93,202,165,.35)', 0.78); },
+    code: statCode('vitalidad', 'rgba(93,202,165,1)', 'rgba(93,202,165,.35)')
+  },
+  stat_mente: {
+    name: 'stat_mente',
+    label: 'Stat · Mente',
+    thumb: function(){ return ringThumb('rgba(170,150,255,1)'); },
+    factory: function(){ return statRing('mente', 'rgba(170,150,255,1)', 'rgba(170,150,255,.35)', 0.62); },
+    code: statCode('mente', 'rgba(170,150,255,1)', 'rgba(170,150,255,.35)')
+  },
+  stat_ritmo: {
+    name: 'stat_ritmo',
+    label: 'Stat · Ritmo',
+    thumb: function(){ return ringThumb('rgba(120,180,240,1)'); },
+    factory: function(){ return statRing('ritmo', 'rgba(120,180,240,1)', 'rgba(120,180,240,.35)', 0.84); },
+    code: statCode('ritmo', 'rgba(120,180,240,1)', 'rgba(120,180,240,.35)')
+  },
+  stat_vinculo: {
+    name: 'stat_vinculo',
+    label: 'Stat · Vínculo',
+    thumb: function(){ return ringThumb('rgba(255,180,90,1)'); },
+    factory: function(){ return statRing('vinculo', 'rgba(255,180,90,1)', 'rgba(255,180,90,.35)', 0.45); },
+    code: statCode('vinculo', 'rgba(255,180,90,1)', 'rgba(255,180,90,.35)')
+  },
+  stat_entorno: {
+    name: 'stat_entorno',
+    label: 'Stat · Entorno',
+    thumb: function(){ return ringThumb('rgba(220,140,180,1)'); },
+    factory: function(){ return statRing('entorno', 'rgba(220,140,180,1)', 'rgba(220,140,180,.35)', 0.71); },
+    code: statCode('entorno', 'rgba(220,140,180,1)', 'rgba(220,140,180,.35)')
+  },
+
+  orbe: {
+    name: 'orbe',
+    label: 'Orbe',
+    thumb: function(){
+      var d = document.createElement('div');
+      d.style.cssText = 'width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%, rgba(255,220,180,.7), rgba(200,120,80,.5) 40%, rgba(40,20,10,.85));border:1px solid rgba(255,200,150,.3);box-shadow:0 0 10px rgba(255,180,120,.3)';
+      return d;
+    },
+    factory: function(){
+      var el = document.createElement('div');
+      el.className = 'lab-orbe';
+      return el;
+    },
+    code: {
+      html: '<div class="orbe"></div>',
+      css: '.orbe{\n  width: 90px; height: 90px; border-radius: 50%;\n  background: radial-gradient(circle at 35% 30%,\n    rgba(255,220,180,.6) 0%,\n    rgba(200,120,80,.5) 30%,\n    rgba(80,40,20,.6) 70%,\n    rgba(20,10,5,.85) 100%);\n  border: 1px solid rgba(255,200,150,.22);\n  box-shadow:\n    0 8px 24px rgba(0,0,0,.4),\n    0 0 32px rgba(255,180,120,.22),\n    inset 0 2px 4px rgba(255,255,255,.15),\n    inset 0 -4px 8px rgba(0,0,0,.3);\n  position: relative;\n}\n.orbe::after{ /* highlight perlado */\n  content: ""; position: absolute;\n  top: 18%; left: 22%; width: 30%; height: 25%;\n  border-radius: 50%;\n  background: radial-gradient(circle, rgba(255,240,220,.6) 0%, transparent 70%);\n  filter: blur(3px);\n}\n/* El color del orbe cambia por grupo seteando el radial central:\n   vitalidad → verde · mente → violeta · ritmo → azul · vínculo → ámbar · entorno → rosa */'
+    }
+  },
+
+  pill_vitalidad: {
+    name: 'pill_vitalidad',
+    label: 'Pill · Vitalidad',
+    thumb: function(){ return pillThumb('rgba(93,202,165,.95)'); },
+    factory: function(){ return pillFactory('vitalidad', 'caminar', '<path d="M9 5L7 12l3 1-2 6 4-5-3-1 2-3 3 1 2-4z"/>'); },
+    code: pillCode('vitalidad')
+  },
+  pill_mente: {
+    name: 'pill_mente',
+    label: 'Pill · Mente',
+    thumb: function(){ return pillThumb('rgba(200,180,255,.95)'); },
+    factory: function(){ return pillFactory('mente', 'respirar', '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/>'); },
+    code: pillCode('mente')
+  },
+  pill_ritmo: {
+    name: 'pill_ritmo',
+    label: 'Pill · Ritmo',
+    thumb: function(){ return pillThumb('rgba(160,210,250,.95)'); },
+    factory: function(){ return pillFactory('ritmo', 'dormir 7h', '<path d="M20 14a8 8 0 1 1-9-9 6 6 0 0 0 9 9z"/>'); },
+    code: pillCode('ritmo')
+  },
+  pill_vinculo: {
+    name: 'pill_vinculo',
+    label: 'Pill · Vínculo',
+    thumb: function(){ return pillThumb('rgba(255,200,140,.95)'); },
+    factory: function(){ return pillFactory('vinculo', 'llamar', '<path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.79 19.79 0 0 1 2.07 4.18 2 2 0 0 1 4.06 2h3a2 2 0 0 1 2 1.72c.13 1.05.37 2.07.7 3a2 2 0 0 1-.45 2.11L8.1 10.04a16 16 0 0 0 6 6l1.21-1.21a2 2 0 0 1 2.11-.45c.93.33 1.95.57 3 .7A2 2 0 0 1 22 16.92z"/>'); },
+    code: pillCode('vinculo')
+  },
+  pill_entorno: {
+    name: 'pill_entorno',
+    label: 'Pill · Entorno',
+    thumb: function(){ return pillThumb('rgba(240,170,210,.9)'); },
+    factory: function(){ return pillFactory('entorno', 'aire libre', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>'); },
+    code: pillCode('entorno')
+  },
+
+  /* ===== ONBOARDING ===== */
+
+  welcome_logo: {
+    name: 'welcome_logo',
+    label: 'Welcome logo',
+    thumb: function(){
+      var d = document.createElement('div');
+      d.style.cssText = 'font-size:11px;font-weight:300;color:rgba(220,225,240,.7);letter-spacing:2px;text-align:center;line-height:1';
+      d.innerHTML = 'LIFE<span style="color:rgba(90,155,255,.85)">X</span><span style="color:rgba(170,115,255,.85)">Y</span>';
+      return d;
+    },
+    factory: function(){
+      var el = document.createElement('div');
+      el.className = 'lab-welcome-logo';
+      el.innerHTML = 'LIFE<span class="x">X</span><span class="y">Y</span>';
+      return el;
+    },
+    code: {
+      html: '<div class="welcome-logo">LIFE<span class="x">X</span><span class="y">Y</span></div>',
+      css: '.welcome-logo{\n  font-size: 42px;\n  font-weight: 300;\n  color: rgba(220,225,240,.75);\n  letter-spacing: 14px;\n  line-height: 1;\n  text-transform: uppercase;\n  text-shadow:\n    0 0 30px rgba(120,140,255,.15),\n    0 0 60px rgba(120,140,255,.08);\n}\n.welcome-logo .x{\n  color: rgba(90,155,255,.85);\n  text-shadow: 0 0 20px rgba(90,155,255,.3), 0 0 50px rgba(90,155,255,.12);\n}\n.welcome-logo .y{\n  color: rgba(170,115,255,.85);\n  text-shadow: 0 0 20px rgba(170,115,255,.3), 0 0 50px rgba(170,115,255,.12);\n}'
+    }
+  },
+
+  btn_primary: {
+    name: 'btn_primary',
+    label: 'Botón · Primary',
+    thumb: function(){
+      var d = document.createElement('div');
+      d.style.cssText = 'padding:6px 14px;border-radius:30px;background:rgba(100,130,255,.22);border:1px solid rgba(140,160,255,.3);font-size:9px;color:#fff;letter-spacing:.3px;font-weight:500';
+      d.textContent = 'Empezar';
+      return d;
+    },
+    factory: function(){
+      var el = document.createElement('button');
+      el.className = 'lab-glass-btn primary';
+      el.innerHTML = '<span data-edit="etiqueta">Empezar</span>';
+      return el;
+    },
+    code: {
+      html: '<button class="glass-btn primary">\n  <span>Empezar</span>\n</button>',
+      css: '.glass-btn{\n  width: 100%;\n  padding: 16px;\n  border-radius: 50px;\n  text-align: center;\n  cursor: pointer;\n  position: relative;\n  overflow: hidden;\n  border: none; outline: none;\n  transition: transform .12s cubic-bezier(.25,.46,.45,.94);\n}\n.glass-btn::before{\n  content: ""; position: absolute;\n  top: 0; left: 0; right: 0; height: 1px;\n  background: linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent);\n}\n.glass-btn.primary{\n  background: rgba(100,130,255,.22);\n  backdrop-filter: blur(20px);\n  border: 1px solid rgba(140,160,255,.3);\n  box-shadow:\n    0 8px 32px rgba(100,120,255,.08),\n    inset 0 1px 0 rgba(255,255,255,.12),\n    inset 0 -1px 0 rgba(255,255,255,.04),\n    inset 0 0 12px 4px rgba(120,140,255,.06);\n}\n.glass-btn.primary span{\n  font-size: 16px;\n  font-weight: 500;\n  color: #FFF;\n  letter-spacing: .5px;\n  text-shadow: 0 1px 3px rgba(0,0,0,.3);\n  position: relative; z-index: 1;\n}\n.glass-btn.pressed{ transform: scale(.95); }'
+    }
+  },
+
+  btn_secondary: {
+    name: 'btn_secondary',
+    label: 'Botón · Secondary',
+    thumb: function(){
+      var d = document.createElement('div');
+      d.style.cssText = 'padding:6px 14px;border-radius:30px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font-size:9px;color:rgba(200,210,230,.6);letter-spacing:.3px;font-weight:500';
+      d.textContent = 'Ya soy parte';
+      return d;
+    },
+    factory: function(){
+      var el = document.createElement('button');
+      el.className = 'lab-glass-btn secondary';
+      el.innerHTML = '<span data-edit="etiqueta">Ya soy parte</span>';
+      return el;
+    },
+    code: {
+      html: '<button class="glass-btn secondary">\n  <span>Ya soy parte</span>\n</button>',
+      css: '.glass-btn.secondary{\n  background: rgba(255,255,255,.04);\n  backdrop-filter: blur(20px);\n  border: 1px solid rgba(255,255,255,.08);\n  box-shadow:\n    0 8px 32px rgba(0,0,0,.08),\n    inset 0 1px 0 rgba(255,255,255,.06),\n    inset 0 -1px 0 rgba(255,255,255,.02),\n    inset 0 0 12px 4px rgba(255,255,255,.03);\n}\n.glass-btn.secondary::before{\n  background: linear-gradient(90deg, transparent, rgba(255,255,255,.8), transparent);\n}\n.glass-btn.secondary span{\n  font-size: 16px;\n  font-weight: 500;\n  color: rgba(200,210,230,.6);\n  position: relative; z-index: 1;\n}'
+    }
+  },
+
+  name_input: {
+    name: 'name_input',
+    label: 'Input · Nombre',
+    thumb: function(){
+      var d = document.createElement('div');
+      d.style.cssText = 'width:42px;height:14px;border-radius:7px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-size:8px;color:rgba(200,210,230,.3);display:flex;align-items:center;justify-content:center';
+      d.textContent = 'Tu nombre';
+      return d;
+    },
+    factory: function(){
+      var wrap = document.createElement('div');
+      wrap.style.cssText = 'display:inline-block;line-height:0';
+      var el = document.createElement('input');
+      el.className = 'lab-name-input';
+      el.type = 'text';
+      el.placeholder = 'Tu nombre';
+      el.style.pointerEvents = 'none';
+      wrap.appendChild(el);
+      return wrap;
+    },
+    code: {
+      html: '<input class="name-input" type="text" placeholder="Tu nombre" maxlength="20">',
+      css: '.name-input{\n  width: 100%; max-width: 300px;\n  padding: 16px 24px;\n  border-radius: 50px;\n  background: rgba(255,255,255,.06);\n  backdrop-filter: blur(16px);\n  border: 1px solid rgba(255,255,255,.12);\n  box-shadow:\n    inset 0 1px 0 rgba(255,255,255,.08),\n    inset 0 0 12px 4px rgba(255,255,255,.03);\n  font-size: 18px;\n  color: rgba(220,225,240,.85);\n  text-align: center;\n  outline: none;\n  font-family: inherit;\n}\n.name-input::placeholder{ color: rgba(200,210,230,.3); }\n.name-input:focus{\n  border-color: rgba(120,140,255,.25);\n  box-shadow:\n    inset 0 1px 0 rgba(255,255,255,.05),\n    inset 0 0 12px 4px rgba(255,255,255,.02),\n    0 0 0 3px rgba(120,140,255,.08);\n}'
+    }
+  },
+
+  date_input: {
+    name: 'date_input',
+    label: 'Input · Fecha',
+    thumb: function(){
+      var d = document.createElement('div');
+      d.style.cssText = 'display:flex;gap:2px';
+      d.innerHTML = '<div style="width:13px;height:14px;border-radius:3px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-size:7px;color:rgba(200,210,230,.4);display:flex;align-items:center;justify-content:center">DD</div>' +
+        '<div style="width:13px;height:14px;border-radius:3px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-size:7px;color:rgba(200,210,230,.4);display:flex;align-items:center;justify-content:center">MM</div>' +
+        '<div style="width:18px;height:14px;border-radius:3px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-size:7px;color:rgba(200,210,230,.4);display:flex;align-items:center;justify-content:center">AAAA</div>';
+      return d;
+    },
+    factory: function(){
+      var el = document.createElement('div');
+      el.className = 'lab-date-row';
+      el.style.pointerEvents = 'auto';
+      el.innerHTML =
+        '<input class="lab-date-input" type="tel" placeholder="DD" maxlength="2" style="pointer-events:none">' +
+        '<input class="lab-date-input" type="tel" placeholder="MM" maxlength="2" style="pointer-events:none">' +
+        '<input class="lab-date-input" type="tel" placeholder="AAAA" maxlength="4" style="pointer-events:none">';
+      return el;
+    },
+    code: {
+      html: '<div class="date-row">\n  <input class="date-input" type="tel" placeholder="DD" maxlength="2" inputmode="numeric">\n  <input class="date-input" type="tel" placeholder="MM" maxlength="2" inputmode="numeric">\n  <input class="date-input" type="tel" placeholder="AAAA" maxlength="4" inputmode="numeric">\n</div>',
+      css: '.date-row{\n  display: flex; gap: 10px;\n  width: 100%; max-width: 300px;\n}\n.date-input{\n  flex: 1;\n  padding: 14px 8px;\n  border-radius: 20px;\n  background: rgba(255,255,255,.06);\n  backdrop-filter: blur(16px);\n  border: 1px solid rgba(255,255,255,.12);\n  box-shadow:\n    inset 0 1px 0 rgba(255,255,255,.08),\n    inset 0 0 10px 3px rgba(255,255,255,.03);\n  font-size: 17px;\n  color: rgba(220,225,240,.85);\n  text-align: center;\n  outline: none;\n  font-family: inherit;\n  min-width: 0;\n}\n.date-input::placeholder{\n  color: rgba(200,210,230,.3);\n  font-size: 15px;\n}'
+    }
+  },
+
+  av_onda: AV('onda', 'Avatar · Onda', '30,150,210', '<path d="M4 20c4-8 8 8 12 0s8 8 12 0s8 8 12 0" stroke="rgba(20,130,200,.85)" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M4 25c4-6 8 6 12 0s8 6 12 0s8 6 12 0" stroke="rgba(80,180,240,.5)" stroke-width="1.5" stroke-linecap="round" fill="none"/>'),
+  av_montana: AV('montana', 'Avatar · Montaña', '140,95,50', '<path d="M4 33L16 10l8 14 4-6 8 15z" fill="rgba(140,95,50,.15)" stroke="rgba(140,95,50,.7)" stroke-width="1.8" stroke-linejoin="round"/><circle cx="31" cy="9" r="3.5" fill="rgba(200,165,100,.2)" stroke="rgba(200,165,100,.6)" stroke-width="1.2"/>'),
+  av_arbol: AV('arbol', 'Avatar · Árbol', '50,150,50', '<line x1="20" y1="38" x2="20" y2="18" stroke="rgba(50,150,50,.6)" stroke-width="2.2" stroke-linecap="round"/><circle cx="20" cy="14" r="10" fill="rgba(50,150,50,.1)" stroke="rgba(50,150,50,.55)" stroke-width="1.8"/><circle cx="20" cy="14" r="5" fill="rgba(80,180,80,.15)" stroke="rgba(80,180,80,.45)" stroke-width="1.2"/>'),
+  av_cosmos: AV('cosmos', 'Avatar · Cosmos', '110,50,180', '<circle cx="10" cy="12" r="2.5" fill="rgba(110,50,180,.6)"/><circle cx="28" cy="8" r="1.8" fill="rgba(130,70,200,.5)"/><circle cx="20" cy="22" r="3" fill="rgba(140,80,210,.6)"/><circle cx="33" cy="28" r="2" fill="rgba(110,50,180,.4)"/><circle cx="12" cy="33" r="2.2" fill="rgba(170,120,230,.55)"/><line x1="10" y1="12" x2="28" y2="8" stroke="rgba(110,50,180,.25)" stroke-width="1"/><line x1="28" y1="8" x2="20" y2="22" stroke="rgba(110,50,180,.25)" stroke-width="1"/><line x1="20" y1="22" x2="33" y2="28" stroke="rgba(110,50,180,.25)" stroke-width="1"/><line x1="20" y1="22" x2="12" y2="33" stroke="rgba(110,50,180,.25)" stroke-width="1"/>'),
+  av_gota: AV('gota', 'Avatar · Gota', '20,150,190', '<path d="M20 4C20 4 8 18 8 26a12 12 0 0024 0C32 18 20 4 20 4z" fill="rgba(20,150,190,.1)" stroke="rgba(20,150,190,.6)" stroke-width="1.8"/><ellipse cx="20" cy="26" rx="6" ry="4" fill="none" stroke="rgba(60,190,220,.45)" stroke-width="1.2"/>'),
+  av_sol: AV('sol', 'Avatar · Sol', '210,170,20', '<circle cx="20" cy="20" r="7" fill="rgba(210,170,20,.15)" stroke="rgba(210,170,20,.7)" stroke-width="1.8"/><line x1="20" y1="4" x2="20" y2="9" stroke="rgba(210,170,20,.55)" stroke-width="1.8" stroke-linecap="round"/><line x1="20" y1="31" x2="20" y2="36" stroke="rgba(210,170,20,.55)" stroke-width="1.8" stroke-linecap="round"/><line x1="4" y1="20" x2="9" y2="20" stroke="rgba(210,170,20,.55)" stroke-width="1.8" stroke-linecap="round"/><line x1="31" y1="20" x2="36" y2="20" stroke="rgba(210,170,20,.55)" stroke-width="1.8" stroke-linecap="round"/>'),
+
+  bio_card: {
+    name: 'bio_card',
+    label: 'Bio card',
+    thumb: function(){
+      var d = document.createElement('div');
+      d.style.cssText = 'width:36px;height:30px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px';
+      d.innerHTML = '<div style="width:10px;height:10px;border-radius:50%;background:rgba(120,140,255,.08);border:1px solid rgba(120,140,255,.2)"></div><div style="width:22px;height:1.5px;background:rgba(255,255,255,.2)"></div><div style="width:18px;height:1.5px;background:rgba(255,255,255,.15)"></div>';
+      return d;
+    },
+    factory: function(){
+      var el = document.createElement('div');
+      el.className = 'lab-bio-card';
+      el.innerHTML =
+        '<div class="lab-bio-icon">' +
+          '<svg viewBox="0 0 40 40" fill="none">' +
+            '<path d="M20 4c-3 4-8 10-8 16a8 8 0 0016 0c0-6-5-12-8-16z" fill="rgba(120,140,255,.06)" stroke="rgba(120,140,255,.35)" stroke-width="1.5" stroke-linejoin="round"/>' +
+            '<path d="M16 22c0-2.2 1.8-4 4-4s4 1.8 4 4" stroke="rgba(120,140,255,.25)" stroke-width="1.2" stroke-linecap="round" fill="none"/>' +
+            '<circle cx="20" cy="16" r="2" fill="rgba(120,140,255,.2)"/>' +
+          '</svg>' +
+        '</div>' +
+        '<div class="lab-bio-desc" data-edit="descripción">Si tienes tu archivo de 23andMe, MyHeritage o Ancestry, súbelo y LifeXY lo traduce a tu idioma.</div>';
+      return el;
+    },
+    code: {
+      html: '<div class="bio-card">\n  <div class="bio-icon">\n    <svg viewBox="0 0 40 40" fill="none">\n      <!-- ícono gota cerebro -->\n    </svg>\n  </div>\n  <div class="bio-desc">Si tienes tu archivo de 23andMe...</div>\n</div>',
+      css: '.bio-card{\n  width: 100%; max-width: 320px;\n  padding: 28px 24px;\n  border-radius: 24px;\n  background: rgba(255,255,255,.04);\n  backdrop-filter: blur(24px);\n  border: 1px solid rgba(255,255,255,.06);\n  box-shadow:\n    0 8px 40px rgba(0,0,0,.15),\n    inset 0 1px 0 rgba(255,255,255,.06),\n    inset 0 -1px 0 rgba(255,255,255,.02),\n    inset 0 0 20px 6px rgba(255,255,255,.03);\n  position: relative; overflow: hidden;\n  display: flex; flex-direction: column;\n  align-items: center; gap: 14px;\n}\n.bio-card::before{\n  content: ""; position: absolute;\n  top: 0; left: 0; right: 0; height: 1px;\n  background: linear-gradient(90deg, transparent, rgba(255,255,255,.85), transparent);\n}\n.bio-card::after{\n  content: ""; position: absolute;\n  top: 0; left: 0; width: 1px; height: 100%;\n  background: linear-gradient(180deg, rgba(255,255,255,.7), transparent 60%);\n}\n.bio-icon{\n  width: 50px; height: 50px;\n  border-radius: 50%;\n  background: rgba(120,140,255,.08);\n  border: 1px solid rgba(120,140,255,.12);\n  display: flex; align-items: center; justify-content: center;\n}\n.bio-desc{\n  font-size: 14px;\n  color: rgba(200,210,230,.5);\n  text-align: center;\n  line-height: 1.5;\n  max-width: 260px;\n}'
+    }
+  },
+
+  slide_text: {
+    name: 'slide_text',
+    label: 'Slide text',
+    thumb: function(){
+      var d = document.createElement('div');
+      d.style.cssText = 'font-size:8px;color:rgba(220,225,240,.7);text-align:center;line-height:1.3;letter-spacing:-.2px;max-width:48px';
+      d.textContent = 'Tu cuerpo ya sabe cosas';
+      return d;
+    },
+    factory: function(){
+      var el = document.createElement('div');
+      el.className = 'lab-slide-text';
+      el.setAttribute('data-edit', 'texto');
+      el.textContent = 'Tu cuerpo ya sabe cosas que tú todavía no';
+      return el;
+    },
+    code: {
+      html: '<div class="slide-text">Tu cuerpo ya sabe cosas que tú todavía no</div>',
+      css: '.slide-text{\n  font-size: 30px;\n  font-weight: 400;\n  color: rgba(220,225,240,.85);\n  letter-spacing: -.5px;\n  line-height: 1.35;\n  text-align: center;\n  max-width: 300px;\n  text-shadow: 0 1px 4px rgba(0,0,0,.3);\n  /* Animación: opacity 0 → 1 con translateY/scale al entrar */\n}\n@keyframes slideIn{\n  0%   { opacity: 0; transform: translateY(24px) scale(.97); }\n  100% { opacity: 1; transform: translateY(0) scale(1); }\n}'
+    }
+  },
+
+  back_btn: {
+    name: 'back_btn',
+    label: 'Back button',
+    thumb: function(){
+      var d = document.createElement('div');
+      d.style.cssText = 'width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center';
+      d.innerHTML = '<svg viewBox="0 0 24 24" style="width:11px;height:11px;stroke:rgba(200,210,230,.4);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round"><path d="M15 18l-6-6 6-6"/></svg>';
+      return d;
+    },
+    factory: function(){
+      var el = document.createElement('div');
+      el.className = 'lab-back-btn';
+      el.innerHTML = '<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>';
+      return el;
+    },
+    code: {
+      html: '<div class="back-btn">\n  <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>\n</div>',
+      css: '.back-btn{\n  position: fixed;\n  top: calc(env(safe-area-inset-top,16px) + 16px);\n  left: 24px;\n  width: 40px; height: 40px;\n  border-radius: 50%;\n  background: rgba(255,255,255,.04);\n  backdrop-filter: blur(12px);\n  border: 1px solid rgba(255,255,255,.08);\n  box-shadow:\n    inset 0 1px 0 rgba(255,255,255,.06),\n    inset 0 0 8px 3px rgba(255,255,255,.02);\n  display: flex; align-items: center; justify-content: center;\n  cursor: pointer;\n}\n.back-btn svg{\n  width: 18px; height: 18px;\n  stroke: rgba(200,210,230,.4);\n  stroke-width: 2; fill: none;\n  stroke-linecap: round; stroke-linejoin: round;\n}\n.back-btn.pressed{ transform: scale(.9); }'
+    }
+  }
+};
+
+/* Avatar factory genérico — los 6 comparten estructura, varían solo en color y SVG */
+function AV(slug, label, rgb, svgInner){
+  return {
+    name: 'av_' + slug,
+    label: label,
+    thumb: function(){
+      var d = document.createElement('div');
+      d.style.cssText = 'width:24px;height:24px;border-radius:50%;background:rgba(' + rgb + ',.18);border:1px solid rgba(' + rgb + ',.35);box-shadow:0 4px 12px rgba(' + rgb + ',.15),inset 0 1px 0 rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center';
+      d.innerHTML = '<svg viewBox="0 0 40 40" style="width:14px;height:14px;fill:none">' + svgInner + '</svg>';
+      return d;
+    },
+    factory: function(){
+      var el = document.createElement('div');
+      el.className = 'lab-av';
+      el.style.cssText =
+        '--glow:rgba(' + rgb + ',.12);' +
+        'background:rgba(' + rgb + ',.18);' +
+        'border:1px solid rgba(' + rgb + ',.35);' +
+        'box-shadow:0 6px 24px rgba(' + rgb + ',.12),inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 12px 5px rgba(255,255,255,.2);' +
+        'animation:labBreathe 3.4s ease-in-out infinite';
+      el.innerHTML = '<svg viewBox="0 0 40 40" fill="none">' + svgInner + '</svg>';
+      return el;
+    },
+    code: {
+      html: '<div class="av" style="--glow:rgba(' + rgb + ',.12);\n  background:rgba(' + rgb + ',.18);\n  border:1px solid rgba(' + rgb + ',.35);\n  animation:breathe 3.4s ease-in-out infinite">\n  <svg viewBox="0 0 40 40" fill="none">\n    <!-- ' + label + ' -->\n  </svg>\n</div>',
+      css: '.av{\n  width: 78px; height: 78px;\n  border-radius: 50%;\n  backdrop-filter: blur(14px);\n  display: flex; align-items: center; justify-content: center;\n  position: relative; overflow: hidden;\n  /* El color del avatar (background/border/glow) se setea inline\n     porque los 6 avatares son la misma clase con paletas distintas */\n}\n.av::before{ /* highlight top */\n  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px;\n  background: linear-gradient(90deg, transparent, rgba(255,255,255,.75), transparent);\n}\n.av::after{ /* highlight left */\n  content: ""; position: absolute; top: 0; left: 0; width: 1px; height: 100%;\n  background: linear-gradient(180deg, rgba(255,255,255,.6), transparent 60%);\n}\n.av svg{ width: 36px; height: 36px; }\n\n@keyframes breathe{\n  0%, 100% {\n    box-shadow:\n      0 6px 24px var(--glow),\n      inset 0 1px 0 rgba(255,255,255,.55),\n      inset 0 0 12px 5px rgba(255,255,255,.2);\n  }\n  50% {\n    box-shadow:\n      0 8px 28px var(--glow),\n      inset 0 1px 0 rgba(255,255,255,.6),\n      inset 0 0 14px 6px rgba(255,255,255,.25);\n  }\n}\n\n/* Las 6 paletas canónicas:\n   onda     30,150,210   (azul)\n   montaña  140,95,50    (marrón)\n   árbol    50,150,50    (verde)\n   cosmos   110,50,180   (violeta)\n   gota     20,150,190   (cyan)\n   sol      210,170,20   (amarillo) */'
+    }
+  };
+}
+
+/* Factories helpers */
+function ringThumb(color){
+  var w = document.createElement('div');
+  w.style.cssText = 'width:30px;height:30px;border-radius:50%;border:3px solid rgba(255,255,255,.08);border-top-color:' + color + ';border-right-color:' + color + ';transform:rotate(45deg);box-shadow:0 0 8px ' + color.replace('1)','.4)');
+  return w;
+}
+function statRing(group, color, soft, value){
+  var R = 56;
+  var C = 2 * Math.PI * R;
+  var off = C * (1 - value);
+  var el = document.createElement('div');
+  el.className = 'lab-stat-ring';
+  el.dataset.group = group;
+  el.style.setProperty('--gc', color);
+  el.style.setProperty('--gc-soft', soft);
+  el.innerHTML = '<svg viewBox="0 0 140 140">' +
+    '<circle class="ring-bg" cx="70" cy="70" r="' + R + '"/>' +
+    '<circle class="ring-fg" cx="70" cy="70" r="' + R + '" stroke-dasharray="' + C + '" stroke-dashoffset="' + C + '"/>' +
+    '</svg>' +
+    '<div class="lab-stat-label">' +
+      '<div class="label-name" data-edit="nombre">' + group.charAt(0).toUpperCase() + group.slice(1) + '</div>' +
+      '<div class="label-sub" data-edit="valor">' + Math.round(value * 100) + '%</div>' +
+    '</div>';
+  // Animar al insertarse
+  setTimeout(function(){
+    var fg = el.querySelector('.ring-fg');
+    if(fg) fg.style.strokeDashoffset = off;
+  }, 80);
+  return el;
+}
+function statCode(group, color, soft){
+  return {
+    html: '<div class="stat-ring" data-group="' + group + '" style="--gc:' + color + ';--gc-soft:' + soft + '">\n  <svg viewBox="0 0 140 140">\n    <circle class="ring-bg" cx="70" cy="70" r="56"/>\n    <circle class="ring-fg" cx="70" cy="70" r="56"\n            stroke-dasharray="351.86" stroke-dashoffset="77.4"/>\n  </svg>\n  <div class="ring-label">\n    <div class="label-name">' + group.charAt(0).toUpperCase() + group.slice(1) + '</div>\n    <div class="label-sub">78%</div>\n  </div>\n</div>',
+    css: '.stat-ring{\n  width: 140px; height: 140px;\n  display: flex; align-items: center; justify-content: center;\n  position: relative;\n  /* --gc se setea inline por grupo */\n}\n.stat-ring svg{\n  width: 100%; height: 100%;\n  filter: drop-shadow(0 0 14px var(--gc-soft));\n}\n.stat-ring .ring-bg{\n  stroke: rgba(255,255,255,.06);\n  fill: none; stroke-width: 7;\n}\n.stat-ring .ring-fg{\n  stroke: var(--gc);\n  fill: none; stroke-width: 7; stroke-linecap: round;\n  transition: stroke-dashoffset 1.2s cubic-bezier(.22,1,.36,1);\n  transform: rotate(-90deg); transform-origin: center;\n}\n.ring-label{\n  position: absolute;\n  display: flex; flex-direction: column;\n  align-items: center; gap: 2px;\n}\n/* Los 5 grupos canónicos:\n   vitalidad  rgba(93,202,165,1)\n   mente      rgba(170,150,255,1)\n   ritmo      rgba(120,180,240,1)\n   vinculo    rgba(255,180,90,1)\n   entorno    rgba(220,140,180,1) */'
+  };
+}
+function pillThumb(color){
+  var d = document.createElement('div');
+  d.style.cssText = 'display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:3px 8px 3px 3px';
+  d.innerHTML = '<div style="width:12px;height:12px;border-radius:50%;background:' + color.replace(',.9', ',.18').replace(',.95', ',.18') + ';border:1px solid ' + color.replace(',.9', ',.4').replace(',.95', ',.4') + '"></div><div style="width:14px;height:1.5px;background:rgba(255,255,255,.4)"></div>';
+  return d;
+}
+function pillFactory(group, text, svgPath){
+  var el = document.createElement('div');
+  el.className = 'lab-pill';
+  el.dataset.group = group;
+  el.innerHTML = '<div class="lab-pill-icon"><svg viewBox="0 0 24 24">' + svgPath + '</svg></div>' +
+    '<div class="lab-pill-text" data-edit="texto">' + text + '</div>';
+  return el;
+}
+function pillCode(group){
+  return {
+    html: '<div class="pill" data-group="' + group + '">\n  <div class="pill-icon">\n    <svg viewBox="0 0 24 24"><!-- ícono --></svg>\n  </div>\n  <div class="pill-text">acción</div>\n</div>',
+    css: '.pill{\n  display: inline-flex; align-items: center; gap: 10px;\n  padding: 6px 14px 6px 6px;\n  border-radius: var(--r-pill);\n  background: rgba(255,255,255,.04);\n  border: 1px solid rgba(255,255,255,.06);\n}\n.pill-icon{\n  width: 26px; height: 26px; border-radius: 50%;\n  display: flex; align-items: center; justify-content: center;\n  background: rgba(130,180,240,.14);\n  border: 1px solid rgba(130,180,240,.3);\n}\n.pill-icon svg{\n  width: 13px; height: 13px;\n  stroke-width: 1.7; fill: none;\n  stroke-linecap: round; stroke-linejoin: round;\n}\n.pill-text{\n  font-size: var(--t-body);\n  color: var(--tx-primary);\n  letter-spacing: -.05px;\n  white-space: nowrap;\n}\n\n/* Variantes por grupo */\n.pill[data-group="vitalidad"] .pill-icon{ background: rgba(93,202,165,.14); border-color: rgba(93,202,165,.3) }\n.pill[data-group="vitalidad"] .pill-icon svg{ stroke: rgba(140,230,200,.95) }\n.pill[data-group="mente"] .pill-icon{ background: rgba(170,150,255,.14); border-color: rgba(170,150,255,.3) }\n.pill[data-group="mente"] .pill-icon svg{ stroke: rgba(200,180,255,.95) }\n.pill[data-group="ritmo"] .pill-icon{ background: rgba(120,180,240,.14); border-color: rgba(120,180,240,.3) }\n.pill[data-group="ritmo"] .pill-icon svg{ stroke: rgba(160,210,250,.95) }\n.pill[data-group="vinculo"] .pill-icon{ background: rgba(255,180,90,.14); border-color: rgba(255,180,90,.3) }\n.pill[data-group="vinculo"] .pill-icon svg{ stroke: rgba(255,200,140,.95) }\n.pill[data-group="entorno"] .pill-icon{ background: rgba(220,140,180,.14); border-color: rgba(220,140,180,.3) }\n.pill[data-group="entorno"] .pill-icon svg{ stroke: rgba(240,170,210,.9) }'
+  };
+}
+
+/* ============================================================
+   PALETTE — render
+   ============================================================ */
+var palette = document.getElementById('paletteGrid');
+Object.keys(COMPONENTS).forEach(function(key){
+  var comp = COMPONENTS[key];
+  var item = document.createElement('button');
+  item.className = 'palette-item';
+  item.dataset.comp = key;
+  var thumbWrap = document.createElement('div');
+  thumbWrap.className = 'palette-thumb';
+  thumbWrap.appendChild(comp.thumb());
+  var name = document.createElement('div');
+  name.className = 'palette-name';
+  name.textContent = comp.label;
+  item.appendChild(thumbWrap);
+  item.appendChild(name);
+  item.addEventListener('click', function(){
+    spawn(key);
+  });
+  palette.appendChild(item);
+});
+
+/* ============================================================
+   STAGE — pan + spawn + drag + select
+   ============================================================ */
+var stage = document.getElementById('stage');
+var stageCanvas = document.getElementById('stageCanvas');
+var stageWorld = document.getElementById('stageWorld');
+var stageGrid = document.getElementById('stageGrid');
+var stageHint = document.getElementById('stageHint');
+var stageCoords = document.getElementById('stageCoords');
+var toolbar = document.getElementById('toolbar');
+var toolbarLabel = document.getElementById('toolbarLabel');
+var selected = null;
+var zCounter = 10;
+var spawnCount = 0;
+
+// Pan del world (coordenadas world → screen: screenX = worldX + panX)
+var panX = 0, panY = 0;
+function applyPan(){
+  stageWorld.style.transform = 'translate3d(' + panX + 'px,' + panY + 'px,0)';
+  // La grilla acompaña al pan
+  stageGrid.style.backgroundPosition = panX + 'px ' + panY + 'px';
+  // Actualizar coords (origen visible en el centro de la viewport)
+  var rect = stage.getBoundingClientRect();
+  var cx = Math.round(rect.width / 2 - panX);
+  var cy = Math.round(rect.height / 2 - panY);
+  stageCoords.textContent = cx + ', ' + cy;
+  if(selected) positionToolbar(selected);
+}
+applyPan();
+
+function spawn(key){
+  var comp = COMPONENTS[key];
+  if(!comp) return;
+  var el = comp.factory();
+  el.classList.add('stage-item');
+  el.dataset.comp = key;
+  el.dataset.label = comp.label;
+
+  // Necesitamos saber el tamaño del componente: lo agregamos invisible para medir
+  el.style.visibility = 'hidden';
+  el.style.left = '0px'; el.style.top = '0px';
+  stageWorld.appendChild(el);
+  var w = el.offsetWidth, h = el.offsetHeight;
+
+  // Spawn en el centro visible (compensando el pan actual) con offset escalonado
+  spawnCount++;
+  var ox = (spawnCount % 5) * 18 - 36;
+  var oy = (spawnCount % 5) * 18 - 36;
+  var rect = stage.getBoundingClientRect();
+  var wx = (rect.width / 2 - panX) - w / 2 + ox;
+  var wy = (rect.height / 2 - panY) - h / 2 + oy;
+  el.style.left = wx + 'px';
+  el.style.top = wy + 'px';
+  el.style.zIndex = ++zCounter;
+  el.style.visibility = '';
+
+  attachDrag(el);
+  stageHint.classList.add('hidden');
+  selectItem(el);
+}
+
+function attachDrag(el){
+  var startX, startY, origX, origY, dragging = false, moved = false;
+
+  function onDown(e){
+    var p = pointer(e);
+    startX = p.x; startY = p.y;
+    origX = parseFloat(el.style.left) || 0;
+    origY = parseFloat(el.style.top) || 0;
+    dragging = true; moved = false;
+    el.classList.add('dragging');
+    el.style.zIndex = ++zCounter;
+    document.addEventListener('mousemove', onMove, { passive: false });
+    document.addEventListener('mouseup', onUp);
+    document.addEventListener('touchmove', onMove, { passive: false });
+    document.addEventListener('touchend', onUp);
+    if(e.cancelable) e.preventDefault();
+  }
+  function onMove(e){
+    if(!dragging) return;
+    var p = pointer(e);
+    var dx = p.x - startX, dy = p.y - startY;
+    if(Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
+    el.style.left = (origX + dx) + 'px';
+    el.style.top = (origY + dy) + 'px';
+    if(selected === el) positionToolbar(el);
+    if(e.cancelable) e.preventDefault();
+  }
+  function onUp(e){
+    if(!dragging) return;
+    dragging = false;
+    el.classList.remove('dragging');
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    document.removeEventListener('touchmove', onMove);
+    document.removeEventListener('touchend', onUp);
+    selectItem(el);
+  }
+  function pointer(e){
+    if(e.touches && e.touches[0]) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    if(e.changedTouches && e.changedTouches[0]) return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+    return { x: e.clientX, y: e.clientY };
+  }
+  el.addEventListener('mousedown', onDown);
+  el.addEventListener('touchstart', onDown, { passive: false });
+}
+
+function selectItem(el){
+  if(selected && selected !== el) selected.classList.remove('selected');
+  selected = el;
+  el.classList.add('selected');
+  toolbarLabel.textContent = el.dataset.label || 'item';
+  toolbar.classList.add('visible');
+  positionToolbar(el);
+  populateItemPanel(el);
+}
+function deselect(){
+  if(selected) selected.classList.remove('selected');
+  selected = null;
+  toolbar.classList.remove('visible');
+  clearItemPanel();
+}
+function positionToolbar(el){
+  var stageRect = stage.getBoundingClientRect();
+  var elRect = el.getBoundingClientRect();
+  // Posición relativa al stage
+  var top = (elRect.top - stageRect.top) - 44;
+  var left = (elRect.left - stageRect.left) + (elRect.width / 2);
+  // Si se sale arriba, ponerlo abajo
+  if(top < 8) top = (elRect.top - stageRect.top) + elRect.height + 10;
+  toolbar.style.top = top + 'px';
+  toolbar.style.left = left + 'px';
+  toolbar.style.transform = 'translateX(-50%)';
+}
+
+// PAN del escenario — drag sobre el fondo vacío mueve el world
+(function(){
+  var panning = false, sx, sy, origPanX, origPanY, moved = false;
+
+  function isBg(t){
+    // Considerar "fondo" el stage, su canvas o la grilla. No el world ni los items.
+    return t === stage || t === stageCanvas || t === stageGrid;
+  }
+  function onDown(e){
+    if(!isBg(e.target)) return;
+    var p = pointer(e);
+    sx = p.x; sy = p.y;
+    origPanX = panX; origPanY = panY;
+    panning = true; moved = false;
+    stage.classList.add('panning');
+    document.addEventListener('mousemove', onMove, { passive: false });
+    document.addEventListener('mouseup', onUp);
+    document.addEventListener('touchmove', onMove, { passive: false });
+    document.addEventListener('touchend', onUp);
+    if(e.cancelable) e.preventDefault();
+  }
+  function onMove(e){
+    if(!panning) return;
+    var p = pointer(e);
+    var dx = p.x - sx, dy = p.y - sy;
+    if(Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
+    panX = origPanX + dx;
+    panY = origPanY + dy;
+    applyPan();
+    if(e.cancelable) e.preventDefault();
+  }
+  function onUp(){
+    if(!panning) return;
+    panning = false;
+    stage.classList.remove('panning');
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    document.removeEventListener('touchmove', onMove);
+    document.removeEventListener('touchend', onUp);
+    // Si NO hubo movimiento, contar como click vacío → deselecciona
+    if(!moved) deselect();
+  }
+  function pointer(e){
+    if(e.touches && e.touches[0]) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    if(e.changedTouches && e.changedTouches[0]) return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+    return { x: e.clientX, y: e.clientY };
+  }
+  stage.addEventListener('mousedown', onDown);
+  stage.addEventListener('touchstart', onDown, { passive: false });
+})();
+
+// Centrar (vuelve al origen del world)
+document.getElementById('btnCenter').addEventListener('click', function(){
+  // Animación suave de regreso
+  var startX = panX, startY = panY;
+  var t0 = performance.now(), dur = 400;
+  function step(now){
+    var k = Math.min(1, (now - t0) / dur);
+    var e = 1 - Math.pow(1 - k, 3); // ease-out cubic
+    panX = startX * (1 - e);
+    panY = startY * (1 - e);
+    applyPan();
+    if(k < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+});
+
+// Resize: re-actualiza coords visibles
+window.addEventListener('resize', function(){ applyPan(); });
+
+// Toolbar actions
+document.getElementById('btnLayerUp').addEventListener('click', function(){
+  if(!selected) return;
+  selected.style.zIndex = ++zCounter;
+});
+document.getElementById('btnLayerDown').addEventListener('click', function(){
+  if(!selected) return;
+  var items = stageWorld.querySelectorAll('.stage-item');
+  var minZ = Infinity;
+  items.forEach(function(it){
+    var z = parseInt(it.style.zIndex || '10', 10);
+    if(z < minZ) minZ = z;
+  });
+  selected.style.zIndex = (minZ - 1);
+});
+document.getElementById('btnDuplicate').addEventListener('click', function(){
+  if(!selected) return;
+  spawn(selected.dataset.comp);
+});
+document.getElementById('btnDelete').addEventListener('click', function(){
+  if(!selected) return;
+  var el = selected;
+  deselect();
+  el.remove();
+  if(stageWorld.querySelectorAll('.stage-item').length === 0){
+    stageHint.classList.remove('hidden');
+  }
+});
+document.getElementById('btnCode').addEventListener('click', function(){
+  if(!selected) return;
+  openCode(selected.dataset.comp);
+});
+
+document.getElementById('clearStage').addEventListener('click', function(){
+  var items = stageWorld.querySelectorAll('.stage-item');
+  items.forEach(function(it){ it.remove(); });
+  deselect();
+  stageHint.classList.remove('hidden');
+});
+
+/* ============================================================
+   CODE MODAL
+   ============================================================ */
+var codeModal = document.getElementById('codeModal');
+var codeContent = document.getElementById('codeContent');
+var codeTitle = document.getElementById('codeModalTitle');
+var codeTabs = document.querySelectorAll('.code-tab');
+var copyBtn = document.getElementById('codeCopyBtn');
+var currentCode = null;
+var currentTab = 'html';
+
+function openCode(key){
+  var comp = COMPONENTS[key];
+  if(!comp) return;
+  currentCode = comp.code;
+  codeTitle.textContent = comp.label;
+  currentTab = 'html';
+  codeTabs.forEach(function(t){ t.classList.toggle('active', t.dataset.tab === 'html'); });
+  codeContent.textContent = currentCode.html;
+  codeModal.classList.add('visible');
+}
+function closeCode(){ codeModal.classList.remove('visible'); }
+
+codeTabs.forEach(function(t){
+  t.addEventListener('click', function(){
+    currentTab = t.dataset.tab;
+    codeTabs.forEach(function(x){ x.classList.toggle('active', x === t); });
+    codeContent.textContent = currentCode[currentTab];
+  });
+});
+document.getElementById('codeClose').addEventListener('click', closeCode);
+codeModal.addEventListener('click', function(e){ if(e.target === codeModal) closeCode(); });
+
+copyBtn.addEventListener('click', function(){
+  if(!currentCode) return;
+  var text = currentCode[currentTab];
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(text).then(showCopied).catch(fallback);
+  } else fallback();
+  function fallback(){
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try{ document.execCommand('copy'); }catch(e){}
+    ta.remove();
+    showCopied();
+  }
+});
+function showCopied(){
+  copyBtn.classList.add('copied');
+  copyBtn.textContent = 'Copiado';
+  setTimeout(function(){
+    copyBtn.classList.remove('copied');
+    copyBtn.textContent = 'Copiar';
+  }, 1400);
+}
+
+/* ============================================================
+   PANEL FONDO — controles
+   ============================================================ */
+var root = document.documentElement;
+
+// Presets
+document.querySelectorAll('#presetRow .preset-chip').forEach(function(chip){
+  chip.addEventListener('click', function(){
+    document.querySelectorAll('#presetRow .preset-chip').forEach(function(c){ c.classList.remove('active'); });
+    chip.classList.add('active');
+    var preset = chip.dataset.preset;
+    if(preset === 'cosmos'){
+      applyBg('cosmos');
+    } else if(preset === 'solid'){
+      applyBg('solid');
+    } else {
+      applyBg('custom');
+    }
+  });
+});
+
+function applyBg(kind){
+  if(kind === 'cosmos'){
+    root.style.removeProperty('--bg-image');
+    root.style.removeProperty('--bg-base');
+    document.querySelectorAll('[data-toggle]').forEach(function(t){ setToggle(t, true); });
+    setHelix(true); setStars(true); setNebula(true);
+  } else if(kind === 'solid'){
+    root.style.setProperty('--bg-base', '#06080f');
+    root.style.setProperty('--bg-image', 'none');
+    document.querySelectorAll('[data-toggle]').forEach(function(t){ setToggle(t, false); });
+    setHelix(false); setStars(false); setNebula(false);
+  } else {
+    // custom — usa los valores actuales de pickers
+    updateGradientFromPickers();
+  }
+}
+
+// Toggles
+document.querySelectorAll('[data-toggle]').forEach(function(t){
+  t.addEventListener('click', function(){
+    var on = !t.classList.contains('on');
+    setToggle(t, on);
+    var which = t.dataset.toggle;
+    if(which === 'helix') setHelix(on);
+    if(which === 'stars') setStars(on);
+    if(which === 'nebula') setNebula(on);
+    if(which === 'grid') setGrid(on);
+  });
+});
+function setToggle(t, on){
+  if(on) t.classList.add('on'); else t.classList.remove('on');
+}
+function setHelix(on){ root.style.setProperty('--helix-opacity', on ? '1' : '0'); }
+function setStars(on){ root.style.setProperty('--stars-opacity', on ? '1' : '0'); }
+function setNebula(on){ root.style.setProperty('--nebula-opacity', on ? '1' : '0'); }
+function setGrid(on){ stageGrid.style.opacity = on ? '1' : '0'; }
+
+// Color pickers de la hélice
+function bindHelixColor(slot, pickerId, hexId){
+  var picker = document.getElementById(pickerId);
+  var hex = document.getElementById(hexId);
+  function apply(value){
+    var rgb = hexToRgb(value);
+    if(!rgb) return;
+    window.__helixColors[slot] = rgb;
+    picker.value = value;
+    hex.value = value.toUpperCase();
+  }
+  picker.addEventListener('input', function(){ apply(picker.value); });
+  hex.addEventListener('change', function(){
+    var v = hex.value.trim();
+    if(!v.startsWith('#')) v = '#' + v;
+    if(/^#[0-9a-fA-F]{6}$/.test(v)) apply(v);
+  });
+}
+bindHelixColor('a', 'helixA', 'helixAHex');
+bindHelixColor('b', 'helixB', 'helixBHex');
+
+// Light direction
+var lightDir = document.getElementById('lightDir');
+var lightDirVal = document.getElementById('lightDirVal');
+lightDir.addEventListener('input', function(){
+  var v = parseInt(lightDir.value, 10);
+  window.__lightDirManual = true;
+  root.style.setProperty('--light-direction', v + 'deg');
+  lightDirVal.textContent = v + '°';
+});
+lightDir.addEventListener('change', function(){
+  // tras un segundo sin tocar, libera el control automático
+  setTimeout(function(){ window.__lightDirManual = false; }, 3000);
+});
+
+// Light intensity
+var lightInt = document.getElementById('lightInt');
+var lightIntVal = document.getElementById('lightIntVal');
+lightInt.addEventListener('input', function(){
+  var v = parseInt(lightInt.value, 10) / 100;
+  root.style.setProperty('--light-intensity', v.toFixed(2));
+  lightIntVal.textContent = v.toFixed(2);
+});
+
+// Highlight color
+var hlColor = document.getElementById('hlColor');
+var hlColorHex = document.getElementById('hlColorHex');
+function applyHL(hex){
+  var rgb = hexToRgb(hex);
+  if(!rgb) return;
+  root.style.setProperty('--glass-highlight-rgb', rgb.r + ', ' + rgb.g + ', ' + rgb.b);
+  hlColorHex.value = hex.toUpperCase();
+  hlColor.value = hex;
+}
+hlColor.addEventListener('input', function(){ applyHL(hlColor.value); });
+hlColorHex.addEventListener('change', function(){
+  var v = hlColorHex.value.trim();
+  if(!v.startsWith('#')) v = '#' + v;
+  if(/^#[0-9a-fA-F]{6}$/.test(v)) applyHL(v);
+});
+
+// Background gradient
+var bgAngle = document.getElementById('bgAngle');
+var bgAngleVal = document.getElementById('bgAngleVal');
+var bgColor = document.getElementById('bgColor');
+var bgColorHex = document.getElementById('bgColorHex');
+
+function updateGradientFromPickers(){
+  var angle = parseInt(bgAngle.value, 10);
+  var hex = bgColor.value;
+  bgAngleVal.textContent = angle + '°';
+  bgColorHex.value = hex.toUpperCase();
+  var rgb = hexToRgb(hex);
+  if(!rgb) return;
+  // Variaciones suaves alrededor del color elegido
+  var g1 = shade(rgb, 1.0);
+  var g2 = shade(rgb, 1.15);
+  var g3 = shade(rgb, 1.35);
+  var g4 = shade(rgb, 1.15);
+  var g5 = shade(rgb, .85);
+  var grad = 'linear-gradient(' + angle + 'deg, ' +
+    rgbStr(g1) + ' 0%, ' + rgbStr(g2) + ' 25%, ' +
+    rgbStr(g3) + ' 50%, ' + rgbStr(g4) + ' 75%, ' +
+    rgbStr(g5) + ' 100%)';
+  root.style.setProperty('--bg-image', grad);
+  root.style.setProperty('--bg-base', hex);
+}
+bgAngle.addEventListener('input', updateGradientFromPickers);
+bgColor.addEventListener('input', function(){
+  updateGradientFromPickers();
+  // Auto-switch a "Custom"
+  document.querySelectorAll('#presetRow .preset-chip').forEach(function(c){
+    c.classList.toggle('active', c.dataset.preset === 'custom');
+  });
+});
+bgColorHex.addEventListener('change', function(){
+  var v = bgColorHex.value.trim();
+  if(!v.startsWith('#')) v = '#' + v;
+  if(/^#[0-9a-fA-F]{6}$/.test(v)){ bgColor.value = v; updateGradientFromPickers(); }
+});
+
+function hexToRgb(hex){
+  var m = /^#?([a-fA-F0-9]{6})$/.exec(hex);
+  if(!m) return null;
+  var n = parseInt(m[1], 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+function shade(rgb, factor){
+  return {
+    r: Math.max(0, Math.min(255, Math.round(rgb.r * factor))),
+    g: Math.max(0, Math.min(255, Math.round(rgb.g * factor))),
+    b: Math.max(0, Math.min(255, Math.round(rgb.b * factor)))
+  };
+}
+function rgbStr(rgb){ return 'rgb(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ')'; }
+
+/* ============================================================
+   PANEL COMPONENTE — W/H con lock, blur, edición de texto
+   ============================================================ */
+var itemPanel = document.getElementById('itemPanel');
+var itemPanelEmpty = document.getElementById('itemPanelEmpty');
+var itemPanelBody = document.getElementById('itemPanelBody');
+var itemW = document.getElementById('itemW');
+var itemH = document.getElementById('itemH');
+var itemWRange = document.getElementById('itemWRange');
+var itemHRange = document.getElementById('itemHRange');
+var itemLock = document.getElementById('itemLock');
+var itemBlur = document.getElementById('itemBlur');
+var itemBlurVal = document.getElementById('itemBlurVal');
+var itemTextFields = document.getElementById('itemTextFields');
+
+var dimRatio = 1;          // ancho / alto al momento de bloquear
+var locked = false;
+
+function populateItemPanel(el){
+  itemPanelEmpty.style.display = 'none';
+  itemPanelBody.style.display = '';
+
+  // Dimensiones actuales (offsetW/H da el render real)
+  var w = el.offsetWidth || 100;
+  var h = el.offsetHeight || 100;
+  setDimUI(w, h);
+
+  // Estado del candado (persiste por item via dataset)
+  locked = el.dataset.locked === '1';
+  itemLock.classList.toggle('locked', locked);
+  if(locked) dimRatio = w / h;
+
+  // Blur — lee el computed style si no tiene override inline
+  var bf = el.style.backdropFilter || el.style.webkitBackdropFilter || '';
+  if(!bf) bf = getComputedStyle(el).backdropFilter || getComputedStyle(el).webkitBackdropFilter || '';
+  var m = /blur\((\d+(?:\.\d+)?)px\)/.exec(bf);
+  var curBlur = m ? Math.round(parseFloat(m[1])) : 0;
+  itemBlur.value = curBlur;
+  itemBlurVal.textContent = curBlur + 'px';
+
+  // Rotación (lee dataset si el item ya tenía)
+  var rot = parseInt(el.dataset.rotate || '0', 10);
+  document.getElementById('itemRotate').value = rot;
+  document.getElementById('itemRotateVal').textContent = rot + '°';
+
+  // Tinte
+  var tint = el.dataset.tint || '#7896FF';
+  document.getElementById('itemTint').value = tint;
+  document.getElementById('itemTintHex').value = tint.toUpperCase();
+
+  // Campos de texto — busca [data-edit] en el item Y sus descendientes
+  itemTextFields.innerHTML = '';
+  var edits = Array.from(el.querySelectorAll('[data-edit]'));
+  if(el.hasAttribute('data-edit')) edits.unshift(el);
+  if(edits.length){
+    var title = document.createElement('div');
+    title.style.cssText = 'font-size:10px;color:var(--tx-mute);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,.04)';
+    title.textContent = 'Texto';
+    itemTextFields.appendChild(title);
+    edits.forEach(function(node){ addTextField(node); });
+  }
+  itemPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function clearItemPanel(){
+  itemPanelEmpty.style.display = '';
+  itemPanelBody.style.display = 'none';
+  itemTextFields.innerHTML = '';
+}
+function setDimUI(w, h){
+  w = Math.round(w); h = Math.round(h);
+  itemW.value = w; itemH.value = h;
+  itemWRange.value = Math.min(parseInt(itemWRange.max, 10), Math.max(parseInt(itemWRange.min, 10), w));
+  itemHRange.value = Math.min(parseInt(itemHRange.max, 10), Math.max(parseInt(itemHRange.min, 10), h));
+}
+function applyDims(w, h){
+  if(!selected) return;
+  selected.style.width = w + 'px';
+  selected.style.height = h + 'px';
+  // Algunos componentes (stat-ring) usan aspect-ratio implícito vía SVG. Setear ambos pisa eso.
+  positionToolbar(selected);
+}
+
+function addTextField(node){
+  var label = node.getAttribute('data-edit') || 'texto';
+  var current = node.textContent;
+  var wrap = document.createElement('div');
+  wrap.className = 'text-field';
+  var lbl = document.createElement('label');
+  lbl.className = 'text-field-label';
+  lbl.textContent = label;
+  wrap.appendChild(lbl);
+
+  var input;
+  if(current.length > 32){
+    input = document.createElement('textarea');
+    input.className = 'text-field-area';
+    input.rows = 3;
+  } else {
+    input = document.createElement('input');
+    input.className = 'text-field-input';
+    input.type = 'text';
+  }
+  input.value = current;
+  input.addEventListener('input', function(){
+    node.textContent = input.value;
+    if(selected) positionToolbar(selected);
+  });
+  wrap.appendChild(input);
+  itemTextFields.appendChild(wrap);
+}
+
+// W / H — sliders y inputs numéricos, mantienen aspect ratio si está locked
+function onWChange(source){
+  if(!selected) return;
+  var v = clampInt(source.value, parseInt(itemW.min, 10), parseInt(itemW.max, 10));
+  var h = locked ? Math.max(20, Math.round(v / dimRatio)) : parseInt(itemH.value, 10);
+  setDimUI(v, h);
+  applyDims(v, h);
+}
+function onHChange(source){
+  if(!selected) return;
+  var v = clampInt(source.value, parseInt(itemH.min, 10), parseInt(itemH.max, 10));
+  var w = locked ? Math.max(20, Math.round(v * dimRatio)) : parseInt(itemW.value, 10);
+  setDimUI(w, v);
+  applyDims(w, v);
+}
+function clampInt(v, mi, ma){
+  v = parseInt(v, 10);
+  if(isNaN(v)) v = mi;
+  if(v < mi) v = mi;
+  if(v > ma) v = ma;
+  return v;
+}
+itemW.addEventListener('input', function(){ onWChange(itemW); });
+itemH.addEventListener('input', function(){ onHChange(itemH); });
+itemWRange.addEventListener('input', function(){ onWChange(itemWRange); });
+itemHRange.addEventListener('input', function(){ onHChange(itemHRange); });
+
+// Candado de proporción
+itemLock.addEventListener('click', function(){
+  if(!selected) return;
+  locked = !locked;
+  itemLock.classList.toggle('locked', locked);
+  selected.dataset.locked = locked ? '1' : '0';
+  if(locked){
+    var w = parseInt(itemW.value, 10), h = parseInt(itemH.value, 10);
+    dimRatio = w / Math.max(1, h);
+  }
+});
+
+// Blur del cristal
+itemBlur.addEventListener('input', function(){
+  if(!selected) return;
+  var v = parseInt(itemBlur.value, 10);
+  var filter = 'blur(' + v + 'px) saturate(160%)';
+  selected.style.backdropFilter = filter;
+  selected.style.webkitBackdropFilter = filter;
+  itemBlurVal.textContent = v + 'px';
+});
+
+// Rotación del item
+var itemRotate = document.getElementById('itemRotate');
+var itemRotateVal = document.getElementById('itemRotateVal');
+itemRotate.addEventListener('input', function(){
+  if(!selected) return;
+  var deg = parseInt(itemRotate.value, 10);
+  selected.dataset.rotate = deg;
+  selected.style.transformOrigin = '50% 50%';
+  selected.style.transform = 'rotate(' + deg + 'deg)';
+  itemRotateVal.textContent = deg + '°';
+  positionToolbar(selected);
+});
+
+// Tinte del cristal (color del refract)
+var itemTint = document.getElementById('itemTint');
+var itemTintHex = document.getElementById('itemTintHex');
+var itemTintReset = document.getElementById('itemTintReset');
+function applyTint(hex){
+  if(!selected) return;
+  var rgb = hexToRgb(hex);
+  if(!rgb) return;
+  // El sistema canónico: --card-refract-color usa rgba con alpha bajo (.05)
+  selected.style.setProperty('--card-refract-color', 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',.18)');
+  selected.dataset.tint = hex;
+  itemTint.value = hex;
+  itemTintHex.value = hex.toUpperCase();
+}
+itemTint.addEventListener('input', function(){ applyTint(itemTint.value); });
+itemTintHex.addEventListener('change', function(){
+  var v = itemTintHex.value.trim();
+  if(!v.startsWith('#')) v = '#' + v;
+  if(/^#[0-9a-fA-F]{6}$/.test(v)) applyTint(v);
+});
+itemTintReset.addEventListener('click', function(){
+  if(!selected) return;
+  selected.style.removeProperty('--card-refract-color');
+  delete selected.dataset.tint;
+  itemTint.value = '#7896FF';
+  itemTintHex.value = '#7896FF';
+});
+
+/* ============================================================
+   COMPOSICIONES — guardar / cargar / borrar (localStorage)
+   ============================================================ */
+var LS_KEY = 'lxy_lab_layouts';
+
+function serializeStage(){
+  var items = stageWorld.querySelectorAll('.stage-item');
+  var data = {
+    pan: { x: panX, y: panY },
+    bg: {
+      lightDir: getComputedStyle(root).getPropertyValue('--light-direction').trim(),
+      lightInt: getComputedStyle(root).getPropertyValue('--light-intensity').trim(),
+      highlight: getComputedStyle(root).getPropertyValue('--glass-highlight-rgb').trim(),
+      bgImage: root.style.getPropertyValue('--bg-image') || '',
+      bgBase: root.style.getPropertyValue('--bg-base') || '',
+      helixA: window.__helixColors.a,
+      helixB: window.__helixColors.b,
+      layers: {
+        helix: document.querySelector('[data-toggle="helix"]').classList.contains('on'),
+        stars: document.querySelector('[data-toggle="stars"]').classList.contains('on'),
+        nebula: document.querySelector('[data-toggle="nebula"]').classList.contains('on'),
+        grid: document.querySelector('[data-toggle="grid"]').classList.contains('on')
+      }
+    },
+    items: []
+  };
+  items.forEach(function(el){
+    var edits = {};
+    var nodes = Array.from(el.querySelectorAll('[data-edit]'));
+    if(el.hasAttribute('data-edit')) nodes.unshift(el);
+    nodes.forEach(function(n, i){
+      edits[n.getAttribute('data-edit') + '__' + i] = n.textContent;
+    });
+    data.items.push({
+      comp: el.dataset.comp,
+      x: parseFloat(el.style.left) || 0,
+      y: parseFloat(el.style.top) || 0,
+      z: parseInt(el.style.zIndex, 10) || 10,
+      w: el.style.width || '',
+      h: el.style.height || '',
+      blur: el.style.backdropFilter || '',
+      rotate: el.dataset.rotate || '0',
+      tint: el.dataset.tint || '',
+      locked: el.dataset.locked || '0',
+      edits: edits
+    });
+  });
+  return data;
+}
+
+function restoreStage(data){
+  // Vaciar
+  stageWorld.querySelectorAll('.stage-item').forEach(function(it){ it.remove(); });
+  deselect();
+  // Restaurar pan
+  if(data.pan){ panX = data.pan.x; panY = data.pan.y; applyPan(); }
+  // Restaurar fondo
+  if(data.bg){
+    if(data.bg.lightDir) root.style.setProperty('--light-direction', data.bg.lightDir);
+    if(data.bg.lightInt) root.style.setProperty('--light-intensity', data.bg.lightInt);
+    if(data.bg.highlight) root.style.setProperty('--glass-highlight-rgb', data.bg.highlight);
+    if(data.bg.bgImage) root.style.setProperty('--bg-image', data.bg.bgImage);
+    if(data.bg.bgBase) root.style.setProperty('--bg-base', data.bg.bgBase);
+    if(data.bg.helixA) window.__helixColors.a = data.bg.helixA;
+    if(data.bg.helixB) window.__helixColors.b = data.bg.helixB;
+    if(data.bg.layers){
+      var l = data.bg.layers;
+      ['helix','stars','nebula','grid'].forEach(function(k){
+        var t = document.querySelector('[data-toggle="' + k + '"]');
+        if(!t) return;
+        setToggle(t, l[k]);
+        if(k === 'helix') setHelix(l[k]);
+        if(k === 'stars') setStars(l[k]);
+        if(k === 'nebula') setNebula(l[k]);
+        if(k === 'grid') setGrid(l[k]);
+      });
+    }
+  }
+  // Restaurar items
+  (data.items || []).forEach(function(it){
+    var comp = COMPONENTS[it.comp];
+    if(!comp) return;
+    var el = comp.factory();
+    el.classList.add('stage-item');
+    el.dataset.comp = it.comp;
+    el.dataset.label = comp.label;
+    el.style.left = it.x + 'px';
+    el.style.top = it.y + 'px';
+    if(it.z) el.style.zIndex = it.z;
+    if(it.w) el.style.width = it.w;
+    if(it.h) el.style.height = it.h;
+    if(it.blur){ el.style.backdropFilter = it.blur; el.style.webkitBackdropFilter = it.blur; }
+    if(it.rotate && it.rotate !== '0'){
+      el.style.transformOrigin = '50% 50%';
+      el.style.transform = 'rotate(' + it.rotate + 'deg)';
+      el.dataset.rotate = it.rotate;
+    }
+    if(it.tint){
+      var rgb = hexToRgb(it.tint);
+      if(rgb) el.style.setProperty('--card-refract-color', 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',.18)');
+      el.dataset.tint = it.tint;
+    }
+    if(it.locked) el.dataset.locked = it.locked;
+    // Restaurar textos
+    if(it.edits){
+      var nodes = Array.from(el.querySelectorAll('[data-edit]'));
+      if(el.hasAttribute('data-edit')) nodes.unshift(el);
+      nodes.forEach(function(n, i){
+        var key = n.getAttribute('data-edit') + '__' + i;
+        if(typeof it.edits[key] === 'string') n.textContent = it.edits[key];
+      });
+    }
+    stageWorld.appendChild(el);
+    attachDrag(el);
+  });
+  stageHint.classList.add('hidden');
+}
+
+function getLayouts(){
+  try { return JSON.parse(localStorage.getItem(LS_KEY)) || []; }
+  catch(e){ return []; }
+}
+function saveLayouts(list){ localStorage.setItem(LS_KEY, JSON.stringify(list)); }
+
+function renderLayoutsList(){
+  var list = getLayouts();
+  var container = document.getElementById('savedLayoutsList');
+  container.innerHTML = '';
+  if(list.length === 0){
+    var empty = document.createElement('div');
+    empty.style.cssText = 'font-size:10px;color:var(--tx-mute);padding:4px 2px;letter-spacing:.2px';
+    empty.textContent = 'Sin composiciones guardadas todavía.';
+    container.appendChild(empty);
+    return;
+  }
+  list.forEach(function(l, idx){
+    var row = document.createElement('div');
+    row.className = 'saved-layout';
+    row.title = 'Click para cargar';
+    row.innerHTML =
+      '<div class="saved-layout-name">' + l.name + '</div>' +
+      '<div class="saved-layout-meta">' + (l.data.items ? l.data.items.length : 0) + ' items</div>' +
+      '<button class="saved-layout-del" title="Borrar">' +
+        '<svg viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg>' +
+      '</button>';
+    row.addEventListener('click', function(e){
+      if(e.target.closest('.saved-layout-del')) return;
+      restoreStage(l.data);
+    });
+    row.querySelector('.saved-layout-del').addEventListener('click', function(e){
+      e.stopPropagation();
+      var fresh = getLayouts();
+      fresh.splice(idx, 1);
+      saveLayouts(fresh);
+      renderLayoutsList();
+    });
+    container.appendChild(row);
+  });
+}
+
+document.getElementById('saveLayout').addEventListener('click', function(){
+  var defName = 'Comp ' + new Date().toLocaleString('es', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  var name = prompt('Nombre de la composición:', defName);
+  if(!name) return;
+  var list = getLayouts();
+  list.unshift({ name: name, ts: Date.now(), data: serializeStage() });
+  saveLayouts(list);
+  renderLayoutsList();
+});
+renderLayoutsList();
+
+/* ============================================================
+   Mobile toggles + modo presentación + exportar
+   ============================================================ */
+document.getElementById('togglePanel').addEventListener('click', function(){
+  document.getElementById('panelFondo').classList.toggle('open');
+  document.getElementById('palette').classList.remove('open');
+});
+document.getElementById('togglePalette').addEventListener('click', function(){
+  document.getElementById('palette').classList.toggle('open');
+  document.getElementById('panelFondo').classList.remove('open');
+});
+document.getElementById('btnPresentation').addEventListener('click', function(){
+  document.body.classList.toggle('presentation-mode');
+});
+document.getElementById('exitPresentation').addEventListener('click', function(){
+  document.body.classList.remove('presentation-mode');
+});
+
+/* ============================================================
+   EXPORT PNG (html2canvas)
+   Limitación: html2canvas no renderiza backdrop-filter — el cristal
+   queda más plano. Para captura perfecta: modo presentación + cmd+shift+4
+   ============================================================ */
+document.getElementById('btnExport').addEventListener('click', function(){
+  if(typeof html2canvas === 'undefined'){
+    alert('La librería de captura no cargó. Probá refrescar.');
+    return;
+  }
+  var wasPresenting = document.body.classList.contains('presentation-mode');
+  if(!wasPresenting) document.body.classList.add('presentation-mode');
+  deselect();
+  // Esperar a que la UI termine de ocultarse
+  setTimeout(function(){
+    html2canvas(document.body, {
+      backgroundColor: null,
+      scale: window.devicePixelRatio || 2,
+      useCORS: true,
+      allowTaint: true,
+      logging: false,
+      ignoreElements: function(el){
+        return el.classList && (
+          el.classList.contains('lab-header') ||
+          el.classList.contains('lab-panel') ||
+          el.classList.contains('lab-palette') ||
+          el.classList.contains('stage-controls') ||
+          el.classList.contains('item-toolbar') ||
+          el.classList.contains('stage-hint') ||
+          el.classList.contains('exit-presentation') ||
+          el.classList.contains('code-modal')
+        );
+      }
+    }).then(function(canvas){
+      canvas.toBlob(function(blob){
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'lifexy-lab-' + new Date().toISOString().replace(/[:.]/g,'-') + '.png';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+      });
+      if(!wasPresenting) document.body.classList.remove('presentation-mode');
+    }).catch(function(err){
+      console.error('export error', err);
+      if(!wasPresenting) document.body.classList.remove('presentation-mode');
+      alert('No se pudo exportar. Detalle en la consola.');
+    });
+  }, 350);
+});
+
+/* ============================================================
+   ATAJOS DE TECLADO
+   ============================================================ */
+document.addEventListener('keydown', function(e){
+  // Si está editando un input/textarea, no interceptamos
+  var t = e.target;
+  if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)){
+    if(e.key === 'Escape') t.blur();
+    return;
+  }
+  // Esc: deselecciona o sale del modo presentación
+  if(e.key === 'Escape'){
+    if(document.body.classList.contains('presentation-mode')){
+      document.body.classList.remove('presentation-mode');
+    } else {
+      deselect();
+    }
+    return;
+  }
+  // P: modo presentación
+  if(e.key === 'p' || e.key === 'P'){
+    document.body.classList.toggle('presentation-mode');
+    return;
+  }
+  if(!selected) return;
+  // Delete / Backspace: eliminar
+  if(e.key === 'Delete' || e.key === 'Backspace'){
+    e.preventDefault();
+    var el = selected;
+    deselect();
+    el.remove();
+    if(stageWorld.querySelectorAll('.stage-item').length === 0){
+      stageHint.classList.remove('hidden');
+    }
+    return;
+  }
+  // Cmd/Ctrl+D: duplicar
+  if((e.metaKey || e.ctrlKey) && (e.key === 'd' || e.key === 'D')){
+    e.preventDefault();
+    spawn(selected.dataset.comp);
+    return;
+  }
+  // Flechas: mover (shift = paso de 10)
+  var step = e.shiftKey ? 10 : 1;
+  var dx = 0, dy = 0;
+  if(e.key === 'ArrowLeft') dx = -step;
+  else if(e.key === 'ArrowRight') dx = step;
+  else if(e.key === 'ArrowUp') dy = -step;
+  else if(e.key === 'ArrowDown') dy = step;
+  else return;
+  e.preventDefault();
+  var x = parseFloat(selected.style.left) || 0;
+  var y = parseFloat(selected.style.top) || 0;
+  selected.style.left = (x + dx) + 'px';
+  selected.style.top = (y + dy) + 'px';
+  positionToolbar(selected);
+});
+
+/* ============================================================
+   Bloquear pinch zoom y double-tap zoom (como app nativa)
+   ============================================================ */
+document.addEventListener('gesturestart', function(e){ e.preventDefault(); }, { passive: false });
+document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, { passive: false });
+var lastTap = 0;
+document.addEventListener('touchend', function(e){
+  var now = Date.now();
+  if(now - lastTap < 300) e.preventDefault();
+  lastTap = now;
+}, { passive: false });
+
+</script>
+</body>
+</html>

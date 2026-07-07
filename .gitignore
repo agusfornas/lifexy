@@ -5,5 +5,5 @@
 .claude/
 
 # Herramientas personales del Visor (no son contenido del proyecto)
-Visor LXY.app/
+Visor LXY*.app/
 Visor LXY (terminal).command
