@@ -1292,6 +1292,9 @@ const sctx = spine.getContext('2d');
 const mapScroll = document.getElementById('mapScroll');
 let W,H,dpr;
 let tm = 0;
+/* Paleta de la hélice del onboarding: hebra azul + hebra violeta + travesaños */
+const S1='90,140,255', S2='160,120,255', BR='140,130,255';
+const GS1='rgba(90,140,255,.5)', GS2='rgba(160,120,255,.5)', GBR='rgba(140,130,255,.35)';
 
 function sizeSpine(){
   dpr = Math.min(window.devicePixelRatio||1, 2.5);
@@ -1352,29 +1355,63 @@ function drawSpine(){
   // (sin banda de glow — el realce vive solo en el tinte de las bolitas,
   //  que se desvanece gradualmente y no genera cortes)
 
-  for(let y=-16; y<H+16; y+=5){
-    const T = y + scroll - trackTop;
-    const phase = T*FREQ;                 // sin tiempo → estructura quieta
+  // helper para tramo → sección de card (tinte en su color)
+  function secAt(y){
+    for(const sec of sections){
+      const d = Math.abs((sec.y - scroll) - y);
+      if(d < 52) return { tint: sec.color, boost: (1 - d/52)*0.9*(sec.faded?.45:1) };
+    }
+    return { tint:null, boost:0 };
+  }
+
+  // La hélice se discretiza en "pares de bases": cada bead tiene tamaño y
+  // opacidad propios (pseudo-random ESTABLE por índice) → variedad orgánica
+  // como en el onboarding, fija mientras hacés scroll (no titila).
+  const BP = 8;                        // px de documento por bead (↑ = menos bolitas)
+  const nStart = Math.floor((-20 + scroll - trackTop)/BP);
+  const nEnd   = Math.ceil((H+20 + scroll - trackTop)/BP);
+
+  // 1) TRAVESAÑOS (detrás) — a altura de PANTALLA fija: al bajar, la torsión de
+  //    la hélice hace que cada travesaño lata (se abre y se cierra al cruzarse
+  //    las hebras) → la escalera viva que aparece con el scroll.
+  sctx.shadowColor = GBR; sctx.shadowBlur = 5;
+  for(let y=-16; y<H+16; y+=44){
+    const T = y + scroll - trackTop, phase = T*FREQ, s = Math.sin(phase);
+    const x1 = cx + s*A, x2 = cx - s*A;
+    const { tint, boost } = secAt(y);
+    const shimmer = .5 + .5*Math.sin(now*0.0012 + y*0.03);
+    for(let k=1;k<5;k++){
+      const bx = x1 + (x2-x1)*(k/5);
+      dot(bx, y, 1.4, .03 + .05*shimmer + boost*.5, tint||BR);
+    }
+  }
+  sctx.shadowBlur = 0;
+
+  // 2) HEBRAS (delante) — azul + violeta, bolitas de tamaño variado + glow
+  for(let n=nStart; n<=nEnd; n++){
+    const T = n*BP, y = T - scroll + trackTop;
+    const phase = T*FREQ;                 // atada al scroll (estructura quieta)
     const s = Math.sin(phase);
     const x1 = cx + s*A;
     const x2 = cx - s*A;
     const front = (Math.cos(phase)+1)/2;  // qué hebra está al frente
 
-    // ¿este tramo pertenece a la sección de una card? → tíñelo en su color
-    let tint=null, boost=0;
-    for(const sec of sections){
-      const d = Math.abs((sec.y - scroll) - y);
-      if(d < 52){ tint = sec.color; boost = (1 - d/52)*0.9*(sec.faded?.45:1); break; }
-    }
-    const twk = .82 + .18*Math.sin(now*0.002 + y*0.05);  // shimmer estático leve
-    // Base gris tirando a blanco, MUY translúcida — el boost (secciones
-    // iluminadas por cards) mantiene su intensidad intacta
-    const c1 = tint || '198,206,224';
-    const c2 = tint || '222,228,242';
-    dot(x1, y, 3.2 + front*2.6, (.022 + front*.11 + boost)*twk, c1);
-    dot(x2, y, 3.2 + (1-front)*2.6, (.022 + (1-front)*.11 + boost)*twk, c2);
-    // (sin travesaños — las hebras van limpias)
+    const { tint, boost } = secAt(y);
+    const twk = .82 + .18*Math.sin(now*0.002 + n*0.3);  // shimmer leve
+    const c1 = tint || S1, c2 = tint || S2;
+    const g1 = tint ? 'rgba('+tint+',.5)' : GS1;
+    const g2 = tint ? 'rgba('+tint+',.5)' : GS2;
+    // tamaño/opacidad propios de cada bead (rango tipo onboarding 2.2–5.0)
+    const rs1 = hpr(n*2),   ro1 = hpr(n*2+7.1);
+    const rs2 = hpr(n*2+1), ro2 = hpr(n*2+13.3);
+    const sz1 = (2.2 + rs1*2.8) * (0.62 + front*0.5);
+    const sz2 = (2.2 + rs2*2.8) * (0.62 + (1-front)*0.5);
+    const op1 = ((0.10 + ro1*0.14) * (0.5 + front*0.85) + boost) * twk;
+    const op2 = ((0.10 + ro2*0.14) * (0.5 + (1-front)*0.85) + boost) * twk;
+    dotGlow(x1, y, sz1, op1, c1, g1);
+    dotGlow(x2, y, sz2, op2, c2, g2);
   }
+  sctx.shadowBlur = 0;
 
   requestAnimationFrame(drawSpine);
 }
@@ -1385,6 +1422,16 @@ function dot(x,y,r,op,col){
   sctx.fillStyle='rgba('+col+','+op+')';
   sctx.fill();
 }
+function dotGlow(x,y,r,op,col,glow){
+  if(op<.01) return;
+  sctx.shadowColor = glow; sctx.shadowBlur = 8;
+  sctx.beginPath();
+  sctx.arc(x,y,r,0,Math.PI*2);
+  sctx.fillStyle='rgba('+col+','+op+')';
+  sctx.fill();
+}
+/* pseudo-random ESTABLE por índice (mismo n → mismo valor 0..1) */
+function hpr(n){ const x = Math.sin(n*127.1 + 311.7)*43758.5453; return x - Math.floor(x); }
 
 /* ============ ESTRELLAS DE FONDO (parallax por scroll) ============ */
 function makeStars(canvas, count, sizeRange){
