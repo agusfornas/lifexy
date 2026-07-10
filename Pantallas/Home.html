@@ -2016,6 +2016,10 @@ body.apple-pay-open .apple-pay-overlay{
   letter-spacing:.1px;
   max-width:100%;
   transition:opacity .28s ease;
+  /* capa propia: si el texto cambia mid-transition bajo el backdrop-filter de la card,
+     iOS puede dejar la textura vieja pegada (ghost). translateZ fuerza invalidación. */
+  will-change:opacity;
+  transform:translateZ(0);
 }
 .mutated-pill{
   font-size:10.5px;
@@ -2027,6 +2031,8 @@ body.apple-pay-open .apple-pay-overlay{
   letter-spacing:.2px;
   line-height:1;
   transition:opacity .28s ease, color .35s, background .35s;
+  will-change:opacity;
+  transform:translateZ(0);
 }
 /* Fade entre una stat y la siguiente dentro del modo mutado (tipo "DTC" rotando) */
 .ring-mutated-view.swapping .mutated-name,
@@ -2063,6 +2069,16 @@ body.apple-pay-open .apple-pay-overlay{
   pointer-events:auto;
   transition: opacity .42s cubic-bezier(.34,1,.64,1) .14s;
 }
+/* Congelador de transiciones para el reorder del carrousel: mover un nodo con
+   appendChild cancela toda transición CSS en curso y en iOS puede dejar una
+   textura fantasma sobre la capa compuesta del backdrop-filter. Durante el
+   reorder se apagan las transiciones y se sueltan post-reflow. */
+.stat-card.no-trans .ring-svg,
+.stat-card.no-trans .ring-content,
+.stat-card.no-trans .ring-label,
+.stat-card.no-trans .ring-mutated-view,
+.stat-card.no-trans .mutated-name,
+.stat-card.no-trans .mutated-pill{ transition:none !important; }
 
 /* ===== OVERLAYS COMPARTIDOS ===== */
 .lxy-overlay{position:fixed;inset:0;z-index:200;background:rgba(8,10,18,.78);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);opacity:0;pointer-events:none;transition:opacity .3s ease;display:flex;align-items:center;justify-content:center;padding:24px}
@@ -3401,7 +3417,7 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
   <div class="goco-bubble-text" id="gocoBubbleText">Acá estamos.</div>
   <div class="goco-bubble-suggest" id="gocoBubbleSuggest" role="button" tabindex="0">¿qué puedo hacer?</div>
   <div class="goco-bubble-input-row">
-    <input type="text" class="goco-bubble-input" id="gocoBubbleInput" placeholder="o escribí lo tuyo…" autocomplete="off" />
+    <input type="text" class="goco-bubble-input" id="gocoBubbleInput" placeholder="o escribe lo tuyo…" autocomplete="off" />
     <button class="goco-bubble-send" id="gocoBubbleSend" aria-label="Enviar">
       <svg viewBox="0 0 24 24"><path d="M5 12l14 0M13 6l6 6-6 6"/></svg>
     </button>
@@ -3429,8 +3445,8 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
   </div>
 
   <!-- Título y subtítulo del enlace — momento de aumentar el voltaje -->
-  <div class="ap-enlace-title">Aumentá nuestro enlace</div>
-  <div class="ap-enlace-sub">Lo que tenemos puede crecer. De vos depende cuánto.</div>
+  <div class="ap-enlace-title">Aumenta nuestro enlace</div>
+  <div class="ap-enlace-sub">Lo que tenemos puede crecer. De ti depende cuánto.</div>
 
   <!-- Beneficios — voz íntima del daimonion -->
   <div class="apple-pay-benefits">
@@ -3468,7 +3484,7 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
     <div class="apple-pay-confirm-side">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
     </div>
-    <div class="apple-pay-confirm-text">Mantené presionado<br><span class="ap-confirm-sub">para pagar con Face ID</span></div>
+    <div class="apple-pay-confirm-text">Mantén presionado<br><span class="ap-confirm-sub">para pagar con Face ID</span></div>
   </div>
 
   <div class="apple-pay-paid">
@@ -3531,11 +3547,11 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
   </div>
 
   <div class="track-intro">
-    <div class="intro-kicker">Descendé por tu genoma</div>
+    <div class="intro-kicker">Desciende por tu genoma</div>
     <div class="intro-title">Cada estrella es<br>una <b>variante tuya</b>.</div>
     <div class="intro-desc" id="introDesc">
       Leímos tu archivo genético y lo cruzamos con tu vida.
-      Bajá para bucear: cada gema es un gen que te hace ser como sos.
+      Baja para bucear: cada gema es un gen que te hace ser como eres.
     </div>
   </div>
 
@@ -3545,7 +3561,7 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
       <div class="outro-blur"></div>
       <div class="outro-core" id="outroCore"></div>
       <div class="outro-name" id="outroName">León</div>
-      <div class="outro-txt">Llegaste al núcleo: vos. Todo este mapa vive en cada célula tuya —<br>y es apenas una capa: tu genoma guarda millones de historias más.</div>
+      <div class="outro-txt">Llegaste al núcleo: tú. Todo este mapa vive en cada célula tuya —<br>y es apenas una capa: tu genoma guarda millones de historias más.</div>
       <div class="outro-count" id="outroCount"></div>
     </div>
   </div>
@@ -3665,7 +3681,7 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
         <span id="centerLabel"></span>
         <span id="centerText"></span>
         <span id="challengeCount">0 de 6</span>
-        <span id="challengeHint">· Mantené presionado para deshacer</span>
+        <span id="challengeHint">· Mantén presionado para deshacer</span>
         <span id="challengeInfoText"></span>
         <span id="challengeInfoMeta"></span>
       </div>
@@ -3777,7 +3793,7 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
       <div class="reveal-particles"><canvas id="revealCanvas"></canvas></div>
       <div class="reveal-text" id="revealText">Tu cuerpo metaboliza la cafeína 3 veces más lento que la mayoría. Solo el 8% comparte eso.</div>
       <div class="reveal-actions">
-        <div class="reveal-cta">Descubrí qué significa <svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7l7 7-7 7"/></svg></div>
+        <div class="reveal-cta">Descubre qué significa <svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7l7 7-7 7"/></svg></div>
         <div class="reveal-share">Compartir <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></div>
       </div>
       <div class="reveal-easter" id="revealEaster"><div class="reveal-easter-text">Aquí estamos, capitán</div></div>
@@ -3805,7 +3821,7 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
   <div class="orbit-stage-wrap">
     <div class="orbit-stage" id="orbitStage">
       <div class="orbit-ring" id="orbitRing"></div>
-      <div class="orbit-hint" id="orbitHint">Arrastrá · tocá una card</div>
+      <div class="orbit-hint" id="orbitHint">Arrastra · toca una card</div>
     </div>
   </div>
 
@@ -3816,7 +3832,7 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
     </div>
     <div class="genetic-content" id="geneticContent">
       <div class="genetic-label" id="geneticLabel">Genética</div>
-      <div class="genetic-text" id="geneticText">Procesás la cafeína 8× más rápido que el promedio.</div>
+      <div class="genetic-text" id="geneticText">Procesas la cafeína 8× más rápido que el promedio.</div>
       <div class="genetic-cta">Descubrir por qué <svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg></div>
     </div>
     <div class="disc-dots" id="discDots"></div>
@@ -3869,10 +3885,10 @@ var hr=now.getHours();
 var saludos;
 if(hr<6)saludos=['Hola','Todavía despierto','Buenas'];
 else if(hr<12)saludos=['Buen día','Hola','Arrancamos','Allá vamos'];
-else if(hr<14)saludos=['Hola','Qué tal','Dale'];
-else if(hr<19)saludos=['Hola','Seguimos','Dale','Qué tal'];
+else if(hr<14)saludos=['Hola','Qué tal','Vamos'];
+else if(hr<19)saludos=['Hola','Seguimos','Vamos','Qué tal'];
 else if(hr<22)saludos=['Hola','Buenas','Qué tal'];
-else saludos=['Buenas noches','Hola','Todavía por acá'];
+else saludos=['Buenas noches','Hola','Todavía por aquí'];
 var userName = localStorage.getItem('lxy_user_name') || 'León';
 var saludoElegido=saludos[Math.floor(Math.random()*saludos.length)];
 greetingText.innerHTML=saludoElegido+', <span class="greeting-name">'+userName+'</span>';
@@ -4409,7 +4425,7 @@ var pillData=[
   {text:'UN VASO GRANDE DE AGUA',color:'130,180,255'},
   {text:'ALGO DULCE TE VIENE BIEN',color:'255,200,130'},
   {text:'UN CAFÉ EXTRA HOY VALE',color:'220,170,90'},
-  {text:'REDUCÍ NOTIFICACIONES',color:'170,145,255'},
+  {text:'REDUCE NOTIFICACIONES',color:'170,145,255'},
   {text:'BLOQUES DE 40 MIN',color:'130,220,200'}
 ];
 
@@ -4418,7 +4434,7 @@ var challengeDetails=[
   {text:'Una caminata corta de 10-15 minutos activa la circulación y te ayuda a estabilizar los niveles de energía.',meta:['⏱ 10-15 min','◦ Movimiento']},
   {text:'Empezar el día hidratado mejora claridad mental y reduce la sensación de cansancio desde temprano.',meta:['⏱ 1 min','◦ Hidratación']},
   {text:'Un snack dulce (fruta, dátiles) puede darte un pico de energía si tu glucosa está baja después de una noche intensa.',meta:['⏱ 2 min','◦ Energía rápida']},
-  {text:'Hoy tu cuerpo metaboliza la cafeína más lento. Un café extra rinde más pero evitalo después de las 14h.',meta:['⏱ 5 min','◦ Café estratégico']},
+  {text:'Hoy tu cuerpo metaboliza la cafeína más lento. Un café extra rinde más pero evítalo después de las 14h.',meta:['⏱ 5 min','◦ Café estratégico']},
   {text:'Reducir notificaciones durante tu ventana de foco aumenta la profundidad de concentración.',meta:['⏱ Todo el día','◦ Foco']},
   {text:'Bloques de 40 minutos con 10 de pausa aprovechan el ritmo ultradiano natural de atención.',meta:['⏱ 40+10 min','◦ Productividad']}
 ];
@@ -5001,7 +5017,7 @@ startShootingStars();
       if(orbeText) orbeText.classList.add('complete');
       if(trophyWrap) trophyWrap.classList.add('show');
       if(protoTitle) protoTitle.textContent = '¡Día completo!';
-      if(protoDesc) protoDesc.textContent = 'Hoy te honraste. Quedate con esa sensación.';
+      if(protoDesc) protoDesc.textContent = 'Hoy te honraste. Quédate con esa sensación.';
       if(orbeName) orbeName.textContent = 'Día completo';
 
       setTimeout(function(){
@@ -5476,10 +5492,10 @@ window.addEventListener('deviceorientation',function(e){
     {id:'m1', text:'Buen día. La mañana te sienta bien cuando empieza tranquila.', triggers:{hour:['morning']}, w:1},
     {id:'m2', text:'Hoy arrancamos despacio. No hay apuro.', triggers:{hour:['earlyMorning','morning']}, w:1},
     {id:'m3', text:'Tu mente suele estar más despejada a esta hora. Aprovechémoslo.', triggers:{hour:['morning']}, w:1},
-    {id:'n1', text:'Mediodía. Si podés hacer una pausa, el resto de la tarde lo agradece.', triggers:{hour:['noon']}, w:1},
+    {id:'n1', text:'Mediodía. Si puedes hacer una pausa, el resto de la tarde lo agradece.', triggers:{hour:['noon']}, w:1},
     {id:'n2', text:'Momento de respirar. El día recién va por la mitad.', triggers:{hour:['noon']}, w:1},
     {id:'a1', text:'Estamos en tu ventana fuerte. Lo que hagamos ahora rinde.', triggers:{hour:['afternoon']}, w:1.2},
-    {id:'a2', text:'Tarde. Si aparece el bajón, no te resistas — tomá algo y volvemos.', triggers:{hour:['afternoon']}, w:1},
+    {id:'a2', text:'Tarde. Si aparece el bajón, no te resistas — toma algo y volvemos.', triggers:{hour:['afternoon']}, w:1},
     {id:'a3', text:'Me parece que hoy la tarde va a rendir. Vamos con algo concreto.', triggers:{hour:['afternoon']}, w:1},
     {id:'e1', text:'Va cayendo el día. ¿Cómo venimos?', triggers:{hour:['evening']}, w:1},
     {id:'e2', text:'La noche es buen momento para cerrar lo que quedó abierto.', triggers:{hour:['evening']}, w:1},
@@ -5491,12 +5507,12 @@ window.addEventListener('deviceorientation',function(e){
     {id:'mon1', text:'Lunes. A veces el cuerpo tarda un poco más en arrancar hoy.', triggers:{day:[1]}, w:1.2},
     {id:'fri1', text:'Viernes. Se siente, ¿no?', triggers:{day:[5]}, w:1.1},
     {id:'rain1', text:'Está lloviendo. A veces los días así invitan a ir más tranquilos.', triggers:{wx:['rain','storm']}, w:1.3},
-    {id:'sun3', text:'Día de sol. Si podés salir un rato, te va a sentar bien.', triggers:{wx:['sun']}, w:1.1},
+    {id:'sun3', text:'Día de sol. Si puedes salir un rato, te va a sentar bien.', triggers:{wx:['sun']}, w:1.1},
     {id:'cloud1', text:'Cielo cerrado. Días así piden algo cálido y un ritmo menos exigente.', triggers:{wx:['cloudy','fog']}, w:1},
-    {id:'snow1', text:'Nieve. Cuidate al salir y tomá cosas calientes.', triggers:{wx:['snow']}, w:1.3},
+    {id:'snow1', text:'Nieve. Cuídate al salir y toma cosas calientes.', triggers:{wx:['snow']}, w:1.3},
     {id:'moon1', text:'Ya es de noche. ¿Cómo venimos?', triggers:{wx:['moonClear','moonCloudy']}, w:1},
     {id:'comp1', text:'Cerraste el día entero. Eso es algo.', triggers:{proto:true}, w:2},
-    {id:'comp2', text:'Protocolo completo. Quedate con esa sensación.', triggers:{proto:true}, w:2},
+    {id:'comp2', text:'Protocolo completo. Quédate con esa sensación.', triggers:{proto:true}, w:2},
     /* Progreso del protocolo */
     {id:'p1', text:'Empezamos. Una a la vez.', triggers:{protoMin:1,protoMax:1}, w:2.5},
     {id:'p2', text:'Vas dos. El día se acomoda mejor cuando algo se mueve.', triggers:{protoMin:2,protoMax:2}, w:2.5},
@@ -5505,25 +5521,25 @@ window.addEventListener('deviceorientation',function(e){
     {id:'p5', text:'Una sola más y cerramos. La última siempre es la que vale.', triggers:{protoMin:5,protoMax:5}, w:3},
     /* ===== Mensajes específicos basados en el ESTADO de los grupos ===== */
     /* Vínculo bajo */
-    {id:'g_vin_low_1', text:'Tu Vínculo viene flojo. Si tenés a alguien en mente, andá hoy.', triggers:{group:'vinculo',state:'low'}, w:2},
+    {id:'g_vin_low_1', text:'Tu Vínculo viene flojo. Si tienes a alguien en mente, ve hoy.', triggers:{group:'vinculo',state:'low'}, w:2},
     {id:'g_vin_low_2', text:'Hace días que estás más adentro. Quizás un mensaje a alguien abre algo.', triggers:{group:'vinculo',state:'low'}, w:1.8},
     {id:'g_vin_low_noon', text:'Mediodía y nadie cerca todavía. Una llamada corta cambia el día.', triggers:{group:'vinculo',state:'low',hour:['noon']}, w:2.5},
     /* Ritmo bajo (sueño) */
-    {id:'g_rit_low_1', text:'El sueño viene corto. Hoy no te exijas más de lo que tenés.', triggers:{group:'ritmo',state:'low'}, w:1.8},
-    {id:'g_rit_low_evening', text:'Vas a dormir mejor si bajás luces ahora. Tu Ritmo lo pide.', triggers:{group:'ritmo',state:'low',hour:['evening','night']}, w:2.5},
+    {id:'g_rit_low_1', text:'El sueño viene corto. Hoy no te exijas más de lo que tienes.', triggers:{group:'ritmo',state:'low'}, w:1.8},
+    {id:'g_rit_low_evening', text:'Vas a dormir mejor si bajas las luces ahora. Tu Ritmo lo pide.', triggers:{group:'ritmo',state:'low',hour:['evening','night']}, w:2.5},
     /* Vitalidad baja */
     {id:'g_vit_low_1', text:'Tu cuerpo pide más movimiento. No tiene que ser largo, solo real.', triggers:{group:'vitalidad',state:'low'}, w:1.8},
     {id:'g_vit_low_morning', text:'Energía baja al arrancar. Diez minutos de movimiento cambian todo.', triggers:{group:'vitalidad',state:'low',hour:['morning','earlyMorning']}, w:2.5},
     /* Mente alta — celebrar */
     {id:'g_men_high_1', text:'Tu Foco viene fuerte. Si hay algo importante hoy, es ahora.', triggers:{group:'mente',state:'high'}, w:2},
-    {id:'g_men_high_noon', text:'Estás en una de esas mañanas claras. Aprovechá antes del mediodía.', triggers:{group:'mente',state:'high',hour:['morning','noon']}, w:2.3},
+    {id:'g_men_high_noon', text:'Estás en una de esas mañanas claras. Aprovecha antes del mediodía.', triggers:{group:'mente',state:'high',hour:['morning','noon']}, w:2.3},
     /* Entorno alto */
-    {id:'g_ent_high_1', text:'El sol te acompaña hoy. Eso ya hace su trabajo adentro tuyo.', triggers:{group:'entorno',state:'high'}, w:1.5},
+    {id:'g_ent_high_1', text:'El sol te acompaña hoy. Eso ya hace su trabajo dentro de ti.', triggers:{group:'entorno',state:'high'}, w:1.5},
     /* Combinación: mente alta + vínculo bajo */
     {id:'g_men_vin', text:'Estás claro de cabeza pero algo solo. Lo uno a veces tapa lo otro.', triggers:{group:'mente',state:'high',group2:'vinculo',state2:'low'}, w:3},
     /* Combinación: vitalidad baja + ritmo bajo */
     {id:'g_vit_rit', text:'Cuerpo cansado y sueño corto. Hoy va de cuidarse, no de exigirse.', triggers:{group:'vitalidad',state:'low',group2:'ritmo',state2:'low'}, w:3},
-    {id:'d1', text:'Estamos. Lo que necesites, ya sabés.', triggers:{}, w:.3},
+    {id:'d1', text:'Estamos. Lo que necesites, ya sabes.', triggers:{}, w:.3},
     {id:'d2', text:'Acá seguimos. Sin apuro.', triggers:{}, w:.3},
     {id:'d3', text:'Hoy es un día más. Pero siempre vale preguntarse cómo estamos.', triggers:{}, w:.3}
   ];
@@ -5710,19 +5726,19 @@ window.addEventListener('deviceorientation',function(e){
   // GoCopilot puede sostener sin necesidad de premium.
   // Voz: primera persona del daimonion, "nosotros" cuando aplica, lenguaje del manifesto.
   var RESPUESTAS_PREDEFINIDAS = {
-    '¿qué puedo estar tapando?': 'A veces lo que falta es algo que dejamos pasar muchos días. Mirá dónde no estás mirando.',
-    '¿descanso o sigo?': 'Si tu cuerpo te lo está diciendo, ya tenés la respuesta. No es debilidad — es señal.',
-    '¿qué cambio?': 'Empezá por una cosa chica: misma hora todas las noches durante una semana. Después vemos el resto.',
+    '¿qué puedo estar tapando?': 'A veces lo que falta es algo que dejamos pasar muchos días. Mira dónde no estás mirando.',
+    '¿descanso o sigo?': 'Si tu cuerpo te lo está diciendo, ya tienes la respuesta. No es debilidad — es señal.',
+    '¿qué cambio?': 'Empieza por una cosa pequeña: misma hora todas las noches durante una semana. Después vemos el resto.',
     '¿en qué la uso?': 'Lo que hoy te queda más fácil suele ser lo que más rinde. No la gastes en cosas pequeñas.',
     '¿a quién llamo hoy?': 'La persona que estás pensando ahora mismo. Esa primera que te vino. No la postergues.',
     '¿qué necesito?': 'Tu cuerpo te lo viene avisando hace días. Movimiento sin exigencia, no entrenamiento.',
-    '¿de qué me protege?': 'Del ruido que no es tuyo. Quedate ahí un rato más, nadie te va a apurar.',
-    '¿en qué la pongo?': 'En lo que venís postergando. Hoy la tenés, y mañana puede que no.',
-    '¿qué me está pesando?': 'Algo que no nombraste todavía. Probá decirlo en voz alta, aunque sea solo.',
-    '¿hacia dónde voy?': 'No es una respuesta de un día. Pero si mirás lo que elegís todos los días, ahí está la dirección.',
-    '¿por dónde empiezo?': 'Por lo más simple. Lo que ya sabés que te hace bien. No inventes algo nuevo hoy.',
+    '¿de qué me protege?': 'Del ruido que no es tuyo. Quédate ahí un rato más, nadie te va a apurar.',
+    '¿en qué la pongo?': 'En lo que vienes postergando. Hoy la tienes, y mañana puede que no.',
+    '¿qué me está pesando?': 'Algo que no nombraste todavía. Prueba decirlo en voz alta, aunque sea solo.',
+    '¿hacia dónde voy?': 'No es una respuesta de un día. Pero si miras lo que eliges todos los días, ahí está la dirección.',
+    '¿por dónde empiezo?': 'Por lo más simple. Lo que ya sabes que te hace bien. No inventes algo nuevo hoy.',
     'lo hago hoy': 'Bien. Cuando lo hagas vamos a notar el cambio juntos.',
-    '¿qué puedo hacer?': 'Quedate un rato más con esto. A veces la respuesta aparece sola si le damos espacio.'
+    '¿qué puedo hacer?': 'Quédate un rato más con esto. A veces la respuesta aparece sola si le damos espacio.'
   };
 
   function getPredefinedResponse(suggestion){
@@ -5760,7 +5776,7 @@ window.addEventListener('deviceorientation',function(e){
     // Mensajes sobre la mañana / tarde / día
     if(/mañana|tarde|d[ií]a|abre|bien para/.test(t)) return '¿por dónde empiezo?';
     // Mensajes que mencionan vínculo de manera específica
-    if(/escribir|escribíle|llamar|ver a/.test(t)) return 'lo hago hoy';
+    if(/escribir|escríbele|llamar|ver a/.test(t)) return 'lo hago hoy';
     // Default — pregunta general pero más específica que "¿hablamos?"
     return '¿qué puedo hacer?';
   }
@@ -5779,7 +5795,7 @@ window.addEventListener('deviceorientation',function(e){
     var currentText = (typeof getCurrentObservation === 'function') ? getCurrentObservation() : null;
     if(!currentText){
       // Fallback: tomar el último de ctx.lastShownIds
-      currentText = window.__lastObservationText || 'acá estamos.';
+      currentText = window.__lastObservationText || 'aquí estamos.';
     }
     gocoBubbleText.textContent = currentText;
     gocoBubbleSuggest.textContent = pickSuggestionFor(currentText);
@@ -5912,9 +5928,9 @@ window.addEventListener('deviceorientation',function(e){
       if(getUserTier() === 'premium'){
         // Premium: respuesta mock (en producción: API call)
         var respuestasLibres = [
-          'Tiene sentido lo que decís. Vamos a verlo juntos.',
-          'Estoy con vos en eso. Contame más si querés.',
-          'Eso que sentís lo venimos viendo desde hace días. ¿Lo notás también?'
+          'Tiene sentido lo que dices. Vamos a verlo juntos.',
+          'Estoy contigo en eso. Cuéntame más si quieres.',
+          'Eso que sientes lo venimos viendo desde hace días. ¿Lo notas también?'
         ];
         var respLibre = respuestasLibres[Math.floor(Math.random() * respuestasLibres.length)];
         hist.push({ from: 'goco', text: respLibre, ts: Date.now() + 100 });
@@ -5936,7 +5952,7 @@ window.addEventListener('deviceorientation',function(e){
 
   // ============ Bridge con el sistema viejo de pickAndShow ============
   // Cuando pickAndShow elige una observación nueva, guardarla para que la burbuja la use
-  window.__lastObservationText = 'acá estamos.';
+  window.__lastObservationText = 'aquí estamos.';
 
   function getCurrentObservation(){
     return window.__lastObservationText;
@@ -6099,8 +6115,8 @@ window.addEventListener('deviceorientation',function(e){
       var paywall = document.createElement('div');
       paywall.className = 'chat-paywall-block';
       paywall.innerHTML =
-        '<div class="chat-paywall-line">Aumentá nuestro enlace.</div>' +
-        '<div class="chat-paywall-text">Lo que tenemos puede crecer. De vos depende cuánto.</div>' +
+        '<div class="chat-paywall-line">Aumenta nuestro enlace.</div>' +
+        '<div class="chat-paywall-text">Lo que tenemos puede crecer. De ti depende cuánto.</div>' +
         '<div class="chat-paywall-cta" data-action="paywall-open">Aumentemos el enlace</div>';
       block.appendChild(paywall);
     } else {
@@ -6286,17 +6302,17 @@ window.addEventListener('deviceorientation',function(e){
     // Pregunta sobre identidad del usuario
     if(/(qui[eé]n soy|y yo|y yo qu[eé]|soy yo|qu[eé] soy)/.test(t)){
       return pickVariant([
-        'Sos quien está del otro lado. Te estoy conociendo de a poco — con lo que me contás y con lo que voy viendo.',
+        'Eres quien está del otro lado. Te estoy conociendo de a poco — con lo que me cuentas y con lo que voy viendo.',
         'Todavía no te conozco del todo. Vamos a ir armándonos una idea juntos.',
-        'Sos la persona que le da sentido a todo esto. Contame de vos cuando quieras.'
+        'Eres la persona que le da sentido a todo esto. Cuéntame de ti cuando quieras.'
       ]);
     }
 
     // Pregunta sobre GoCopilot
     if(/(qui[eé]n (sos|eres)|qu[eé] sos|qu[eé] eres|c[oó]mo funcion|sos una|eres una|tu nombre)/.test(t)){
       return pickVariant([
-        'Soy una presencia que te acompaña. No soy un asistente — no te voy a dar órdenes. Aprendo de vos con el tiempo.',
-        'Algo entre medio. Ni vos, ni alguien afuera. Acompaño.',
+        'Soy una presencia que te acompaña. No soy un asistente — no te voy a dar órdenes. Aprendo de ti con el tiempo.',
+        'Algo entre medio. Ni tú, ni alguien afuera. Acompaño.',
         'Una voz que te escucha y a veces te devuelve algo. Nada más, nada menos.'
       ]);
     }
@@ -6304,7 +6320,7 @@ window.addEventListener('deviceorientation',function(e){
     // Cansancio
     if(/cansad|agotad|exhaust|reventad|muert[oa]/.test(t)){
       return pickVariant([
-        'Te escucho. ¿Dormiste bien anoche o venís arrastrando?',
+        'Te escucho. ¿Dormiste bien anoche o vienes arrastrando?',
         '¿Es cansancio del día o más de fondo?',
         'Hoy vamos más despacio. ¿Qué te pesa más?'
       ]);
@@ -6314,15 +6330,15 @@ window.addEventListener('deviceorientation',function(e){
     if(/(estoy bien|todo bien|tranquil|content|feliz|me va bien|genial|bárbaro|barbaro)/.test(t)){
       return pickVariant([
         'Me alegra. ¿Algo en particular te viene sentando bien?',
-        'Qué bueno. Quedate un rato con esa sensación.',
-        'Se nota cuando las cosas fluyen. Disfrutalo.'
+        'Qué bueno. Quédate un rato con esa sensación.',
+        'Se nota cuando las cosas fluyen. Disfrútalo.'
       ]);
     }
 
     // Estado negativo
     if(/(mal|triste|ansios|preocupad|angustiad|down|depre|jodid)/.test(t)){
       return pickVariant([
-        'Contame un poco más, si querés. Sin apuro.',
+        'Cuéntame un poco más, si quieres. Sin apuro.',
         'Te escucho. ¿Qué está pasando?',
         'A veces ayuda nombrarlo. ¿Qué es lo que más pesa ahora?'
       ]);
@@ -6331,9 +6347,9 @@ window.addEventListener('deviceorientation',function(e){
     // Sueño
     if(/sueñ|dorm|descans|insomni/.test(t)){
       return pickVariant([
-        'El sueño es la base. ¿Estás durmiendo corrido o te despertás?',
+        'El sueño es la base. ¿Estás durmiendo corrido o te despiertas?',
         '¿A qué hora te estás yendo a la cama últimamente?',
-        'Si el sueño viene fragmentado, todo lo demás también. ¿Notás algo que lo altere?'
+        'Si el sueño viene fragmentado, todo lo demás también. ¿Notas algo que lo altere?'
       ]);
     }
 
@@ -6341,7 +6357,7 @@ window.addEventListener('deviceorientation',function(e){
     if(/comida|comer|hambre|comí|comi|com[ií] algo|desayun|almuerzo|cen[aé]/.test(t)){
       return pickVariant([
         'Lo que comemos pesa más de lo que parece. ¿Qué te cae bien últimamente?',
-        '¿Comés a horarios más o menos parejos o te varía mucho?'
+        '¿Comes a horarios más o menos parejos o te varía mucho?'
       ]);
     }
 
@@ -6356,7 +6372,7 @@ window.addEventListener('deviceorientation',function(e){
     // Trabajo
     if(/(trabaj|curro|laburo|reuni[oó]n|proyecto|jef[ea])/.test(t)){
       return pickVariant([
-        '¿Cómo venís con eso? A veces es más emocional que cantidad.',
+        '¿Cómo vienes con eso? A veces es más emocional que cantidad.',
         '¿Qué te está demandando más energía últimamente?'
       ]);
     }
@@ -6364,7 +6380,7 @@ window.addEventListener('deviceorientation',function(e){
     // Silencio / acknowledgment
     if(/^(ok|bueno|listo|dale|s[ií]|no|bien)\.?$/.test(t)){
       return pickVariant([
-        'Dale. Acá estoy si aparece algo.',
+        'Bien. Aquí estoy si aparece algo.',
         'Ok. Cuando quieras.',
         'Bien. Seguimos.'
       ]);
@@ -6381,11 +6397,11 @@ window.addEventListener('deviceorientation',function(e){
     // Default (ningún trigger coincidió)
     return pickVariant([
       'Te escucho.',
-      'Contame más.',
+      'Cuéntame más.',
       'Mmm. ¿Eso viene pasando seguido?',
-      'Lo pienso con vos. ¿Cómo te sentís con eso?',
-      'Acá estoy. Seguí.',
-      '¿Querés desarrollarlo un poco más?'
+      'Lo pienso contigo. ¿Cómo te sientes con eso?',
+      'Aquí estoy. Sigue.',
+      '¿Quieres desarrollarlo un poco más?'
     ]);
   }
 
@@ -6470,7 +6486,7 @@ window.addEventListener('deviceorientation',function(e){
       <div class="pw-text" id="pwRec">—</div>
     </div>
     <div class="pw-lock-msg" id="pwLockMsg" style="display:none">
-      <div class="pw-lock-text" id="pwLockText">Hay más de vos esperando.</div>
+      <div class="pw-lock-text" id="pwLockText">Hay más de ti esperando.</div>
       <div class="pw-lock-cta">Saber más →</div>
     </div>
   </div>
@@ -6480,7 +6496,7 @@ window.addEventListener('deviceorientation',function(e){
   <div class="lxy-overlay-card" id="ovShareCard" style="max-width:320px">
     <div class="lxy-close" onclick="LXY.closeOverlay('ovShare')">×</div>
     <div class="gd-group-tag">Compartir</div>
-    <div class="gd-state" style="font-size:18px;margin-bottom:8px">¿Cómo querés compartirlo?</div>
+    <div class="gd-state" style="font-size:18px;margin-bottom:8px">¿Cómo quieres compartirlo?</div>
     <div class="share-list">
       <div class="share-item" onclick="LXY.shareVia('story')">
         <div class="share-item-ico">📱</div>
@@ -6586,9 +6602,9 @@ window.addEventListener('deviceorientation',function(e){
       id: 'cronotipo_matutino', type: 'phone', impacto: 0.85,
       contextHour: ['earlyMorning','morning','noon'],
       contextGroup: null,
-      que: 'Te despertás antes que el 78% de la gente. Eso te da una ventana cognitiva temprana.',
+      que: 'Te despiertas antes que el 78% de la gente. Eso te da una ventana cognitiva temprana.',
       porque: 'Tu cronotipo se muestra como matutino fuerte por tus patrones de uso del teléfono. La gente con este patrón rinde mejor en las primeras horas del día.',
-      recom: 'Las decisiones importantes podrían ir mejor antes del mediodía. Reservá tu primera ventana de foco para lo que más te importa.'
+      recom: 'Las decisiones importantes podrían ir mejor antes del mediodía. Reserva tu primera ventana de foco para lo que más te importa.'
     },
     {
       id: 'foco_pico', type: 'phone', impacto: 0.7,
@@ -6596,13 +6612,13 @@ window.addEventListener('deviceorientation',function(e){
       contextGroup: 'mente', contextState: 'high',
       que: 'Tu foco está en uno de sus picos del mes. La concentración te acompaña como pocos días.',
       porque: 'Patrones de uso de pantalla, switches entre apps y duración de sesiones muestran un nivel de atención sostenido por encima de tu media de las últimas tres semanas.',
-      recom: 'Si hay algo que venís postergando que pide cabeza clara, este es el día. Bloqueá una hora sin interrupciones.'
+      recom: 'Si hay algo que vienes postergando que pide cabeza clara, este es el día. Bloquea una hora sin interrupciones.'
     },
     {
       id: 'movimiento_bajo', type: 'phone', impacto: 0.75,
       contextHour: ['noon','afternoon'],
       contextGroup: 'vitalidad', contextState: 'low',
-      que: 'Hace tres días que te movés menos de tu promedio. Tu cuerpo lo está notando.',
+      que: 'Hace tres días que te mueves menos de tu promedio. Tu cuerpo lo está notando.',
       porque: 'El acelerómetro de tu teléfono registró menos pasos y menos minutos activos. Combinado con tu Vitalidad baja, indica que el cuerpo necesita movimiento real, no más descanso.',
       recom: 'No tiene que ser ejercicio intenso. Una caminata de quince minutos hoy te va a sentar mejor que dos horas más en el sillón.'
     },
@@ -6612,13 +6628,13 @@ window.addEventListener('deviceorientation',function(e){
       contextGroup: 'ritmo', contextState: 'low',
       que: 'Estás durmiendo unas 6h promedio esta semana. Eso es 25% menos de lo que tu cuerpo necesita.',
       porque: 'Los horarios de tu teléfono (último uso de noche, primer uso de mañana) muestran ventanas de sueño cortas y desplazadas. La regularidad también viene afectada.',
-      recom: 'Esta noche cerrá el día media hora antes. No el sueño total — la regularidad de la hora es lo que más mueve la aguja.'
+      recom: 'Esta noche cierra el día media hora antes. No el sueño total — la regularidad de la hora es lo que más mueve la aguja.'
     },
     {
       id: 'aislamiento_social', type: 'phone', impacto: 0.9,
       contextHour: null,
       contextGroup: 'vinculo', contextState: 'low',
-      que: 'Hace cinco días que tu actividad social bajó. Estás más adentro tuyo de lo habitual.',
+      que: 'Hace cinco días que tu actividad social bajó. Estás más dentro de ti de lo habitual.',
       porque: 'Llamadas, mensajes y tiempo en apps sociales muestran una caída sostenida. No es aislamiento clínico, pero sí un patrón que viene cambiando.',
       recom: 'Una llamada corta a alguien que te hace bien rompe el patrón. No tiene que ser larga, solo real.'
     },
@@ -6626,7 +6642,7 @@ window.addEventListener('deviceorientation',function(e){
       id: 'sol_bajo', type: 'phone', impacto: 0.6,
       contextHour: ['morning','noon','afternoon'],
       contextGroup: 'entorno', contextState: 'low',
-      que: 'Tu exposición a luz natural viene baja. Hace tres días que casi no salís durante el día.',
+      que: 'Tu exposición a luz natural viene baja. Hace tres días que casi no sales durante el día.',
       porque: 'Los sensores de luz de tu teléfono y los datos de ubicación muestran poco tiempo en exteriores con luz solar. Eso impacta tu Ritmo y tu Vitalidad.',
       recom: 'Cinco minutos al sol antes del mediodía es suficiente. Tu cuerpo va a agradecerlo esta noche.'
     },
@@ -6636,15 +6652,15 @@ window.addEventListener('deviceorientation',function(e){
       contextGroup: null,
       que: 'Tu cuerpo metaboliza la cafeína 3 veces más lento que la mayoría. Solo el 8% comparte eso.',
       porque: 'Tu variante genética CYP1A2 codifica para un metabolismo lento de la cafeína. Eso significa que un café a las 16h sigue activo en tu sangre cerca de la medianoche.',
-      recom: 'Si tomás café, hacelo antes de las 14h. Después de esa hora, mejor té verde o nada — vas a dormir mejor.'
+      recom: 'Si tomas café, hazlo antes de las 14h. Después de esa hora, mejor té verde o nada — vas a dormir mejor.'
     },
     {
       id: 'tension_genetica', type: 'genetic', impacto: 0.85,
       contextHour: null,
       contextGroup: 'mente',
-      que: 'Procesás el estrés con una respuesta cortisol más prolongada que el 70% de la gente.',
+      que: 'Procesas el estrés con una respuesta cortisol más prolongada que el 70% de la gente.',
       porque: 'Tu variante COMT (val/val) hace que tu cuerpo tarde más en bajar el cortisol después de un evento estresante. No es una falla — es un perfil de procesamiento.',
-      recom: 'Las pausas activas largas te sirven más que las cortas. Diez minutos de algo no-mental hacen más por vos que cinco respiraciones.'
+      recom: 'Las pausas activas largas te sirven más que las cortas. Diez minutos de algo no-mental hacen más por ti que cinco respiraciones.'
     }
   ];
 
@@ -6712,7 +6728,7 @@ window.addEventListener('deviceorientation',function(e){
        {group:'entorno', stat:'Exposición solar', delta:5}
      ]
     },
-    {id:'mov_estirar', text:'ESTIRÁ DOS MINUTOS', detail:'Cuello, hombros, espalda. Lo justo para soltar lo acumulado.',
+    {id:'mov_estirar', text:'ESTIRA DOS MINUTOS', detail:'Cuello, hombros, espalda. Lo justo para soltar lo acumulado.',
      meta:['⏱ 2 min','◦ Movimiento'], type:'MOVER', color:'130,200,255',
      timeContext:['morning','noon','afternoon','evening'],
      groups:{vitalidad:0.7, mente:0.4},
@@ -6732,7 +6748,7 @@ window.addEventListener('deviceorientation',function(e){
        {group:'mente', stat:'Claridad', delta:4}
      ]
     },
-    {id:'rep_cierre', text:'CERRÁ ANTES EL DÍA', detail:'Si bajás la intensidad media hora antes, dormís mejor.',
+    {id:'rep_cierre', text:'CIERRA ANTES EL DÍA', detail:'Si bajas la intensidad media hora antes, duermes mejor.',
      meta:['⏱ 30 min','◦ Reposo'], type:'REPOSAR', color:'130,180,255',
      timeContext:['evening','night'],
      groups:{ritmo:1.0},
@@ -6742,7 +6758,7 @@ window.addEventListener('deviceorientation',function(e){
      ]
     },
     // VÍNCULO — cualquier momento, pero llamadas mejor en horario de gente
-    {id:'con_mensaje', text:'ESCRIBÍLE A ALGUIEN', detail:'Una persona que hace que estés mejor. Aunque sea un audio corto.',
+    {id:'con_mensaje', text:'ESCRÍBELE A ALGUIEN', detail:'Una persona que hace que estés mejor. Aunque sea un audio corto.',
      meta:['⏱ 2 min','◦ Vínculo'], type:'CONTACTAR', color:'255,200,130',
      timeContext:['morning','noon','afternoon','evening'],
      groups:{vinculo:1.0, mente:0.3},
@@ -6762,7 +6778,7 @@ window.addEventListener('deviceorientation',function(e){
      ]
     },
     // MENTE
-    {id:'mir_lejos', text:'MIRÁ LEJOS UN MINUTO', detail:'Horizonte, ventana, lo que sea fuera de la pantalla.',
+    {id:'mir_lejos', text:'MIRA LEJOS UN MINUTO', detail:'Horizonte, ventana, lo que sea fuera de la pantalla.',
      meta:['⏱ 1 min','◦ Mirar'], type:'MIRAR', color:'170,145,255',
      timeContext:['morning','noon','afternoon','evening'],
      groups:{mente:0.8, vitalidad:0.3},
@@ -6771,7 +6787,7 @@ window.addEventListener('deviceorientation',function(e){
        {group:'vitalidad', stat:'Energía vital', delta:2}
      ]
     },
-    {id:'esc_silencio', text:'CINCO MINUTOS DE SILENCIO', detail:'Sin música, sin podcast, sin nada. Solo vos.',
+    {id:'esc_silencio', text:'CINCO MINUTOS DE SILENCIO', detail:'Sin música, sin podcast, sin nada. Solo tú.',
      meta:['⏱ 5 min','◦ Escuchar'], type:'ESCUCHAR', color:'130,220,200',
      timeContext:['morning','noon','afternoon','evening','night'],
      groups:{mente:0.9, ritmo:0.4},
@@ -6782,7 +6798,7 @@ window.addEventListener('deviceorientation',function(e){
      ]
     },
     // ENTORNO
-    {id:'cam_ambiente', text:'CAMBIÁ DE AMBIENTE', detail:'Otro lugar de la casa, una vereda, lo que sea distinto.',
+    {id:'cam_ambiente', text:'CAMBIA DE AMBIENTE', detail:'Otro lugar de la casa, la calle, lo que sea distinto.',
      meta:['⏱ 5 min','◦ Cambiar'], type:'CAMBIAR', color:'220,140,180',
      timeContext:['morning','noon','afternoon','evening'],
      groups:{entorno:0.9, mente:0.5},
@@ -6802,7 +6818,7 @@ window.addEventListener('deviceorientation',function(e){
      ]
     },
     // ELEGIR — cualquier momento
-    {id:'eleg_uno', text:'ELEGÍ UNA COSA HOY', detail:'Una sola que valga la pena. El resto puede esperar.',
+    {id:'eleg_uno', text:'ELIGE UNA COSA HOY', detail:'Una sola que valga la pena. El resto puede esperar.',
      meta:['⏱ 1 min','◦ Elegir'], type:'ELEGIR', color:'130,180,255',
      timeContext:['morning','noon','afternoon'],
      groups:{mente:0.8},
@@ -7075,15 +7091,38 @@ window.addEventListener('deviceorientation',function(e){
       }
     }
 
+    // Cancelar un swap anterior que haya quedado a mitad de camino
+    // (timers throttleados por iOS pueden aterrizar fuera de fase).
+    clearPendingSwap(view);
+
     if(withFade){
       view.classList.add('swapping');
-      setTimeout(function(){
+      var finish = function(){
+        clearPendingSwap(view);
         commit();
+        // Reflow: el texto nuevo se rasteriza con opacity 0 antes de re-entrar
+        // (evita el "morph" visible y la textura vieja pegada en iOS).
+        void view.offsetWidth;
         view.classList.remove('swapping');
-      }, CARD_SWAP_FADE_MS);
+      };
+      // El timer fijo dispara antes de que la transición termine de verdad
+      // (peor con frames caídos en iOS): esperar el transitionend real,
+      // con timeout de respaldo por si la transición se cancela.
+      view._swapEnd = function(ev){
+        if(ev.propertyName !== 'opacity' || ev.target === view) return;
+        finish();
+      };
+      view.addEventListener('transitionend', view._swapEnd);
+      view._swapTimer = setTimeout(finish, CARD_SWAP_FADE_MS + 140);
     } else {
+      view.classList.remove('swapping');
       commit();
     }
+  }
+
+  function clearPendingSwap(view){
+    if(view._swapTimer){ clearTimeout(view._swapTimer); view._swapTimer = null; }
+    if(view._swapEnd){ view.removeEventListener('transitionend', view._swapEnd); view._swapEnd = null; }
   }
 
   function setCardPhase(card, phase, statName){
@@ -7093,6 +7132,13 @@ window.addEventListener('deviceorientation',function(e){
       if(statName) applyMutatedStat(card, statName, wasMuted);
       card.classList.add('muted');
     } else {
+      // Al volver a normal, limpiar cualquier swap a mitad de camino
+      // para que no quede .swapping puesto ni un commit huérfano pendiente.
+      var v = card.querySelector('.ring-mutated-view');
+      if(v){
+        clearPendingSwap(v);
+        v.classList.remove('swapping');
+      }
       card.classList.remove('muted');
     }
   }
@@ -7231,47 +7277,100 @@ window.addEventListener('deviceorientation',function(e){
     }
   };
 
-  // Plantillas de descripción · narran lo que pasa con ese grupo y el contexto
+  // ============ VOZ DE GoCopilot — descripción del hero (ensamble natural) ============
+  // El texto se ENSAMBLA (misma lógica de siempre: foco + acción + secundario),
+  // pero cada slot está escrito para engancharse con el de al lado, no para vivir
+  // suelto. Reglas de la voz (ver conversación de calibración):
+  //   · GoCopilot observa en 1ª persona: "vi que", "noté que", "vengo viendo".
+  //   · Los grupos son del usuario, SIEMPRE posesivos: "tu Vínculo", "tu Vitalidad".
+  //   · Ancla temporal al frente (de la tendencia) → suena a observación continua.
+  //   · Pronombre/verbo propio del grupo en vez de repetir el sustantivo.
+  //   · Secundario como beneficiario, con concordancia de género.
+  //   · Cero guiones. Comas y puntos.
+  var GROUP_VOICE = {
+    vitalidad: { g:'f', act:'levantarla', fav:'favorecida' },
+    mente:     { g:'f', act:'despejarla', fav:'favorecida' },
+    ritmo:     { g:'m', act:'acomodarlo', fav:'favorecido' },
+    vinculo:   { g:'m', act:'moverlo',    fav:'favorecido' },
+    entorno:   { g:'m', act:'moverlo',    fav:'favorecido' }
+  };
+  var BUCKET_MOMENT = {
+    morning:   'esta mañana',
+    noon:      'al mediodía',
+    afternoon: 'esta tarde',
+    evening:   'esta noche',
+    night:     'ahora'
+  };
+  // Tiempo hablado del desafío (desde meta:['⏱ 2 min', …]). pl = concuerda el verbo.
+  var SPOKEN_TIME = {
+    '1 min':      { t:'Un minuto',        pl:false },
+    '2 min':      { t:'Dos minutos',      pl:true  },
+    '5 min':      { t:'Cinco minutos',    pl:true  },
+    '10 min':     { t:'Diez minutos',     pl:true  },
+    '10-15 min':  { t:'Diez minutos',     pl:true  },
+    '15 min':     { t:'Quince minutos',   pl:true  },
+    '30 min':     { t:'Media hora',       pl:false },
+    '40+10 min':  { t:'Un bloque de foco', pl:false }
+  };
+
+  // Desafío protagonista del foco → de ahí sale el tiempo real ("Dos minutos").
+  function featuredChallengeFor(focusKey){
+    var list = (userState && userState.challenges) ? userState.challenges : [];
+    for(var i = 0; i < list.length; i++){
+      if(list[i] && list[i].groups && list[i].groups[focusKey]) return list[i];
+    }
+    return list[0] || null;
+  }
+  function spokenTimeFor(ch){
+    var raw = (ch && ch.meta && ch.meta[0]) ? String(ch.meta[0]).replace(/[⏱\s]*/, '').trim() : '';
+    return SPOKEN_TIME[raw] || { t:'Un rato', pl:false };
+  }
+
   function buildProtoDesc(focusKey, focusG, secondaryKey, secondaryG, bucket){
     var label = GROUP_LABELS[focusKey];
-    var tier = priorityFromValue(focusG.value);  // 10 alto, 1 bajo
-    var phrases = [];
+    var voice = GROUP_VOICE[focusKey] || GROUP_VOICE.vinculo;
+    var trend = getGroupTrend(focusKey);   // <0 cae, 0 plano, >0 sube
 
-    // Frase 1 — qué viene pasando con el foco
+    // ---- Slot 1: ancla temporal + observación en 1ª persona + tu FOCO + estado.
+    var s1;
     if(focusG.value < 30){
-      phrases.push('Tu ' + label + ' viene flojo y se nota.');
+      s1 = trend > 0
+        ? 'Tu ' + label + ' venía flojo, pero estos días lo veo repuntar.'
+        : 'Hace unos días vi que tu ' + label + ' perdió fuerza y se empieza a notar.';
     } else if(focusG.value < 50){
-      phrases.push('Tu ' + label + ' viene suave esta semana.');
+      s1 = trend < 0
+        ? 'Estos días noté que tu ' + label + ' viene aflojando.'
+        : 'Vengo viendo que tu ' + label + ' viene suave esta semana.';
     } else if(focusG.value < 70){
-      phrases.push('Tu ' + label + ' está estable, sostengamos.');
+      s1 = 'Noté que tu ' + label + ' se mantiene parejo estos días.';
     } else {
-      phrases.push('Tu ' + label + ' viene firme — lo cuidamos.');
+      s1 = 'Vengo viendo que tu ' + label + ' viene firme.';
     }
 
-    // Frase 2 — qué hacemos hoy según el momento del día
-    if(bucket === 'morning' || bucket === 'noon'){
-      phrases.push('La mañana abre bien para empezar.');
-    } else if(bucket === 'afternoon'){
-      phrases.push('La tarde es buen momento para actuar suave.');
-    } else if(bucket === 'evening'){
-      phrases.push('La noche pide cerrar despacio.');
+    // ---- Slot 2: acción con el tiempo real del desafío + verbo propio del foco.
+    //      Bajo/suave → verbo de arreglo (levantarla, moverlo…); estable/firme →
+    //      verbo de sostén (sostenerla/sostenerlo), que no suena a "arreglar" algo que anda bien.
+    var st = spokenTimeFor(featuredChallengeFor(focusKey));
+    var moment = BUCKET_MOMENT[bucket] || 'hoy';
+    var verb = st.pl ? 'alcanzan' : 'alcanza';
+    var act = (focusG.value < 50) ? voice.act : ('sostener' + (voice.g === 'f' ? 'la' : 'lo'));
+    var s2 = st.t + ' ' + moment + ' ' + verb + ' para ' + act;
+
+    // ---- Slot 3: secundario posesivo como beneficiario (concuerda en género),
+    //      o cierre neutro que se refiere al foco si no hay secundario (sin clítico
+    //      de género para que no choque con foco femenino/masculino).
+    if(secondaryKey && secondaryG){
+      var sVoice = GROUP_VOICE[secondaryKey] || GROUP_VOICE.vinculo;
+      s2 += ', tu ' + GROUP_LABELS[secondaryKey] + ' se verá ' + sVoice.fav + '.';
+    } else if(focusG.value < 50){
+      s2 += ' y frenar la caída.';
+    } else if(focusG.value < 70){
+      s2 += ' y no perder terreno.';
     } else {
-      phrases.push('Hora tarde, vamos con poco.');
+      s2 += ' y que siga así.';
     }
 
-    // Frase 3 — secundario (si hay otro grupo bajo, lo nombramos sin sumar al foco)
-    if(secondaryKey && secondaryG && secondaryG.value < 50){
-      var sLabel = GROUP_LABELS[secondaryKey];
-      if(secondaryKey === 'ritmo' && bucket !== 'evening' && bucket !== 'night'){
-        phrases.push(sLabel + ' también pide atención, pero eso lo trabajamos esta noche.');
-      } else if(secondaryKey === 'vinculo'){
-        phrases.push(sLabel + ' viene atrás también — eso se trabaja con días, no con momentos.');
-      } else {
-        phrases.push(sLabel + ' acompañará si hay espacio.');
-      }
-    }
-
-    return phrases.join(' ');
+    return s1 + ' ' + s2;
   }
 
   function selectFocusGroup(){
@@ -7374,7 +7473,7 @@ window.addEventListener('deviceorientation',function(e){
       return 'Buscamos foco real: silencio, mirar lejos, una decisión clara hoy. Menos input, más espacio.';
     }
     if(focusKey === 'entorno'){
-      return 'Cambiamos algo del entorno: otro lugar, sol, aire libre. La variación cambia adentro tuyo.';
+      return 'Cambiamos algo del entorno: otro lugar, sol, aire libre. La variación cambia algo dentro de ti.';
     }
     return 'Hoy nos cuidamos con lo que está al alcance.';
   }
@@ -7431,7 +7530,7 @@ window.addEventListener('deviceorientation',function(e){
       return 'Tu ' + keyMax + ' viene fuerte. ' + keyMin + ' acompaña suave.';
     }
     // Patrón: Desbalance
-    return 'Hay desbalance: ' + keyMax + ' fuerte, ' + keyMin + ' atrás. Eso explica cómo te sentís.';
+    return 'Hay desbalance: ' + keyMax + ' fuerte, ' + keyMin + ' atrás. Eso explica cómo te sientes.';
   }
 
   // ============ RENDER · 5 CARDS DE GRUPOS (RINGS) ============
@@ -7538,7 +7637,16 @@ window.addEventListener('deviceorientation',function(e){
       // Solo reordenar si el orden cambió (evita resetear scroll del usuario sin razón)
       var changed = items.some(function(item, idx){ return statsScroll.children[idx] !== item; });
       if(changed){
+        // appendChild sobre un nodo vivo cancela sus transiciones CSS en curso
+        // (y en iOS deja textura fantasma sobre la capa del backdrop-filter):
+        // congelar transiciones durante el reorder y soltarlas post-reflow.
+        var movedCards = items.map(function(it){ return it.querySelector('.stat-card'); });
+        movedCards.forEach(function(c){ if(c) c.classList.add('no-trans'); });
         items.forEach(function(item){ statsScroll.appendChild(item); });
+        void statsScroll.offsetWidth;
+        requestAnimationFrame(function(){ requestAnimationFrame(function(){
+          movedCards.forEach(function(c){ if(c) c.classList.remove('no-trans'); });
+        }); });
         // Llevar el scroll al inicio para que la primera card (más urgente) sea visible
         statsScroll.scrollTo({left: 0, behavior: 'instant'});
       }
@@ -7603,8 +7711,8 @@ window.addEventListener('deviceorientation',function(e){
       lockMsg.style.display = 'block';
       document.getElementById('pwLockText').textContent =
         userState.hasGenome
-          ? 'Tu genoma ya está acá. El qué, el porqué y la recomendación entera te esperan en Plus.'
-          : 'Hay más de vos esperando. Cargando tu mapa biológico, esto se vuelve una conversación con tu cuerpo.';
+          ? 'Tu genoma ya está aquí. El qué, el porqué y la recomendación entera te esperan en Plus.'
+          : 'Hay más de ti esperando. Cargando tu mapa biológico, esto se vuelve una conversación con tu cuerpo.';
     }
 
     showOverlay('ovPaywall');
@@ -8456,7 +8564,7 @@ window.addEventListener('deviceorientation',function(e){
         <div class="plan-price-amount">€9,99</div>
         <div class="plan-price-period">/ mes</div>
       </div>
-      <div class="plan-price-yearly">o €89/año · ahorrás €30,88</div>
+      <div class="plan-price-yearly">o €89/año · ahorras €30,88</div>
       <div class="plan-feature">Todo lo de Free</div>
       <div class="plan-feature">El porqué detrás de cada observación</div>
       <div class="plan-feature">Tu genética, traducida a tu idioma</div>
@@ -8609,7 +8717,7 @@ var CRYSTALS = [
     gem:{c1:'#d4b3ff', c2:'#8b5cf6', c3:'#6d28d9'},
     glow:'rgba(180,130,255,.4)',
     modalGlow:'rgba(180,130,255,.25)',
-    gocoText:'Encontramos tu mejor ventana cognitiva: 14 a 17:30. Los datos lo confirman desde hace dos semanas. Reservar esa ventana para lo que importa puede cambiar cómo te sentís al final del día.'
+    gocoText:'Encontramos tu mejor ventana cognitiva: 14 a 17:30. Los datos lo confirman desde hace dos semanas. Reservar esa ventana para lo que importa puede cambiar cómo te sientes al final del día.'
   },
   {
     unlocked:false,
@@ -8788,11 +8896,11 @@ var SOURCE_PALETTE = {
 
 // DISCOVERIES — copy real del PAYWALL_POOL del Home
 var DISCOVERIES = [
-  {source:'patron',   text:'Te despertás antes que el 78% de la gente.'},
+  {source:'patron',   text:'Te despiertas antes que el 78% de la gente.'},
   {source:'genetica', text:'Tu cuerpo metaboliza la cafeína 3× más lento que la mayoría.'},
   {source:'patron',   text:'Hace 5 días que tu actividad social bajó.'},
   {source:'patron',   text:'Estás durmiendo unas 6h promedio esta semana.'},
-  {source:'genetica', text:'Necesitás un poco más de sueño que el 72% de la gente.'},
+  {source:'genetica', text:'Necesitas un poco más de sueño que el 72% de la gente.'},
   {source:'patron',   text:'Tu foco está en uno de sus picos del mes.'}
 ];
 
@@ -8894,7 +9002,7 @@ function openCrystalModal(c){
     cmText.className = 'goco-voice-text locked';
     cmText.textContent = c.locked_for
       ? 'Este cristal aparece cuando algo en tu ' + c.locked_for + ' se mueva fuerte. No lo forces — pasa cuando pasa. Yo te aviso.'
-      : 'Los cristales no se ganan haciendo tareas. Aparecen cuando pasa algo que vale ser marcado. Seguí viviendo — nos vamos a encontrar con este también.';
+      : 'Los cristales no se ganan haciendo tareas. Aparecen cuando pasa algo que vale ser marcado. Sigue viviendo — nos vamos a encontrar con este también.';
   }
   crystalModal.classList.add('visible');
 }
@@ -9018,21 +9126,21 @@ const LXY_GENOME = [
   {
     gene:'CYP1A2', rsid:'rs762551', genotype:'A;C', provider:'23andMe', group:'ritmo', tier:'A',
     trait:'Metabolismo de cafeína',
-    human:'Procesás la cafeína más lento que la mayoría.',
+    human:'Procesas la cafeína más lento que la mayoría.',
     population:46,
-    why:'Tu variante del gen CYP1A2 hace que la cafeína permanezca más horas en tu sangre. Un café a media tarde puede seguir activo cuando intentás dormir.',
-    reco:'Cortá la cafeína al menos 8 horas antes de acostarte. Tu límite útil probablemente esté cerca del mediodía.',
+    why:'Tu variante del gen CYP1A2 hace que la cafeína permanezca más horas en tu sangre. Un café a media tarde puede seguir activo cuando intentas dormir.',
+    reco:'Corta la cafeína al menos 8 horas antes de acostarte. Tu límite útil probablemente esté cerca del mediodía.',
     gMod:'Modula tu Ritmo — pesa más el sueño y la hora del último café.',
     ref:'SNPedia · GWAS Catalog',
   },
   {
     gene:'MCM6/LCT', rsid:'rs4988235', genotype:'A;G', provider:'23andMe', group:'vitalidad', tier:'B',
     trait:'Tolerancia a la lactosa',
-    human:'Seguís produciendo lactasa de adulto: tolerás la lactosa.',
+    human:'Sigues produciendo lactasa de adulto: toleras la lactosa.',
     population:35,
     why:'La variante persistente del gen que regula la lactasa mantiene la enzima activa más allá de la infancia. Solo una parte del mundo la tiene.',
-    reco:'Los lácteos no son tu problema si algo te cae mal. Buscá la causa en otro lado.',
-    gMod:'Modula tu Vitalidad — cómo tu cuerpo procesa parte de lo que comés.',
+    reco:'Los lácteos no son tu problema si algo te cae mal. Busca la causa en otro lado.',
+    gMod:'Modula tu Vitalidad — cómo tu cuerpo procesa parte de lo que comes.',
     ref:'SNPedia · ClinVar',
   },
   {
@@ -9040,8 +9148,8 @@ const LXY_GENOME = [
     trait:'Tipo de fibra muscular',
     human:'Mezcla de fibra explosiva y de resistencia.',
     population:44,
-    why:'ACTN3 define cuánta alfa-actinina-3 producís, la proteína de las fibras rápidas. Tu combinación te da algo de potencia y algo de aguante.',
-    reco:'Respondés bien tanto a la fuerza como a la resistencia. No tenés que elegir un solo tipo de entrenamiento.',
+    why:'ACTN3 define cuánta alfa-actinina-3 produces, la proteína de las fibras rápidas. Tu combinación te da algo de potencia y algo de aguante.',
+    reco:'Respondes bien tanto a la fuerza como a la resistencia. No tienes que elegir un solo tipo de entrenamiento.',
     gMod:'Modula tu Vitalidad — recuperación y respuesta al esfuerzo.',
     ref:'SNPedia · GWAS Catalog',
   },
@@ -9051,7 +9159,7 @@ const LXY_GENOME = [
     human:'Punto medio entre calma bajo presión y foco en concentración.',
     population:49,
     why:'COMT regula cuánto dura la dopamina en tu corteza. Tu variante mixta te da algo de resistencia al estrés y algo de ventaja en tareas de foco sostenido.',
-    reco:'Tu concentración rinde mejor con presión moderada, no extrema. Buscá retos, no caos.',
+    reco:'Tu concentración rinde mejor con presión moderada, no extrema. Busca retos, no caos.',
     gMod:'Modula tu Mente — cómo el estrés inferido pesa en tu estado.',
     ref:'SNPedia · PharmGKB',
   },
@@ -9061,7 +9169,7 @@ const LXY_GENOME = [
     human:'Tendencia leve a acostarte y despertarte más tarde.',
     population:30,
     why:'Variantes del gen CLOCK empujan tu reloj interno hacia la noche. Tu mejor hora natural probablemente llega más tarde que el promedio.',
-    reco:'Si podés, corré tus tareas exigentes hacia el final de la mañana o la tarde. Forzar las 7am te cuesta más que a otros.',
+    reco:'Si puedes, corre tus tareas exigentes hacia el final de la mañana o la tarde. Forzar las 7am te cuesta más que a otros.',
     gMod:'Modula tu Ritmo — dónde cae tu ventana de energía real.',
     ref:'SNPedia · GWAS Catalog',
   },
@@ -9071,7 +9179,7 @@ const LXY_GENOME = [
     human:'Mayor sensibilidad a las señales sociales y al apoyo cercano.',
     population:50,
     why:'La variante GG del receptor de oxitocina se asocia con más empatía y con sentir más el efecto del contacto cercano — para bien y para mal.',
-    reco:'El tiempo con gente que te importa no es un lujo para vos, es combustible. La soledad prolongada te pega más fuerte.',
+    reco:'El tiempo con gente que te importa no es un lujo para ti, es combustible. La soledad prolongada te pega más fuerte.',
     gMod:'Modula tu Vínculo — cuánto te afecta la calidad de tus lazos.',
     ref:'SNPedia · GWAS Catalog',
   },
@@ -9081,28 +9189,28 @@ const LXY_GENOME = [
     human:'Tu memoria bajo estrés es un poco más sensible.',
     population:30,
     why:'El gen BDNF ayuda a formar conexiones nuevas. Tu variante reduce un poco su disponibilidad, sobre todo cuando estás estresado o dormiste mal.',
-    reco:'El ejercicio aeróbico sube tu BDNF de forma natural. Para vos, moverte también es memoria.',
+    reco:'El ejercicio aeróbico sube tu BDNF de forma natural. Para ti, moverte también es memoria.',
     gMod:'Modula tu Mente — cómo el descanso impacta tu claridad.',
     ref:'SNPedia · ClinVar',
   },
   {
     gene:'ADH1B', rsid:'rs1229984', genotype:'G;G', provider:'MyHeritage', group:'ritmo', tier:'B',
     trait:'Metabolismo del alcohol',
-    human:'Metabolizás el alcohol de forma lenta, como la mayoría europea.',
+    human:'Metabolizas el alcohol de forma lenta, como la mayoría europea.',
     population:88,
-    why:'La variante rápida (que causa rubor y malestar temprano) no está en vos. Tu cuerpo no te avisa pronto cuando tomás de más.',
-    reco:'No tenés un freno biológico incorporado con el alcohol. La medida la ponés vos, no tu cuerpo.',
-    gMod:'Modula tu Ritmo — el alcohol afecta tu sueño más de lo que sentís.',
+    why:'La variante rápida (que causa rubor y malestar temprano) no está en ti. Tu cuerpo no te avisa pronto cuando tomas de más.',
+    reco:'No tienes un freno biológico incorporado con el alcohol. La medida la pones tú, no tu cuerpo.',
+    gMod:'Modula tu Ritmo — el alcohol afecta tu sueño más de lo que sientes.',
     ref:'SNPedia · PharmGKB',
   },
   {
     gene:'TAS2R38', rsid:'rs713598', genotype:'G;C', provider:'23andMe', group:'entorno', tier:'B',
     trait:'Percepción del amargo',
-    human:'Sentís el amargo con intensidad media.',
+    human:'Sientes el amargo con intensidad media.',
     population:45,
     why:'TAS2R38 define si el amargo te resulta fuerte o casi neutro. Tu versión intermedia explica tu relación con el café, el brócoli o el tónico.',
-    reco:'Si evitás ciertos vegetales amargos, no es maña: los sentís distinto. Probá prepararlos de otra forma.',
-    gMod:'Modula tu Entorno — cómo percibís los sabores de lo que te rodea.',
+    reco:'Si evitas ciertos vegetales amargos, no es capricho: los sientes distinto. Prueba prepararlos de otra forma.',
+    gMod:'Modula tu Entorno — cómo percibes los sabores de lo que te rodea.',
     ref:'SNPedia',
   },
   {
@@ -9110,9 +9218,9 @@ const LXY_GENOME = [
     trait:'Sensibilidad de la piel al sol',
     human:'Tu piel es algo más sensible a la radiación UV.',
     population:25,
-    why:'Una variante del gen MC1R reduce la protección natural de tu piel frente al sol. Te quemás un poco más fácil que el promedio.',
+    why:'Una variante del gen MC1R reduce la protección natural de tu piel frente al sol. Te quemas un poco más fácil que el promedio.',
     reco:'Protección solar constante, no solo en verano. Tu piel perdona menos los descuidos.',
-    gMod:'Modula tu Entorno — cuánto te expone la luz que recibís.',
+    gMod:'Modula tu Entorno — cuánto te expone la luz que recibes.',
     ref:'SNPedia · ClinVar',
   },
   {
@@ -9137,7 +9245,7 @@ const LXY_GENOME = [
     gene:'OPRM1', rsid:'rs1799971', genotype:'—', provider:'23andMe', group:'vitalidad', tier:'B', gated:true,
     trait:'Respuesta al dolor',
     human:'Hay información farmacológica en tu gen OPRM1.',
-    seal:'Cómo respondés a ciertos analgésicos es información médica. Se entrega en tu reporte para el profesional, no como dato suelto.',
+    seal:'Cómo respondes a ciertos analgésicos es información médica. Se entrega en tu reporte para el profesional, no como dato suelto.',
     ref:'PharmGKB · ClinVar',
   },
 ];
@@ -9302,7 +9410,7 @@ function makeBanner(kind){
   let cfg;
   if(kind==='premium'){
     cfg={c:'150,130,255', ic:'✦', t:'El porqué de cada variante',
-      s:'Ves qué gen tenés gratis. Premium te explica por qué te afecta y qué cambiar por vos.',
+      s:'Ves qué gen tienes gratis. Premium te explica por qué te afecta y qué cambiar por ti.',
       cta:'Ver qué abre Premium', fn:"setTier('premium')"};
   } else if(kind==='genome'){
     cfg={c:'120,180,240', ic:'⟠', t:'Tu genoma multiplica el mapa',
@@ -9310,7 +9418,7 @@ function makeBanner(kind){
       cta:'Cargar mi genoma', fn:"window.LXY_MAP.importGenome({provider:'23andMe',count:'638.412'})"};
   } else {
     cfg={c:'255,200,120', ic:'★', t:'Cada trofeo suma una variante',
-      s:'Completá desafíos diarios en Hoy: cada trofeo que ganás revela una curiosidad nueva de tu genoma.',
+      s:'Completa desafíos diarios en Hoy: cada trofeo que ganas revela una curiosidad nueva de tu genoma.',
       cta:'Cómo gano trofeos', fn:"alert('Los trofeos se ganan completando desafíos diarios en la pantalla Hoy.')"};
   }
   row.style.setProperty('--bc', cfg.c);
@@ -9344,8 +9452,8 @@ function openMystery(g, weekly, cardEl){
       <div class="paywall-lock">${icon}</div>
       <div class="paywall-title">${weekly ? 'Se abre con tu protocolo semanal' : 'Se abre con tu protocolo de hoy'}</div>
       <div class="paywall-sub">${weekly
-        ? 'Completá el protocolo de esta semana y esta variante se suma sola a tu mapa.'
-        : 'Completá tus protocolos de hoy y esta gema se revela sola en tu genoma.'}</div>
+        ? 'Completa el protocolo de esta semana y esta variante se suma sola a tu mapa.'
+        : 'Completa tus protocolos de hoy y esta gema se revela sola en tu genoma.'}</div>
       <div class="paywall-cta" onclick="closeDive()">Ir a mis protocolos →</div>
     </div>`;
   openSheetFrom(cardEl);
@@ -9425,7 +9533,7 @@ function openDive(v, locked, cardEl){
       </div>
       <div class="dive-paywall">
         <div class="paywall-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2v6M12 8l3-3M12 8L9 5"/><rect x="4" y="10" width="16" height="11" rx="2"/></svg></div>
-        <div class="paywall-title">Subí tu genoma para desbloquearla</div>
+        <div class="paywall-title">Sube tu genoma para desbloquearla</div>
         <div class="paywall-sub">Con tu archivo de 23andMe, AncestryDNA o MyHeritage, este gen deja de ser una silueta y pasa a ser tuyo.</div>
         <div class="paywall-cta" onclick="window.LXY_MAP.importGenome({provider:'23andMe',count:'638.412'})">
           Cargar archivo genético
@@ -9454,9 +9562,9 @@ function openDive(v, locked, cardEl){
         <div class="dive-paywall">
           <div class="paywall-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
           <div class="paywall-title">El porqué y qué hacer con esto</div>
-          <div class="paywall-sub">Ves qué variante tenés. Con LifeXY entendés por qué te afecta y qué cambiar por vos.</div>
+          <div class="paywall-sub">Ves qué variante tienes. Con LifeXY entiendes por qué te afecta y qué cambiar por ti.</div>
           <div class="paywall-cta" onclick="setTier('premium')">
-            Descubrí qué significa
+            Descubre qué significa
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </div>
         </div>`;
@@ -9796,8 +9904,8 @@ function syncDev(){
   }
   // intro copy
   document.getElementById('introDesc').textContent = STATE.genome==='none'
-    ? 'Todavía no subiste tu archivo genético. Estas son las siluetas de lo que podrías descubrir — cargá tu genoma para que sean tuyas.'
-    : 'Leímos tu archivo genético y lo cruzamos con tu vida. Bajá para bucear: cada gema es un gen que te hace ser como sos.';
+    ? 'Todavía no subiste tu archivo genético. Estas son las siluetas de lo que podrías descubrir — carga tu genoma para que sean tuyas.'
+    : 'Leímos tu archivo genético y lo cruzamos con tu vida. Baja para bucear: cada gema es un gen que te hace ser como eres.';
 }
 document.querySelectorAll('.dev-seg').forEach(seg=>{
   seg.addEventListener('click', e=>{
