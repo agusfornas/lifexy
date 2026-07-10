@@ -730,6 +730,7 @@ body.chat-open .menu-trigger,body.chat-open .menu-item,body.chat-open .menu-over
 
 .proto-eyebrow{font-size:10px;color:var(--tx-secondary);letter-spacing:1.6px;text-transform:uppercase;font-weight:var(--w-medium);text-align:center;margin-bottom:10px;opacity:.7}
 .proto-title{font-family:var(--f-display);font-size:23px;font-weight:var(--w-medium);color:var(--tx-primary);letter-spacing:-.4px;line-height:1.18;text-align:center;margin-bottom:8px;transition:color .8s}
+.proto-overview{font-family:var(--f-body);font-size:11.5px;color:rgba(200,210,230,.5);line-height:1.45;text-align:center;max-width:90%;margin:0 auto 7px;letter-spacing:.1px;font-weight:var(--w-regular)}
 .proto-desc{font-family:var(--f-body);font-size:13.5px;color:rgba(225,232,248,.78);line-height:1.5;letter-spacing:0;text-align:center;max-width:92%;margin:0 auto;transition:color .8s;font-weight:var(--w-regular)}
 
 .proto-divider{position:relative;display:flex;align-items:center;justify-content:center;margin:16px 0 4px;height:24px}
@@ -3628,6 +3629,7 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
       <div class="card-stars" id="cardStars"></div>
 
       <div class="proto-title" id="protoTitle">Recuperemos la energía de ayer</div>
+      <div class="proto-overview" id="protoOverview">Hoy vamos por seis gestos chicos.</div>
       <div class="proto-desc" id="protoDesc">Anoche fue intensa y tu cuerpo todavía está recuperándose.</div>
 
       <div class="proto-divider">
@@ -4754,7 +4756,17 @@ startShootingStars();
     if(!ch || !aboutChallenge) return;
     openAboutIdx = idx;
     if(aboutEyebrow) aboutEyebrow.textContent = ch.done ? 'Completado · ' + ch.text : 'Sobre este desafío';
-    if(aboutText) aboutText.textContent = ch.detail;
+    if(aboutText){
+      // "Sobre este desafío" = los deltas reales de la fórmula (qué mueve este gesto).
+      var pc = (window.LXY && window.LXY.state && window.LXY.state.challenges) ? window.LXY.state.challenges[idx] : null;
+      if(pc && pc.inputs && pc.inputs.length){
+        aboutText.textContent = pc.inputs.map(function(inp){
+          return inp.stat + ' ' + (inp.delta >= 0 ? '+' : '−') + Math.abs(inp.delta);
+        }).join('   ·   ');
+      } else {
+        aboutText.textContent = ch.detail;
+      }
+    }
     if(aboutMeta) aboutMeta.innerHTML = '<span>' + (ch.meta[0] || '') + '</span><span>' + (ch.meta[1] || '') + '</span>';
     if(aboutActions){
       aboutActions.innerHTML = '';
@@ -4776,6 +4788,8 @@ startShootingStars();
   }
 
   function updateOrbe(ch){
+    // Expone la misión actual del orbe al motor de envoltura del hero (buildProtoDesc).
+    if(ch && window.LXY){ try { window.LXY.currentIdx = ch.idx; } catch(e){} }
     if(isComplete || !orbe || !ch) return;
     var colors = GROUP_COLORS_ORB[ch.group] || GROUP_COLORS_ORB.vitalidad;
     orbe.style.setProperty('--orbe-bg', colors.bg);
@@ -6576,9 +6590,11 @@ window.addEventListener('deviceorientation',function(e){
         featured: 'Vínculo social activo'
       },
       entorno: {
-        value: 70, state: 'Alto', critical: false,
+        value: 70, state: 'Alta', critical: false,
         stats: {
-          'Carga ambiental':   { value: 65, weight: 1.2, state: 'Bien' },
+          // Carga ambiental es invertida: value = cantidad del fenómeno (36 = carga leve:
+          // poco ruido/contaminación/calor). Aporta (100-value) al promedio del grupo (MOTOR §1.13).
+          'Carga ambiental':   { value: 36, weight: 1.2, invert: true, state: 'Suave' },
           'Exposición solar':  { value: 78, weight: 1.0, state: 'Alto' },
           'Variabilidad':      { value: 68, weight: 0.5, state: 'Bien' }
         },
@@ -6718,38 +6734,38 @@ window.addEventListener('deviceorientation',function(e){
   var CHALLENGE_POOL = [
     // VITALIDAD
     {id:'mov_caminata', text:'UNA CAMINATA CORTA', detail:'Diez minutos afuera te alcanzan. Tu Vitalidad lo viene pidiendo.',
-     meta:['⏱ 10-15 min','◦ Movimiento'], type:'MOVER', color:'130,200,255',
+     meta:['⏱ 10-15 min','◦ Movimiento'], type:'MOVER', color:'130,200,255', capture:'passive',
      timeContext:['morning','noon','afternoon'],
      groups:{vitalidad:1.0, entorno:0.4, mente:0.3},
      inputs:[
        {group:'vitalidad', stat:'Movimiento', delta:8},
        {group:'vitalidad', stat:'Energía vital', delta:4},
-       {group:'mente', stat:'Tensión', delta:-3},
+       {group:'mente', stat:'Estrés', delta:-3},
        {group:'entorno', stat:'Exposición solar', delta:5}
      ]
     },
     {id:'mov_estirar', text:'ESTIRA DOS MINUTOS', detail:'Cuello, hombros, espalda. Lo justo para soltar lo acumulado.',
-     meta:['⏱ 2 min','◦ Movimiento'], type:'MOVER', color:'130,200,255',
+     meta:['⏱ 2 min','◦ Movimiento'], type:'MOVER', color:'130,200,255', capture:'self',
      timeContext:['morning','noon','afternoon','evening'],
      groups:{vitalidad:0.7, mente:0.4},
      inputs:[
        {group:'vitalidad', stat:'Movimiento', delta:4},
-       {group:'mente', stat:'Tensión', delta:-4}
+       {group:'mente', stat:'Estrés', delta:-4}
      ]
     },
     // RITMO — solo de noche
     {id:'rep_pausa', text:'PAUSA DE PANTALLA', detail:'Diez minutos sin teléfono. Tu Ritmo se reorganiza solo.',
-     meta:['⏱ 10 min','◦ Reposo'], type:'REPOSAR', color:'170,145,255',
+     meta:['⏱ 10 min','◦ Reposo'], type:'REPOSAR', color:'170,145,255', capture:'passive',
      timeContext:['afternoon','evening','night'],
      groups:{ritmo:0.9, mente:0.6},
      inputs:[
        {group:'ritmo', stat:'Sueño profundo', delta:5},
-       {group:'mente', stat:'Tensión', delta:-5},
+       {group:'mente', stat:'Estrés', delta:-5},
        {group:'mente', stat:'Claridad', delta:4}
      ]
     },
     {id:'rep_cierre', text:'CIERRA ANTES EL DÍA', detail:'Si bajas la intensidad media hora antes, duermes mejor.',
-     meta:['⏱ 30 min','◦ Reposo'], type:'REPOSAR', color:'130,180,255',
+     meta:['⏱ 30 min','◦ Reposo'], type:'REPOSAR', color:'130,180,255', capture:'passive',
      timeContext:['evening','night'],
      groups:{ritmo:1.0},
      inputs:[
@@ -6759,17 +6775,17 @@ window.addEventListener('deviceorientation',function(e){
     },
     // VÍNCULO — cualquier momento, pero llamadas mejor en horario de gente
     {id:'con_mensaje', text:'ESCRÍBELE A ALGUIEN', detail:'Una persona que hace que estés mejor. Aunque sea un audio corto.',
-     meta:['⏱ 2 min','◦ Vínculo'], type:'CONTACTAR', color:'255,200,130',
+     meta:['⏱ 2 min','◦ Vínculo'], type:'CONTACTAR', color:'255,200,130', capture:'self',
      timeContext:['morning','noon','afternoon','evening'],
      groups:{vinculo:1.0, mente:0.3},
      inputs:[
        {group:'vinculo', stat:'Vínculo social activo', delta:10},
        {group:'vinculo', stat:'Iniciativa social', delta:8},
-       {group:'mente', stat:'Tensión', delta:-3}
+       {group:'mente', stat:'Estrés', delta:-3}
      ]
     },
     {id:'con_llamada', text:'UNA LLAMADA CORTA', detail:'No tiene que ser larga. Cinco minutos cambian el día.',
-     meta:['⏱ 5 min','◦ Vínculo'], type:'CONTACTAR', color:'220,170,90',
+     meta:['⏱ 5 min','◦ Vínculo'], type:'CONTACTAR', color:'220,170,90', capture:'self',
      timeContext:['morning','noon','afternoon','evening'],
      groups:{vinculo:1.0},
      inputs:[
@@ -6779,7 +6795,7 @@ window.addEventListener('deviceorientation',function(e){
     },
     // MENTE
     {id:'mir_lejos', text:'MIRA LEJOS UN MINUTO', detail:'Horizonte, ventana, lo que sea fuera de la pantalla.',
-     meta:['⏱ 1 min','◦ Mirar'], type:'MIRAR', color:'170,145,255',
+     meta:['⏱ 1 min','◦ Mirar'], type:'MIRAR', color:'170,145,255', capture:'self',
      timeContext:['morning','noon','afternoon','evening'],
      groups:{mente:0.8, vitalidad:0.3},
      inputs:[
@@ -6788,18 +6804,18 @@ window.addEventListener('deviceorientation',function(e){
      ]
     },
     {id:'esc_silencio', text:'CINCO MINUTOS DE SILENCIO', detail:'Sin música, sin podcast, sin nada. Solo tú.',
-     meta:['⏱ 5 min','◦ Escuchar'], type:'ESCUCHAR', color:'130,220,200',
+     meta:['⏱ 5 min','◦ Escuchar'], type:'ESCUCHAR', color:'130,220,200', capture:'self',
      timeContext:['morning','noon','afternoon','evening','night'],
      groups:{mente:0.9, ritmo:0.4},
      inputs:[
-       {group:'mente', stat:'Tensión', delta:-6},
+       {group:'mente', stat:'Estrés', delta:-6},
        {group:'mente', stat:'Claridad', delta:5},
        {group:'ritmo', stat:'Regularidad horaria', delta:3}
      ]
     },
     // ENTORNO
     {id:'cam_ambiente', text:'CAMBIA DE AMBIENTE', detail:'Otro lugar de la casa, la calle, lo que sea distinto.',
-     meta:['⏱ 5 min','◦ Cambiar'], type:'CAMBIAR', color:'220,140,180',
+     meta:['⏱ 5 min','◦ Cambiar'], type:'CAMBIAR', color:'220,140,180', capture:'self',
      timeContext:['morning','noon','afternoon','evening'],
      groups:{entorno:0.9, mente:0.5},
      inputs:[
@@ -6808,7 +6824,7 @@ window.addEventListener('deviceorientation',function(e){
      ]
     },
     {id:'exp_sol', text:'CINCO MINUTOS AL SOL', detail:'No hace falta más. La luz directa cambia algo adentro.',
-     meta:['⏱ 5 min','◦ Cambiar'], type:'CAMBIAR', color:'255,200,130',
+     meta:['⏱ 5 min','◦ Cambiar'], type:'CAMBIAR', color:'255,200,130', capture:'passive',
      timeContext:['morning','noon','afternoon'],
      groups:{entorno:1.0, vitalidad:0.5, ritmo:0.4},
      inputs:[
@@ -6819,7 +6835,7 @@ window.addEventListener('deviceorientation',function(e){
     },
     // ELEGIR — cualquier momento
     {id:'eleg_uno', text:'ELIGE UNA COSA HOY', detail:'Una sola que valga la pena. El resto puede esperar.',
-     meta:['⏱ 1 min','◦ Elegir'], type:'ELEGIR', color:'130,180,255',
+     meta:['⏱ 1 min','◦ Elegir'], type:'ELEGIR', color:'130,180,255', capture:'self',
      timeContext:['morning','noon','afternoon'],
      groups:{mente:0.8},
      inputs:[
@@ -7326,51 +7342,236 @@ window.addEventListener('deviceorientation',function(e){
     return SPOKEN_TIME[raw] || { t:'Un rato', pl:false };
   }
 
-  function buildProtoDesc(focusKey, focusG, secondaryKey, secondaryG, bucket){
-    var label = GROUP_LABELS[focusKey];
-    var voice = GROUP_VOICE[focusKey] || GROUP_VOICE.vinculo;
-    var trend = getGroupTrend(focusKey);   // <0 cae, 0 plano, >0 sube
+  // ============ MOTOR DE ENVOLTURA — misión del orbe → texto siempre nuevo ============
+  // El párrafo NO nombra los grupos. Ancla en la MISIÓN del orbe (.current) y en su stat
+  // protagonista (la más baja entre las que la misión ataca = el porqué). Fiel al dato:
+  // la observación es esa stat en palabras. Ensamble por slots + ventana de no-repetición.
 
-    // ---- Slot 1: ancla temporal + observación en 1ª persona + tu FOCO + estado.
-    var s1;
-    if(focusG.value < 30){
-      s1 = trend > 0
-        ? 'Tu ' + label + ' venía flojo, pero estos días lo veo repuntar.'
-        : 'Hace unos días vi que tu ' + label + ' perdió fuerza y se empieza a notar.';
-    } else if(focusG.value < 50){
-      s1 = trend < 0
-        ? 'Estos días noté que tu ' + label + ' viene aflojando.'
-        : 'Vengo viendo que tu ' + label + ' viene suave esta semana.';
-    } else if(focusG.value < 70){
-      s1 = 'Noté que tu ' + label + ' se mantiene parejo estos días.';
-    } else {
-      s1 = 'Vengo viendo que tu ' + label + ' viene firme.';
-    }
+  // Lead-ins que abren la observación (terminan pidiendo una cláusula "que ...").
+  var LEAD_TEMPORAL = [   // solo si la stat protagonista tiene tendencia real
+    'Estos días vi que', 'Hace unos días noté que',
+    'Vengo notando hace un tiempo que', 'Esta semana sentí que'
+  ];
+  var LEAD_PLAIN = [      // sin afirmar tiempo (no hay tendencia)
+    'Noté que', 'Veo que', 'Me quedé pensando en que', 'Siento que'
+  ];
 
-    // ---- Slot 2: acción con el tiempo real del desafío + verbo propio del foco.
-    //      Bajo/suave → verbo de arreglo (levantarla, moverlo…); estable/firme →
-    //      verbo de sostén (sostenerla/sostenerlo), que no suena a "arreglar" algo que anda bien.
-    var st = spokenTimeFor(featuredChallengeFor(focusKey));
-    var moment = BUCKET_MOMENT[bucket] || 'hoy';
-    var verb = st.pl ? 'alcanzan' : 'alcanza';
-    var act = (focusG.value < 50) ? voice.act : ('sostener' + (voice.g === 'f' ? 'la' : 'lo'));
-    var s2 = st.t + ' ' + moment + ' ' + verb + ' para ' + act;
+  // Observación fiel al dato, por STAT. Cláusula (sujeto vos), sin nombrar el grupo.
+  var STAT_OBSERVATIONS = {
+    'Vínculo social activo': [
+      'estás con pocas idas y vueltas con tu gente',
+      'estás más para adentro que de costumbre',
+      'casi no estás cruzando palabra con los que te hacen bien',
+      'la gente que te suma quedó un poco lejos'
+    ],
+    'Iniciativa social': [
+      'estás esperando que los demás den el primer paso',
+      'te está costando ser quien abre la charla',
+      'casi no estás buscando a nadie por tu cuenta'
+    ],
+    'Diversidad de vínculos': [
+      'estás girando siempre alrededor de las mismas dos o tres personas',
+      'tu mundo de gente se achicó un poco',
+      'hace rato que no aparece alguien distinto en tu día'
+    ],
+    'Movimiento': [
+      'el cuerpo te viene pidiendo moverse un poco más',
+      'estás pasando muchas horas quieto',
+      'casi no te mueves desde que arranca el día'
+    ],
+    'Energía vital': [
+      'estás con el tanque más bajo de lo normal',
+      'estás con menos batería de lo habitual',
+      'el cuerpo te viene respondiendo a media máquina'
+    ],
+    'Estrés': [
+      'estás con la cabeza más cargada de lo normal',
+      'hay algo que te viene tirando la tensión para arriba',
+      'estás con menos aire mental de lo habitual'
+    ],
+    'Exposición solar': [
+      'casi no estás agarrando luz de día',
+      'estás pasando el día entero adentro',
+      'el sol casi no te está tocando'
+    ],
+    'Sueño profundo': [
+      'tu descanso no está llegando a lo hondo',
+      'duermes pero el cuerpo no termina de reponerse',
+      'el sueño te viene quedando en la superficie'
+    ],
+    'Calidad de sueño': [
+      'tus noches vienen entrecortadas',
+      'no estás descansando del todo bien',
+      'el sueño te viene rindiendo poco'
+    ],
+    'Regularidad horaria': [
+      'tus horarios vienen bailando bastante',
+      'cada día te acuestas a una hora distinta',
+      'el cuerpo no termina de encontrar su reloj'
+    ],
+    'Claridad': [
+      'la cabeza te viene un poco nublada',
+      'te cuesta ver las cosas con nitidez',
+      'estás con algo de niebla adentro'
+    ],
+    'Foco': [
+      'te está costando sostener la atención en una sola cosa',
+      'la cabeza se te va para todos lados',
+      'estás saltando de una cosa a otra sin engancharte'
+    ],
+    'Variabilidad': [
+      'tus días vienen todos parecidos entre sí',
+      'hace rato que no cambias nada del paisaje',
+      'estás girando siempre por los mismos lugares'
+    ]
+  };
+  var STAT_OBS_FALLBACK = ['hay algo que te viene pidiendo un poco de atención'];
 
-    // ---- Slot 3: secundario posesivo como beneficiario (concuerda en género),
-    //      o cierre neutro que se refiere al foco si no hay secundario (sin clítico
-    //      de género para que no choque con foco femenino/masculino).
-    if(secondaryKey && secondaryG){
-      var sVoice = GROUP_VOICE[secondaryKey] || GROUP_VOICE.vinculo;
-      s2 += ', tu ' + GROUP_LABELS[secondaryKey] + ' se verá ' + sVoice.fav + '.';
-    } else if(focusG.value < 50){
-      s2 += ' y frenar la caída.';
-    } else if(focusG.value < 70){
-      s2 += ' y no perder terreno.';
-    } else {
-      s2 += ' y que siga así.';
-    }
+  // Acción de cada misión (sin el tiempo: el tiempo entra aparte, del dato real).
+  var MISSION_ACTIONS = {
+    con_mensaje:  ['Un mensaje corto', 'Escribirle a alguien', 'Mandarle un audio a alguien'],
+    con_llamada:  ['Una llamada corta', 'Levantar el teléfono', 'Llamar a alguien que te hace bien'],
+    mov_caminata: ['Una caminata', 'Salir a caminar', 'Una vuelta a la manzana'],
+    mov_estirar:  ['Estirar el cuerpo', 'Un estiramiento', 'Soltar el cuerpo un poco'],
+    rep_pausa:    ['Soltar la pantalla', 'Una pausa sin teléfono', 'Dejar el teléfono a un lado'],
+    rep_cierre:   ['Cerrar el día un poco antes', 'Bajar las luces más temprano', 'Empezar a frenar antes'],
+    mir_lejos:    ['Mirar lejos un rato', 'Levantar la vista de la pantalla', 'Buscar el horizonte'],
+    esc_silencio: ['Cortar el ruido', 'Apagar el ruido un momento', 'Quedarte en silencio'],
+    cam_ambiente: ['Cambiar de aire', 'Moverte a otro lugar', 'Cambiar de ambiente'],
+    exp_sol:      ['Un rato al sol', 'Salir a agarrar sol', 'Ponerte al sol'],
+    eleg_uno:     ['Elegir una sola cosa', 'Quedarte con una cosa hoy', 'Priorizar una sola cosa']
+  };
+  // Efecto (sujeto = la acción, verbo en singular).
+  var ENV_EFFECTS = [
+    'ya destraba algo', 'alcanza para empezar', 'mueve la aguja',
+    'ya cambia el día', 'suma más de lo que parece', 'ya es un principio'
+  ];
+  // Cierre opcional (frase corta que redondea).
+  var ENV_CLOSERS = [
+    'No hace falta más.', 'Aunque sea eso.', 'Nada más que eso.',
+    'Después vemos.', 'Con eso arrancamos.'
+  ];
 
-    return s1 + ' ' + s2;
+  function loadProtoRecent(){
+    try { return JSON.parse(localStorage.getItem('lxy_proto_recent')) || {}; }
+    catch(e){ return {}; }
+  }
+  function saveProtoRecent(r){
+    try { localStorage.setItem('lxy_proto_recent', JSON.stringify(r)); } catch(e){}
+  }
+  // Elige una pieza del pool evitando las últimas usadas (ventana en localStorage).
+  function pickFresh(pool, key, recent){
+    if(!pool || !pool.length) return '';
+    var used = recent[key] || [];
+    var avail = pool.filter(function(p){ return used.indexOf(p) === -1; });
+    if(!avail.length){ avail = pool.slice(); used = []; }
+    var choice = avail[Math.floor(Math.random() * avail.length)];
+    used.push(choice);
+    recent[key] = used.slice(-Math.max(1, pool.length - 1));   // siempre deja ≥1 fresca
+    return choice;
+  }
+
+  // Misión actual del orbe (la que estás por hacer). window.LXY.currentIdx lo setea updateOrbe;
+  // en el primer render aún no existe → cae al top del protocolo (challenges[0]), que es la misma.
+  function currentMission(){
+    var list = (userState && userState.challenges) ? userState.challenges : [];
+    var idx = (window.LXY && typeof window.LXY.currentIdx === 'number') ? window.LXY.currentIdx : 0;
+    return list[idx] || list[0] || null;
+  }
+  // Stat protagonista = la de menor wellbeing efectivo entre las que la misión ataca (el porqué).
+  function missionProtagonistStat(mission){
+    if(!mission || !mission.inputs) return null;
+    // Grupo dominante de la misión (el que más aporta) → la observación habla de lo que la misión ES,
+    // no de una stat incidental que casualmente esté más baja (ej. una caminata habla de movimiento,
+    // no del estrés que también toca de refilón).
+    var domGroup = null, domW = -1, groups = mission.groups || {};
+    Object.keys(groups).forEach(function(gk){ if(groups[gk] > domW){ domW = groups[gk]; domGroup = gk; } });
+    var best = null, bestInDom = null;
+    mission.inputs.forEach(function(inp){
+      var g = userState.groups[inp.group]; if(!g) return;
+      var s = g.stats[inp.stat]; if(!s) return;
+      var cand = { group: inp.group, stat: inp.stat, eff: statEffectiveValue(s) };
+      if(best === null || cand.eff < best.eff) best = cand;
+      if(inp.group === domGroup && (bestInDom === null || cand.eff < bestInDom.eff)) bestInDom = cand;
+    });
+    return bestInDom || best;   // la stat en más necesidad dentro del grupo dominante de la misión
+  }
+
+  // Cache del texto ensamblado: se genera UNA vez por sujeto (misión para el hero, foco para la
+  // reflexión) y se mantiene estable. Abrir/cerrar el chevron o cualquier re-render NO re-rollea;
+  // solo cambia cuando cambia el sujeto de verdad (completás la misión → otra; cambia el foco del día).
+  var _heroCache = { key: null, text: '' };
+  var _explainCache = { key: null, text: '' };
+  var _overviewCache = { key: null, text: '' };
+
+  // ============ VISIÓN GENERAL DEL DÍA — orientación fija (datos + envoltura) ============
+  // Núcleo de datos (cantidad de gestos + áreas más bajas en lenguaje de vida) + fraseo variable
+  // con ventana de no-repetición. No nombra grupos (taxonomía); nombra la vida. Cacheado por foco.
+  var AREA_LIFE = {
+    ritmo: 'tu descanso',
+    vinculo: 'tu conexión con la gente',
+    vitalidad: 'tu energía',
+    mente: 'tu cabeza',
+    entorno: 'lo que te rodea'
+  };
+  var NUM_WORD = { 1:'un', 2:'dos', 3:'tres', 4:'cuatro', 5:'cinco', 6:'seis' };
+  var VG_OPEN = [
+    'Hoy vamos por {N} gestos chicos',
+    'Hoy son {N} cosas simples',
+    'Arrancamos con {N} gestos',
+    'Hoy, {N} gestos y nada más'
+  ];
+  var VG_CONECTOR = [
+    'El foco está en', 'Ponemos el ojo en', 'Vamos sobre todo por', 'Hoy priorizamos'
+  ];
+  var VG_TAIL = [   // gerundio (sin género/número propio); null = sin cola
+    'pidiendo un poco de atención', 'necesitando una mano', 'quedando un poco atrás', null
+  ];
+  function buildProtoOverview(){
+    var sel = selectFocusGroup();
+    var focusKey = sel.focus.key;
+    if(_overviewCache.key === focusKey && _overviewCache.text) return _overviewCache.text;
+    var n = (userState.challenges && userState.challenges.length) ? userState.challenges.length : 6;
+    var areas = AREA_LIFE[focusKey] || 'lo que hoy pesa';
+    var count = 1;
+    if(sel.secondary && AREA_LIFE[sel.secondary.key]){ areas += ' y ' + AREA_LIFE[sel.secondary.key]; count = 2; }
+    var recent = loadProtoRecent();
+    var open = pickFresh(VG_OPEN, 'vg_open', recent).replace('{N}', NUM_WORD[n] || n);
+    var con  = pickFresh(VG_CONECTOR, 'vg_con', recent);
+    var ger  = pickFresh(VG_TAIL, 'vg_tail', recent);
+    var tail = ger ? (', que ' + (count === 1 ? 'viene' : 'vienen') + ' ' + ger) : '';
+    saveProtoRecent(recent);
+    _overviewCache = { key: focusKey, text: open + '. ' + con + ' ' + areas + tail + '.' };
+    return _overviewCache.text;
+  }
+
+  function buildProtoDesc(){
+    var mission = currentMission();
+    if(!mission) return 'Hoy nos tomamos un momento para vos.';
+    if(_heroCache.key === mission.id && _heroCache.text) return _heroCache.text;
+    var prot = missionProtagonistStat(mission);
+    var recent = loadProtoRecent();
+
+    // Slot 1: lead (ancla temporal solo si hay tendencia real) + observación fiel al dato.
+    var hasTrend = prot ? (getStatTrend(prot.group, prot.stat) !== 0) : false;
+    var lead = pickFresh(hasTrend ? LEAD_TEMPORAL : LEAD_PLAIN, 'lead', recent);
+    var obsPool = (prot && STAT_OBSERVATIONS[prot.stat]) ? STAT_OBSERVATIONS[prot.stat] : STAT_OBS_FALLBACK;
+    var obs = pickFresh(obsPool, 'obs_' + (prot ? prot.stat : 'x'), recent);
+    var s1 = lead + ' ' + obs + '.';
+
+    // Slot 2: acción de la misión + tiempo real del desafío + efecto.
+    var actPool = MISSION_ACTIONS[mission.id] || [mission.text || 'Un gesto chico'];
+    var action = pickFresh(actPool, 'act_' + mission.id, recent);
+    var tiempo = spokenTimeFor(mission).t.toLowerCase();
+    var efecto = pickFresh(ENV_EFFECTS, 'efecto', recent);
+    var s2 = action + ', ' + tiempo + ', ' + efecto + '.';
+
+    // Slot 3: cierre opcional (varía el largo del párrafo).
+    var s3 = (Math.random() < 0.6) ? (' ' + pickFresh(ENV_CLOSERS, 'closer', recent)) : '';
+
+    saveProtoRecent(recent);
+    _heroCache = { key: mission.id, text: s1 + ' ' + s2 + s3 };
+    return _heroCache.text;
   }
 
   function selectFocusGroup(){
@@ -7412,70 +7613,43 @@ window.addEventListener('deviceorientation',function(e){
     // Descripción
     var secondaryKey = sel.secondary ? sel.secondary.key : null;
     var secondaryG = secondaryKey ? userState.groups[secondaryKey] : null;
-    descEl.textContent = buildProtoDesc(focusKey, focusG, secondaryKey, secondaryG, bucket);
+    descEl.textContent = buildProtoDesc();
+
+    // Visión general del día (línea fija de orientación, arriba del hero)
+    var overviewEl = document.getElementById('protoOverview');
+    if(overviewEl) overviewEl.textContent = buildProtoOverview();
 
     // Proto-explain: texto + lista de los 6 desafíos
     // Si está cerrado, no tocamos nada para evitar reflow durante completar
     if(explainEl){
-      // Estado abierto/cerrado ahora vive en proto-detail-outer (wrapper exterior del orbe)
-      var detailOuter = document.getElementById('protoDetailOuter');
-      var isOpen = detailOuter ? detailOuter.classList.contains('open') : explainEl.classList.contains('open');
+      // Panel del chevron = reflexión de GoCopilot sobre el porqué del día (voz nueva, sin
+      // nombrar grupos). Ya NO re-lista las misiones: esas viven en las pills/satélites.
       var explainText = buildProtoExplain(focusKey, focusG, bucket);
-
-      // Si la lista ya existe en el DOM, solo actualizamos clases (sin regenerar HTML → sin reflow)
-      var existingItems = explainEl.querySelectorAll('.proto-list-item');
-      var doneArr = (typeof window.tChallengeDone !== 'undefined') ? window.tChallengeDone :
-                    (typeof tChallengeDone !== 'undefined' ? tChallengeDone : null);
-
-      if(existingItems.length === 6 && doneArr){
-        // Update incremental: solo cambian clases (no toca innerHTML)
-        var currentIdx = -1;
-        for(var k = 0; k < doneArr.length; k++){ if(!doneArr[k]){ currentIdx = k; break; } }
-        for(var i = 0; i < 6; i++){
-          var item = existingItems[i];
-          item.classList.toggle('done', !!doneArr[i]);
-          item.classList.toggle('current', i === currentIdx);
-        }
-        var textEl = explainEl.querySelector('.proto-explain-text');
-        if(textEl) textEl.textContent = explainText;
-      } else if(isOpen){
-        // Solo regeneramos el innerHTML cuando está abierto (primera vez visible)
-        var listHtml = buildChallengesList();
-        explainEl.innerHTML =
-          '<div class="proto-explain-text">' + explainText + '</div>' +
-          '<ul class="proto-list">' + listHtml + '</ul>';
-        // Si proto-detail-outer está abierto y tiene altura "fija" en px, recalcula para que crezca
+      var textEl = explainEl.querySelector('.proto-explain-text');
+      if(textEl){
+        textEl.textContent = explainText;               // update en sitio, sin reflow
+      } else {
+        explainEl.innerHTML = '<div class="proto-explain-text">' + explainText + '</div>';
+        var detailOuter = document.getElementById('protoDetailOuter');
         if(detailOuter && detailOuter.classList.contains('open')){
           var inner = document.getElementById('protoDetailInner');
           if(inner) detailOuter.style.height = inner.offsetHeight + 'px';
         }
       }
-      // Si está cerrado y aún no se generó: postergar — se generará en el próximo open
     }
   }
 
-  // El "cómo" del protocolo — narra qué tipo de acciones vamos a hacer
+  // El chevron = la CIENCIA del día (nivel día): por qué el foco de hoy le importa al cuerpo.
+  // Hechos establecidos (Tier 1-2 del MOTOR §2.6: se comunican como hechos). Lookup por foco.
+  var SCIENCE = {
+    ritmo: 'El sueño profundo es cuando el cuerpo se repara: consolida la memoria y limpia el cerebro de desechos que se acumulan mientras estás despierto. Y la regularidad importa tanto como la cantidad: acostarte a horas parecidas alinea tu reloj interno, que gobierna desde el cortisol hasta la temperatura del cuerpo.',
+    vinculo: 'El contacto con otros no es solo emocional: un intercambio real libera oxitocina y baja el cortisol, la hormona del estrés. El aislamiento sostenido activa las mismas vías que el dolor físico, y el cuerpo lo registra. Por eso hasta un gesto breve mueve la aguja.',
+    vitalidad: 'Mover el cuerpo activa la circulación y libera endorfinas, que regulan el ánimo y el dolor. La actividad regular, aunque sea liviana, mejora cómo tu cuerpo usa la energía y la sensibilidad a la insulina. No hace falta esfuerzo grande: lo sostenido es lo que cuenta.',
+    mente: 'La sobrecarga de estímulos mantiene encendido el sistema nervioso del alerta, y con él el cortisol arriba. Los momentos de silencio y de foco bajan esa activación y le devuelven capacidad a la atención, que se fatiga con el uso sostenido y se recupera cuando le das una pausa real.',
+    entorno: 'La luz natural es la señal que regula tu melatonina y sostiene la producción de vitamina D. Y cambiar de ambiente rompe la carga de la rutina: la variabilidad sensorial estimula la plasticidad del cerebro, que se ordena mejor cuando no todo es siempre igual.'
+  };
   function buildProtoExplain(focusKey, focusG, bucket){
-    var label = GROUP_LABELS[focusKey];
-    if(focusKey === 'vinculo'){
-      return 'Vamos por gestos pequeños hacia afuera: un mensaje, una llamada, encontrar a alguien si se puede. Sin forzar — Vínculo se construye con días.';
-    }
-    if(focusKey === 'ritmo'){
-      if(bucket === 'morning' || bucket === 'noon' || bucket === 'afternoon'){
-        return 'Cuidamos lo que podemos hoy: pausas reales, menos pantalla. El sueño se trabaja al cerrar el día.';
-      }
-      return 'Bajamos intensidad de a poco: cerramos pendientes, apagamos luces fuertes, soltamos lo que pesa.';
-    }
-    if(focusKey === 'vitalidad'){
-      return 'Movimiento corto y sostenido. Una caminata, estirar, salir si hay sol. Lo que active el cuerpo sin agotarlo.';
-    }
-    if(focusKey === 'mente'){
-      return 'Buscamos foco real: silencio, mirar lejos, una decisión clara hoy. Menos input, más espacio.';
-    }
-    if(focusKey === 'entorno'){
-      return 'Cambiamos algo del entorno: otro lugar, sol, aire libre. La variación cambia algo dentro de ti.';
-    }
-    return 'Hoy nos cuidamos con lo que está al alcance.';
+    return SCIENCE[focusKey] || 'Cada gesto de hoy tiene una razón medible detrás.';
   }
 
   // Lista de los 6 desafíos con su estado actual
