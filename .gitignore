@@ -10,3 +10,6 @@ Visor LXY (terminal).command
 
 # Salida de build-pwa.sh (se regenera)
 dist/
+
+# Claves y passwords locales (nunca al repo)
+.secrets/

@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="LifeXY">
 <meta name="application-name" content="LifeXY">
 <link rel="manifest" href="manifest.webmanifest">
+<script src="lxy-cloud.js" defer></script>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <script>
 /* PWA: el service worker permite instalarla y abrirla sin conexion.
@@ -211,6 +212,14 @@ function sndTap(){try{var c=ga(),t=c.currentTime,b=160+Math.random()*40,f=b*1.49
 function sndCont(){try{var c=ga(),t=c.currentTime,b=130+Math.random()*30,d=1.2+Math.random()*0.4,v=0.011+Math.random()*0.006,fr=[b,b*1.25,b*1.498],dl=[0,0.12,0.25];for(var i=0;i<3;i++){var o=c.createOscillator(),g=c.createGain(),delay=c.createDelay(0.5);delay.delayTime.value=0.15+i*0.05;var dg=c.createGain();dg.gain.value=0.3;o.connect(g);g.connect(c.destination);g.connect(delay);delay.connect(dg);dg.connect(c.destination);o.type='sine';o.frequency.setValueAtTime(fr[i],t+dl[i]);o.frequency.exponentialRampToValueAtTime(fr[i]*1.06,t+dl[i]+d*0.3);o.frequency.exponentialRampToValueAtTime(fr[i]*0.98,t+dl[i]+d);g.gain.setValueAtTime(0,t+dl[i]);g.gain.linearRampToValueAtTime(v,t+dl[i]+0.04);g.gain.linearRampToValueAtTime(v*0.4,t+dl[i]+d*0.4);g.gain.exponentialRampToValueAtTime(0.0001,t+dl[i]+d);o.start(t+dl[i]);o.stop(t+dl[i]+d+0.3)}var os=c.createOscillator(),gs=c.createGain();os.connect(gs);gs.connect(c.destination);os.type='sine';os.frequency.setValueAtTime(b*0.5,t);gs.gain.setValueAtTime(0,t);gs.gain.linearRampToValueAtTime(v*0.3,t+0.08);gs.gain.exponentialRampToValueAtTime(0.0001,t+d*0.5);os.start(t);os.stop(t+d+0.1)}catch(e){}}
 function sndPortal(){try{var c=ga(),t=c.currentTime,b=110,ns=[b,b*1.25,b*1.498,b*2,b*2.5],d=2,v=0.013;for(var i=0;i<ns.length;i++){var o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain(),dl=c.createDelay(1);dl.delayTime.value=0.2+i*0.08;var dg=c.createGain();dg.gain.value=0.25;var dl2=c.createDelay(1);dl2.delayTime.value=0.4+i*0.1;var dg2=c.createGain();dg2.gain.value=0.12;o.connect(g);o2.connect(g);g.connect(c.destination);g.connect(dl);dl.connect(dg);dg.connect(c.destination);g.connect(dl2);dl2.connect(dg2);dg2.connect(c.destination);o.type='sine';o2.type='sine';o.frequency.setValueAtTime(ns[i],t+i*0.2);o.frequency.exponentialRampToValueAtTime(ns[i]*1.04,t+i*0.2+d*0.5);o2.frequency.setValueAtTime(ns[i]*1.002,t+i*0.2);o2.frequency.exponentialRampToValueAtTime(ns[i]*1.002*1.04,t+i*0.2+d*0.5);g.gain.setValueAtTime(0,t+i*0.2);g.gain.linearRampToValueAtTime(v,t+i*0.2+0.06);g.gain.linearRampToValueAtTime(v*0.5,t+i*0.2+d*0.4);g.gain.exponentialRampToValueAtTime(0.0001,t+i*0.2+d);o.start(t+i*0.2);o.stop(t+i*0.2+d+0.5);o2.start(t+i*0.2);o2.stop(t+i*0.2+d+0.5)}var os=c.createOscillator(),gs=c.createGain();os.connect(gs);gs.connect(c.destination);os.type='sine';os.frequency.setValueAtTime(55,t);os.frequency.exponentialRampToValueAtTime(65,t+d);gs.gain.setValueAtTime(0,t);gs.gain.linearRampToValueAtTime(0.009,t+0.3);gs.gain.linearRampToValueAtTime(0.006,t+d*0.6);gs.gain.exponentialRampToValueAtTime(0.0001,t+d);os.start(t);os.stop(t+d+0.5)}catch(e){}}
 function tap(el,dn,up){el.addEventListener('touchstart',function(e){e.preventDefault();dn()},{passive:false});el.addEventListener('touchend',function(e){e.preventDefault();up()},{passive:false});el.addEventListener('mousedown',dn);el.addEventListener('mouseup',up)}
+/* Apple y Google todavia no estan conectados: ocultamos sus botones para no
+   ofrecer un camino que no lleva a ningun lado. El markup queda intacto. */
+(function(){
+  var css = document.createElement('style');
+  css.textContent = '#suApple,#suGoogle,#btnApple,#btnGoogle{display:none}'
+                  + '#scrSignup .login-divider,#scrLogin .login-divider{display:none}';
+  document.head.appendChild(css);
+})();
 function showToast(m,d){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},d||2000)}
 var curScr='welcome',userName='',namePhase='name';
 var $=document.getElementById.bind(document),scrW=$('scrWelcome'),scrN=$('scrName'),backBtn=$('backBtn'),btnStart=$('btnStart'),btnLogin=$('btnLogin');
@@ -283,8 +292,23 @@ function goSignup(genome){
 function chkSignup(){var okMail=suMail.value.includes('@')&&suMail.value.includes('.'),okPass=suPass.value.length>=8;if(okMail&&okPass)suEnter.classList.remove('disabled');else suEnter.classList.add('disabled')}
 suMail.addEventListener('input',chkSignup);suPass.addEventListener('input',chkSignup);
 /* authSignup / authSocial — HOY validan y entran; MAÑANA acá va la llamada a Supabase (listo para enlazar) */
-function authSignup(){ /* TODO Supabase: auth.signUp({email:suMail.value, password:suPass.value}) */ portalToHome(); }
-function authSocial(provider){ /* TODO Supabase: auth.signInWithOAuth({provider}) */ portalToHome(); }
+/* Registro real. Si no hay red la cuenta no se crea, pero dejamos entrar
+   igual: la app funciona entera sin cuenta y ya sincronizara cuando pueda.
+   Frenar a alguien en la puerta por un problema de conexion seria peor. */
+function authSignup(){
+  var mail = suMail.value.trim(), pass = suPass.value;
+  if(!window.LXY_CLOUD){ portalToHome(); return; }
+  suEnter.classList.add('disabled');
+  window.LXY_CLOUD.signUp(mail, pass, userName).then(function(r){
+    if(r.ok || r.error === 'sin_conexion'){ portalToHome(); return; }
+    suEnter.classList.remove('disabled');
+    showToast(r.error, 3200);
+  });
+}
+/* Apple exige el programa de desarrollador pago y Google necesita un proyecto
+   en Cloud: ninguno de los dos esta configurado todavia, asi que los botones
+   estan ocultos en vez de prometer algo que no funciona. */
+function authSocial(provider){ portalToHome(); }
 function portalToHome(){
   suMail.blur();suPass.blur();
   signupTitle.style.transition='opacity 0.5s ease';signupTitle.style.opacity='0';
@@ -310,7 +334,15 @@ function goLogin(){scrW.classList.remove('active');curScr='login';backBtn.classL
 function backToWelcomeFromLogin(){scrLogin.classList.remove('active');backBtn.classList.remove('visible');loginTitle.classList.remove('visible');loginSub.classList.remove('visible');loginMail.blur();loginPass.blur();document.querySelectorAll('#scrLogin .login-el').forEach(function(el){el.classList.remove('visible')});loginMail.value='';loginPass.value='';btnEnter.classList.add('disabled');hx.tsp=0.003;hx.tbo=0;hx.top=1;hx.tpr=1;curScr='welcome';setTimeout(function(){scrW.classList.add('active')},300)}
 function chkLogin(){var okMail=loginMail.value.includes('@')&&loginMail.value.includes('.'),okPass=loginPass.value.length>=6;if(okMail&&okPass)btnEnter.classList.remove('disabled');else btnEnter.classList.add('disabled')}
 loginMail.addEventListener('input',chkLogin);loginPass.addEventListener('input',chkLogin);
-function enterApp(){setTimeout(function(){finishOnboarding({returning:true});},4800);loginMail.blur();loginPass.blur();loginTitle.style.transition='opacity 0.5s ease';loginTitle.style.opacity='0';loginSub.style.transition='opacity 0.4s ease';loginSub.style.opacity='0';document.querySelectorAll('#scrLogin .login-el').forEach(function(el){el.style.transition='opacity 0.5s ease, transform 0.5s ease';el.style.opacity='0';el.style.transform='translateY(-14px)'});hx.tsp=0.04;hx.tbo=80;hx.top=0.7;hx.tpr=0.9;spawnFX(W/2,H/2,50);setTimeout(function(){sndPortal()},300);portalOverlay.classList.add('active');setTimeout(function(){hx.tsp=0.006;hx.tbo=15;scrLogin.classList.remove('active');portalText.textContent='Seguimos juntos.';portalSub.textContent='';portalMsg.classList.add('active');portalText.classList.add('visible')},2200);setTimeout(function(){hx.tsp=0.0035;hx.tbo=0;hx.top=0.4;portalText.style.transition='opacity 0.8s ease';portalText.style.opacity='0';setTimeout(function(){portalOverlay.classList.remove('active');portalMsg.classList.remove('active')},1000)},4500)}
+function enterApp(){
+  /* La animacion de entrada dura 4,8s; el login viaja en paralelo y para
+     cuando termina el portal la sesion ya esta. */
+  if(window.LXY_CLOUD){
+    window.LXY_CLOUD.signIn(loginMail.value.trim(), loginPass.value).then(function(r){
+      if(r.ok) window.LXY_CLOUD.pull();
+    });
+  }
+  setTimeout(function(){finishOnboarding({returning:true});},4800);loginMail.blur();loginPass.blur();loginTitle.style.transition='opacity 0.5s ease';loginTitle.style.opacity='0';loginSub.style.transition='opacity 0.4s ease';loginSub.style.opacity='0';document.querySelectorAll('#scrLogin .login-el').forEach(function(el){el.style.transition='opacity 0.5s ease, transform 0.5s ease';el.style.opacity='0';el.style.transform='translateY(-14px)'});hx.tsp=0.04;hx.tbo=80;hx.top=0.7;hx.tpr=0.9;spawnFX(W/2,H/2,50);setTimeout(function(){sndPortal()},300);portalOverlay.classList.add('active');setTimeout(function(){hx.tsp=0.006;hx.tbo=15;scrLogin.classList.remove('active');portalText.textContent='Seguimos juntos.';portalSub.textContent='';portalMsg.classList.add('active');portalText.classList.add('visible')},2200);setTimeout(function(){hx.tsp=0.0035;hx.tbo=0;hx.top=0.4;portalText.style.transition='opacity 0.8s ease';portalText.style.opacity='0';setTimeout(function(){portalOverlay.classList.remove('active');portalMsg.classList.remove('active')},1000)},4500)}
 tap(btnEnter,function(){if(!btnEnter.classList.contains('disabled'))btnEnter.classList.add('pressed')},function(){btnEnter.classList.remove('pressed');if(btnEnter.classList.contains('disabled'))return;sndCont();enterApp()});
 tap(btnApple,function(){btnApple.classList.add('pressed')},function(){btnApple.classList.remove('pressed');sndCont();enterApp()});
 tap(btnGoogle,function(){btnGoogle.classList.add('pressed')},function(){btnGoogle.classList.remove('pressed');sndCont();enterApp()});

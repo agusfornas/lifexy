@@ -18,6 +18,7 @@ cp Pantallas/Home.html             dist/
 cp Pantallas/Onboarding.html       dist/
 cp Pantallas/manifest.webmanifest  dist/
 cp Pantallas/sw.js                 dist/
+cp Pantallas/lxy-cloud.js          dist/
 cp Pantallas/icons/*.png           dist/icons/
 
 echo "dist/ lista:"
