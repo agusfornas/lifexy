@@ -9,12 +9,13 @@
  * Al tocar este archivo, subir CACHE_VERSION para que los clientes viejos
  * tiren su cache.
  */
-var CACHE_VERSION = 'lifexy-v3';
+var CACHE_VERSION = 'lifexy-v4';
 var SHELL = [
   './',
   './Home.html',
   './Onboarding.html',
   './lxy-cloud.js',
+  './lxy-permisos.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',

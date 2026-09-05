@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="LifeXY">
 <meta name="application-name" content="LifeXY">
 <link rel="manifest" href="manifest.webmanifest">
+<script src="lxy-permisos.js" defer></script>
 <script src="lxy-cloud.js" defer></script>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <script>
@@ -297,6 +298,10 @@ suMail.addEventListener('input',chkSignup);suPass.addEventListener('input',chkSi
    Frenar a alguien en la puerta por un problema de conexion seria peor. */
 function authSignup(){
   var mail = suMail.value.trim(), pass = suPass.value;
+  /* Este toque es el unico gesto valido que vamos a tener para pedir
+     movimiento y notificaciones: iOS los rechaza fuera de un gesto, y una
+     espera de red por delante ya lo invalida. Por eso va primero, sin await. */
+  try{ if(window.LXY_PERMISOS) window.LXY_PERMISOS.pedirTodo(); }catch(e){}
   if(!window.LXY_CLOUD){ portalToHome(); return; }
   suEnter.classList.add('disabled');
   window.LXY_CLOUD.signUp(mail, pass, userName).then(function(r){

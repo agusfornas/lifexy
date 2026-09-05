@@ -11,6 +11,7 @@
 <meta name="application-name" content="LifeXY">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="lxy-permisos.js" defer></script>
 <script src="lxy-cloud.js" defer></script>
 <script>
 /* PWA: el service worker permite instalarla y abrirla sin conexion.
@@ -32,6 +33,61 @@ if('serviceWorker' in navigator){
  * Hoy captura el patron de apertura. De ahi sale la regularidad horaria real
  * y los dias de ausencia que el Enlace necesita (MOTOR 3.5).
  * ======================================================= */
+/* ---------- ritmo de los bucles de animacion ----------
+ * Cuantos bucles corren a la vez decide la fluidez en el telefono. Los canvas
+ * del Mapa y del Perfil se estaban dibujando 60 veces por segundo aunque
+ * estuvieras mirando el Home. Esto deja el bucle vivo pero lo baja a ritmo de
+ * espera cuando su pantalla no esta a la vista, y lo frena del todo si la app
+ * pasa a segundo plano.
+ * Durante la transicion entre pantallas se ven las dos, asi que ahi mantenemos
+ * el ritmo completo por un momento para que el viaje no se vea a saltos. */
+// Fuente unica de verdad del estado del genoma. Ante la duda, NO hay genoma:
+// afirmarle a alguien algo sobre su ADN sin tener su archivo es inventarselo.
+window.lxyHasGenome = function(){
+  try{ return localStorage.getItem('lxy_genome_state') === 'loaded'; }catch(e){ return false; }
+};
+
+(function(){
+  var povPrevio = '', povDesde = 0;
+  window.__lxyPov = function(){
+    var m = ((document.body && document.body.className) || '').match(/pov-([a-z]+)/);
+    var p = m ? m[1] : 'hoy';
+    if(p !== povPrevio){ povPrevio = p; povDesde = Date.now(); }
+    return p;
+  };
+  window.__lxyLoop = function(fn, pantalla){
+    var enTransicion = (Date.now() - povDesde) < 1400;
+    if(!document.hidden && (enTransicion || !pantalla || window.__lxyPov() === pantalla)){
+      return requestAnimationFrame(fn);
+    }
+    return setTimeout(function(){ fn(performance.now()); }, 250);
+  };
+})();
+
+/* Marca "en reposo" cuando no se esta viajando entre pantallas. Lo usa el CSS
+   de arriba para apagar los desenfoques que no se ven. */
+(function(){
+  var espera = null, povAnterior = null;
+  function marcarMovimiento(){
+    document.body.classList.remove('lxy-quieto');
+    clearTimeout(espera);
+    espera = setTimeout(function(){ document.body.classList.add('lxy-quieto'); }, 1500);
+  }
+  function arranque(){
+    // Observamos solo el cambio de pantalla; si reaccionaramos a cualquier
+    // cambio de clase entrariamos en bucle al tocar la del body.
+    new MutationObserver(function(){
+      var p = window.__lxyPov ? window.__lxyPov() : '';
+      if(p === povAnterior) return;
+      povAnterior = p;
+      marcarMovimiento();
+    }).observe(document.body, { attributes:true, attributeFilter:['class'] });
+    marcarMovimiento();
+  }
+  if(document.body) arranque();
+  else document.addEventListener('DOMContentLoaded', arranque);
+})();
+
 window.LXY_SENSORS = (function(){
   var K_OPENS = 'lxy_opens';
   var MAX_OPENS = 400;
@@ -2325,7 +2381,7 @@ body.apple-pay-open .apple-pay-overlay{
 .lxy-overlay{position:fixed;inset:0;z-index:200;background:rgba(8,10,18,.78);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);opacity:0;pointer-events:none;transition:opacity .3s ease;display:flex;align-items:center;justify-content:center;padding:24px}
 .lxy-overlay.on{opacity:1;pointer-events:auto}
 .lxy-overlay-card{width:100%;max-width:380px;max-height:85vh;max-height:85dvh;overflow-y:auto;background:linear-gradient(165deg,rgba(35,38,55,.95),rgba(20,22,35,.96));border:1px solid rgba(255,255,255,.12);border-radius:var(--r-md);padding:22px 22px 18px;box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12);transform:translateY(20px) scale(.94);opacity:0;transition:transform .4s cubic-bezier(.34,1.56,.64,1),opacity .3s;-webkit-overflow-scrolling:touch}
-.lxy-overlay.on .lxy-overlay-card{transform:translateY(0) scale(1);opacity:1}
+.lxy-overlay.on .lxy-overlay-card{transform:none;opacity:1}
 .lxy-overlay-card::-webkit-scrollbar{display:none}
 .lxy-close{position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;color:rgba(220,228,245,.6);z-index:5}
 .lxy-close:hover{background:rgba(255,255,255,.1)}
@@ -2354,7 +2410,23 @@ body.apple-pay-open .apple-pay-overlay{
 .pw-label{font-size:10px;color:rgba(170,150,255,.7);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:7px;font-weight:500}
 .pw-text{font-size:14px;color:rgba(225,232,248,.92);line-height:1.5;letter-spacing:.1px}
 .pw-text strong{color:rgba(245,248,255,1);font-weight:500}
-.pw-locked{filter:blur(6px);opacity:.6;pointer-events:none;user-select:none}
+/* Un backdrop-filter cuesta una pasada de composicion aunque su elemento este
+   fuera de pantalla. Con el Perfil montado detras del Home eran doce
+   desenfoques por frame que nadie ve, mas el del sheet de pago cerrado. En un
+   iPhone eso solo ya se come el presupuesto de cuadro.
+   Solo se apagan en reposo (.lxy-quieto): durante el viaje entre pantallas se
+   ven las dos y el efecto tiene que estar. */
+body.lxy-quieto:not(.pov-perfil) .pov-panel-perfil *,
+body.lxy-quieto:not(.pov-mapa)   .pov-panel-mapa *,
+body.lxy-quieto:not(.pov-hoy)    .pov-panel-hoy *,
+body.lxy-quieto:not(.apple-pay-open) .apple-pay-sheet,
+body.lxy-quieto:not(.chat-open) .chat-screen *{
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+
+.pw-locked{opacity:.6;pointer-events:none;user-select:none}
+.pw-locked .pw-text{filter:blur(6px)}
 .pw-lock-msg{margin-top:14px;padding:14px;border-radius:var(--r-sm);background:rgba(170,150,255,.06);border:1px solid rgba(170,150,255,.16);text-align:center}
 .pw-lock-text{font-size:13px;color:rgba(220,228,245,.85);line-height:1.45;margin-bottom:10px}
 .pw-lock-cta{font-size:12px;color:rgba(180,200,255,.95);letter-spacing:.3px;font-weight:500}
@@ -4058,7 +4130,7 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
     <div class="reveal-card" id="revealCard">
       <div class="glare"></div>
       <div class="reveal-particles"><canvas id="revealCanvas"></canvas></div>
-      <div class="reveal-text" id="revealText">Tu cuerpo metaboliza la cafeína 3 veces más lento que la mayoría. Solo el 8% comparte eso.</div>
+      <div class="reveal-text" id="revealText">Estamos mirando tus días. Pronto vamos a tener algo que contarte.</div>
       <div class="reveal-actions">
         <div class="reveal-cta">Descubre qué significa <svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7l7 7-7 7"/></svg></div>
         <div class="reveal-share">Compartir <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></div>
@@ -4641,7 +4713,7 @@ function resizeAll(){W=window.innerWidth;H=window.innerHeight;hC.width=W*dpr;hC.
     hX.fillStyle = color + opF + ')';
     hX.fill();
   }
-  requestAnimationFrame(drawHelix);
+  window.__lxyLoop(drawHelix, 'hoy');
 })();
 // Aura state
 var aura={energy:1,target:1,orbMult:1,tOrbMult:1,starMult:1,tStarMult:1,helixMult:1,tHelixMult:1,speedMult:1,tSpeedMult:1,hue:0,tHue:0};
@@ -4652,7 +4724,7 @@ setAuraState('high');var auraStates=['high','mid','low'],auraIdx=0;setInterval(f
 var aC=document.getElementById('ambientCanvas'),aX=aC.getContext('2d');function resizeAmbient(){aC.width=W*dpr;aC.height=H*dpr;aC.style.width=W+'px';aC.style.height=H+'px';aX.setTransform(dpr,0,0,dpr,0,0)}resizeAmbient();
 var aOB=[{x:.15,y:.25,r:220,cH:[110,145,255],cL:[160,120,220],op:.055,sp:.00025,ph:0},{x:.75,y:.55,r:240,cH:[180,130,255],cL:[140,100,200],op:.05,sp:.0002,ph:2.2},{x:.45,y:.12,r:160,cH:[100,200,220],cL:[130,110,190],op:.04,sp:.00035,ph:4.1},{x:.85,y:.15,r:120,cH:[135,155,255],cL:[120,100,200],op:.035,sp:.0003,ph:1.5},{x:.25,y:.8,r:180,cH:[165,115,255],cL:[130,95,190],op:.045,sp:.00018,ph:3.3}];
 var stars=[];function initStars(){stars=[];var n=Math.round(Math.min(W,H)*.1);for(var i=0;i<n;i++){var l=Math.random();stars.push({x:Math.random()*W,y:Math.random()*H,sz:l<.6?.4+Math.random()*.6:.7+Math.random()*1.2,baseOp:l<.6?.06+Math.random()*.1:.1+Math.random()*.18,speed:.8+Math.random()*2,phase:Math.random()*Math.PI*2})}}initStars();
-(function drawAmbient(t){lerpAura();aX.clearRect(0,0,W,H);for(var i=0;i<aOB.length;i++){var o=aOB[i],h=aura.hue,cr=Math.round(o.cH[0]*(1-h)+o.cL[0]*h),cg=Math.round(o.cH[1]*(1-h)+o.cL[1]*h),cb=Math.round(o.cH[2]*(1-h)+o.cL[2]*h),cx=W*o.x+Math.sin(t*o.sp*aura.speedMult+o.ph)*W*.06,cy=H*o.y+Math.cos(t*o.sp*.7*aura.speedMult+o.ph)*H*.05,g=aX.createRadialGradient(cx,cy,0,cx,cy,o.r);g.addColorStop(0,'rgba('+cr+','+cg+','+cb+','+(o.op*aura.orbMult)+')');g.addColorStop(1,'rgba('+cr+','+cg+','+cb+',0)');aX.fillStyle=g;aX.fillRect(0,0,W,H)}var ts=t*.001;for(var i=0;i<stars.length;i++){var s=stars[i],tw=.5+.5*Math.sin(ts*s.speed+s.phase);aX.beginPath();aX.arc(s.x,s.y,s.sz,0,Math.PI*2);aX.fillStyle='rgba(220,225,240,'+(s.baseOp*tw*aura.starMult)+')';aX.fill()}requestAnimationFrame(drawAmbient)})(0);
+(function drawAmbient(t){lerpAura();aX.clearRect(0,0,W,H);for(var i=0;i<aOB.length;i++){var o=aOB[i],h=aura.hue,cr=Math.round(o.cH[0]*(1-h)+o.cL[0]*h),cg=Math.round(o.cH[1]*(1-h)+o.cL[1]*h),cb=Math.round(o.cH[2]*(1-h)+o.cL[2]*h),cx=W*o.x+Math.sin(t*o.sp*aura.speedMult+o.ph)*W*.06,cy=H*o.y+Math.cos(t*o.sp*.7*aura.speedMult+o.ph)*H*.05,g=aX.createRadialGradient(cx,cy,0,cx,cy,o.r);g.addColorStop(0,'rgba('+cr+','+cg+','+cb+','+(o.op*aura.orbMult)+')');g.addColorStop(1,'rgba('+cr+','+cg+','+cb+',0)');aX.fillStyle=g;aX.fillRect(0,0,W,H)}var ts=t*.001;for(var i=0;i<stars.length;i++){var s=stars[i],tw=.5+.5*Math.sin(ts*s.speed+s.phase);aX.beginPath();aX.arc(s.x,s.y,s.sz,0,Math.PI*2);aX.fillStyle='rgba(220,225,240,'+(s.baseOp*tw*aura.starMult)+')';aX.fill()}window.__lxyLoop(drawAmbient, 'hoy')})(0);
 window.addEventListener('resize',function(){resizeAll();resizeAmbient();initStars()});
 // Reveal destellos
 var rvCv=document.getElementById('revealCanvas'),rvX=rvCv.getContext('2d'),rvCard=document.getElementById('revealCard'),rvText=document.getElementById('revealText'),rvEaster=document.getElementById('revealEaster'),rvW,rvH;
@@ -4661,7 +4733,7 @@ var rvN=1200,rvLN=Math.round(rvN*.08),rvD=new Float32Array(rvN*7),rvL=new Uint8A
 for(var i=0;i<rvN;i++){var x=i*7;rvD[x]=Math.random()*320;rvD[x+1]=Math.random()*140;rvD[x+2]=(Math.random()-.5)*.06;rvD[x+3]=(Math.random()-.5)*.05;rvD[x+4]=Math.random()*6.28;rvD[x+5]=.4+Math.random()*1.2;rvD[x+6]=Math.random()*3.14;rvL[i]=i<rvLN?1:0}
 var rvC=['130,175,255','175,145,255','130,215,245','195,155,255'];
 function rvStar(c,x,y,r,op,col,rot){c.save();c.translate(x,y);c.rotate(rot);c.beginPath();c.moveTo(0,-r);c.lineTo(r*.22,-r*.22);c.lineTo(r,0);c.lineTo(r*.22,r*.22);c.lineTo(0,r);c.lineTo(-r*.22,r*.22);c.lineTo(-r,0);c.lineTo(-r*.22,-r*.22);c.closePath();c.fillStyle='rgba('+col+','+op+')';c.fill();c.restore()}
-(function drawRv(t){if(rvW<10||rvH<10){requestAnimationFrame(drawRv);return}rvX.clearRect(0,0,rvW,rvH);var ts=t*.001;if(rvFlash>0)rvFlash-=.02;var tz=rvH*.25;rvX.save();if(rvZoom.active){rvZoom.scale+=(rvZoom.tScale-rvZoom.scale)*.04;var ti=rvZoom.trackIdx*7;rvZoom.x=rvD[ti];rvZoom.y=rvD[ti+1];rvX.translate(rvW/2,rvH/2);rvX.scale(rvZoom.scale,rvZoom.scale);rvX.translate(-rvZoom.x,-rvZoom.y)}for(var i=0;i<rvN;i++){var x=i*7;rvD[x]+=rvD[x+2];rvD[x+1]+=rvD[x+3];if(rvD[x]<0||rvD[x]>rvW)rvD[x+2]*=-1;if(rvD[x+1]<0||rvD[x+1]>rvH)rvD[x+3]*=-1;var px=rvD[x],py=rvD[x+1],ft=1;if(!rvZoom.active&&py>tz)ft=Math.max(.04,1-(py-tz)/(rvH-tz)*1.3);var tw=.5+.5*Math.sin(ts*rvD[x+5]+rvD[x+4]),rot=rvD[x+6]+ts*.2;if(rvL[i]){var col=rvC[i&3],fb=rvFlash>0?rvFlash*1.5:0,op=(.25+tw*.3+fb)*ft,sz=.9+tw*.5;if(rvZoom.active){op=.5+tw*.5;sz=1.2+tw*.6}if(op>.015){rvStar(rvX,px,py,sz+tw*.3,op*.06,col,rot);rvStar(rvX,px,py,sz,op,col,rot)}}else{var sz2=.4+Math.random()*.2,op2=(.025+tw*.018)*ft;if(rvZoom.active)op2=.01;if(op2>.004)rvStar(rvX,px,py,sz2,op2,'200,210,230',rot)}}rvX.restore();requestAnimationFrame(drawRv)})(0);
+(function drawRv(t){if(rvW<10||rvH<10){window.__lxyLoop(drawRv, 'hoy');return}rvX.clearRect(0,0,rvW,rvH);var ts=t*.001;if(rvFlash>0)rvFlash-=.02;var tz=rvH*.25;rvX.save();if(rvZoom.active){rvZoom.scale+=(rvZoom.tScale-rvZoom.scale)*.04;var ti=rvZoom.trackIdx*7;rvZoom.x=rvD[ti];rvZoom.y=rvD[ti+1];rvX.translate(rvW/2,rvH/2);rvX.scale(rvZoom.scale,rvZoom.scale);rvX.translate(-rvZoom.x,-rvZoom.y)}for(var i=0;i<rvN;i++){var x=i*7;rvD[x]+=rvD[x+2];rvD[x+1]+=rvD[x+3];if(rvD[x]<0||rvD[x]>rvW)rvD[x+2]*=-1;if(rvD[x+1]<0||rvD[x+1]>rvH)rvD[x+3]*=-1;var px=rvD[x],py=rvD[x+1],ft=1;if(!rvZoom.active&&py>tz)ft=Math.max(.04,1-(py-tz)/(rvH-tz)*1.3);var tw=.5+.5*Math.sin(ts*rvD[x+5]+rvD[x+4]),rot=rvD[x+6]+ts*.2;if(rvL[i]){var col=rvC[i&3],fb=rvFlash>0?rvFlash*1.5:0,op=(.25+tw*.3+fb)*ft,sz=.9+tw*.5;if(rvZoom.active){op=.5+tw*.5;sz=1.2+tw*.6}if(op>.015){rvStar(rvX,px,py,sz+tw*.3,op*.06,col,rot);rvStar(rvX,px,py,sz,op,col,rot)}}else{var sz2=.4+Math.random()*.2,op2=(.025+tw*.018)*ft;if(rvZoom.active)op2=.01;if(op2>.004)rvStar(rvX,px,py,sz2,op2,'200,210,230',rot)}}rvX.restore();window.__lxyLoop(drawRv, 'hoy')})(0);
 rvCard.addEventListener('click',function(e){
   rvFlash=1;
   // Easter "Aquí estamos, capitán" — 3 taps rápidos en zona neutra del card
@@ -7144,7 +7216,7 @@ window.addEventListener('deviceorientation',function(e){
   var userState = {
     name: 'Agus',
     isPlus: false,         // Free vs Plus
-    hasGenome: false,      // Si cargó genoma o no
+    hasGenome: (typeof window.lxyHasGenome === 'function') ? window.lxyHasGenome() : false,
     city: 'Valencia',
 
     // Pesos I de stats por grupo según MOTOR §2.2 (Anexo 1).
@@ -9658,7 +9730,7 @@ function animate(){
   if(!isPaused && !isDragging){ angle += autoSpeed; }
   if(Math.abs(dragVelocity) > 0.02){ angle += dragVelocity; dragVelocity *= 0.93; }
   layoutCards();
-  requestAnimationFrame(animate);
+  window.__lxyLoop(animate, 'perfil');
 }
 animate();
 
@@ -9711,12 +9783,6 @@ var SOURCE_PALETTE = {
     ctaStroke:'rgba(220,200,255,.75)',
     svg:'<svg viewBox="0 0 40 40" fill="none"><path d="M27 6 C27 12 13 14 13 20 C13 26 27 28 27 34" stroke="rgba(200,180,255,.82)" stroke-width="2.1" stroke-linecap="round"/><path d="M13 6 C13 12 27 14 27 20 C27 26 13 28 13 34" stroke="rgba(200,180,255,.55)" stroke-width="2.1" stroke-linecap="round"/><path d="M16 11H24M16 29H24" stroke="rgba(200,180,255,.38)" stroke-width="1.2" stroke-linecap="round"/></svg>'
   }
-};
-
-// Fuente unica de verdad del estado del genoma. Ante la duda, NO hay genoma:
-// afirmarle a alguien algo sobre su ADN sin tener su archivo es inventarselo.
-window.lxyHasGenome = function(){
-  try{ return localStorage.getItem('lxy_genome_state') === 'loaded'; }catch(e){ return false; }
 };
 
 // DISCOVERIES — copy real del PAYWALL_POOL del Home
@@ -10652,7 +10718,7 @@ function drawSpine(){
   }
   sctx.shadowBlur = 0;
 
-  requestAnimationFrame(drawSpine);
+  window.__lxyLoop(drawSpine, 'mapa');
 }
 function dot(x,y,r,op,col){
   if(op<.01) return;
