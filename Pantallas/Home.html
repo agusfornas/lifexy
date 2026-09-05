@@ -21,6 +21,98 @@ if('serviceWorker' in navigator){
   });
 }
 </script>
+<script>
+/* ===================== LXY_SENSORS =====================
+ * Lo unico que un PWA en iOS puede medir de verdad, sin HealthKit y sin
+ * correr en segundo plano. La regla es la misma de siempre: medimos lo que
+ * el telefono detecta o lo que la persona reporta con un tap. Si no alcanza
+ * para saber algo, devolvemos null y no lo inventamos.
+ *
+ * Hoy captura el patron de apertura. De ahi sale la regularidad horaria real
+ * y los dias de ausencia que el Enlace necesita (MOTOR 3.5).
+ * ======================================================= */
+window.LXY_SENSORS = (function(){
+  var K_OPENS = 'lxy_opens';
+  var MAX_OPENS = 400;
+  var SESION_MS = 20*60*1000;   // reabrir antes de 20 min es la misma vuelta
+
+  function read(){
+    try{ var a = JSON.parse(localStorage.getItem(K_OPENS) || '[]'); return Array.isArray(a) ? a : []; }
+    catch(e){ return []; }
+  }
+  function write(a){
+    try{ localStorage.setItem(K_OPENS, JSON.stringify(a.slice(-MAX_OPENS))); }catch(e){}
+  }
+
+  function logOpen(){
+    var a = read(), now = Date.now();
+    if(a.length && (now - a[a.length-1]) < SESION_MS) return a;
+    a.push(now); write(a);
+    return a;
+  }
+
+  function dayKey(ts){
+    var d = new Date(ts);
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  }
+
+  // Primera apertura de cada dia, en minutos desde medianoche.
+  function firstOpenPerDay(){
+    var byDay = {};
+    read().forEach(function(ts){
+      var k = dayKey(ts);
+      if(byDay[k] === undefined || ts < byDay[k]) byDay[k] = ts;
+    });
+    return Object.keys(byDay).sort().map(function(k){
+      var d = new Date(byDay[k]);
+      return d.getHours()*60 + d.getMinutes();
+    });
+  }
+
+  /* Regularidad horaria: que tan parecida es la hora a la que arranca cada dia.
+   * Se mide sobre el circulo del reloj, para que 23:50 y 00:10 cuenten como
+   * cercanas y no como el extremo opuesto del dia.
+   * Devuelve null mientras no haya dias suficientes. */
+  function regularity(minDays){
+    var mins = firstOpenPerDay();
+    minDays = minDays || 4;
+    if(mins.length < minDays) return null;
+    var sx = 0, sy = 0;
+    mins.forEach(function(m){
+      var a = (m/1440) * 2 * Math.PI;
+      sx += Math.cos(a); sy += Math.sin(a);
+    });
+    var R = Math.sqrt(sx*sx + sy*sy) / mins.length;   // 1 identica · 0 dispersa
+    // En personas reales R casi nunca baja de .25, asi que estiramos ese tramo
+    // para que el rango util ocupe la escala completa.
+    var v = Math.round(Math.max(0, Math.min(1, (R - 0.25) / 0.70)) * 100);
+    return { value: v, days: mins.length };
+  }
+
+  // Dias entre la ultima apertura y la anterior. El Enlace decae con esto.
+  function daysSinceLast(){
+    var a = read();
+    if(a.length < 2) return null;
+    return Math.floor((a[a.length-1] - a[a.length-2]) / 86400000);
+  }
+
+  function stats(){
+    var a = read();
+    return {
+      total: a.length,
+      dias: firstOpenPerDay().length,
+      primera: a.length ? new Date(a[0]).toISOString() : null,
+      regularidad: regularity(),
+      ausencia: daysSinceLast()
+    };
+  }
+
+  logOpen();   // se registra al abrir, antes de que se dibuje nada
+
+  return { logOpen:logOpen, opens:read, regularity:regularity,
+           daysSinceLast:daysSinceLast, firstOpenPerDay:firstOpenPerDay, stats:stats };
+})();
+</script>
 <title>LifeXY — Home</title>
 
 <!-- LifeXY Fonts: Cabinet Grotesk (display/títulos). Body usa SF Pro del sistema -->
@@ -7054,6 +7146,36 @@ window.addEventListener('deviceorientation',function(e){
     // Los 6 desafíos del día — se generan dinámicamente con selectChallenges()
     challenges: []
   };
+
+  /* El nombre y la ciudad venian escritos a mano en la semilla. No se muestran
+     hoy, pero si alguien los usa manana Mauricio veria el nombre de Agustin. */
+  try{
+    var _n = localStorage.getItem('lxy_user_name');
+    if(_n) userState.name = _n;
+    userState.city = null;   // la resuelve la geolocalizacion, no una constante
+  }catch(e){}
+
+  /* Datos reales del telefono pisando la semilla.
+     Marcamos cada stat con su procedencia y solo reemplazamos las que se
+     pudieron medir de verdad. Presentar una semilla como dato propio seria
+     justo lo que la app dice combatir. */
+  (function aplicarMedidos(){
+    Object.keys(userState.groups).forEach(function(gk){
+      var g = userState.groups[gk];
+      Object.keys(g.stats).forEach(function(sk){ g.stats[sk].source = 'semilla'; });
+    });
+    try{
+      var reg = window.LXY_SENSORS && window.LXY_SENSORS.regularity();
+      if(reg){
+        var st = userState.groups.ritmo.stats['Regularidad horaria'];
+        st.value  = reg.value;
+        st.source = 'medido';
+        st.dias   = reg.days;
+        st.state  = valueToStateLabel(st.invert ? (100 - st.value) : st.value);
+        recalcGroup('ritmo');
+      }
+    }catch(e){}
+  })();
 
   // ============ POOL DE CURIOSIDADES · Anexo 2 ============
   // Cada curiosidad tiene impacto base, contexto (cuándo es más relevante) y grupo asociado.
