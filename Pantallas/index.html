@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#06080f">
+<title>LifeXY</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  html,body{height:100%;margin:0;background:#06080f}
+</style>
+<script>
+  /* Puerta de entrada del dominio. El manifest arranca directo en Home.html;
+     esto es para quien escribe la URL pelada. Home decide si mandar al
+     onboarding segun lxy_visited. */
+  location.replace('./Home.html' + location.search + location.hash);
+</script>
+</head>
+<body></body>
+</html>

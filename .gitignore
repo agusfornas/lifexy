@@ -7,3 +7,6 @@
 # Herramientas personales del Visor (no son contenido del proyecto)
 Visor LXY*.app/
 Visor LXY (terminal).command
+
+# Salida de build-pwa.sh (se regenera)
+dist/

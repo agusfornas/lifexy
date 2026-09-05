@@ -5,7 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="hsl(235,30%,6%)">
+<meta name="theme-color" content="#06080f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LifeXY">
+<meta name="application-name" content="LifeXY">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>
+/* PWA: el service worker permite instalarla y abrirla sin conexion.
+   El HTML igual va siempre a la red primero, para que subir una version
+   nueva se vea en el telefono sin tener que vaciar datos (ver sw.js). */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
+</script>
 <title>LifeXY — Home</title>
 
 <!-- LifeXY Fonts: Cabinet Grotesk (display/títulos). Body usa SF Pro del sistema -->
@@ -3464,7 +3479,7 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
 <body>
 <script>
 /* Ruteo de primera vez del SPA: si nunca completó el Onboarding, va al Onboarding.
-   Al terminar el Onboarding se setea lxy_visited='true' y vuelve acá. */
+   Al terminar el Onboarding se setea lxy_visited='true' y vuelve aquí. */
 (function(){
   try{
     if(localStorage.getItem('lxy_visited') !== 'true'){ location.replace('Onboarding.html'); return; }
@@ -3489,7 +3504,7 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
 </div>
 <!-- Burbuja flotante de GoCopilot (sustituye la card del home) -->
 <div class="goco-bubble" id="gocoBubble" aria-hidden="true">
-  <div class="goco-bubble-text" id="gocoBubbleText">Acá estamos.</div>
+  <div class="goco-bubble-text" id="gocoBubbleText">Aquí estamos.</div>
   <div class="goco-bubble-suggest" id="gocoBubbleSuggest" role="button" tabindex="0">¿qué puedo hacer?</div>
   <div class="goco-bubble-input-row">
     <input type="text" class="goco-bubble-input" id="gocoBubbleInput" placeholder="o escribe lo tuyo…" autocomplete="off" />
@@ -5795,7 +5810,7 @@ window.addEventListener('deviceorientation',function(e){
     /* Combinación: vitalidad baja + ritmo bajo */
     {id:'g_vit_rit', text:'Cuerpo cansado y sueño corto. Hoy va de cuidarse, no de exigirse.', triggers:{group:'vitalidad',state:'low',group2:'ritmo',state2:'low'}, w:3},
     {id:'d1', text:'Estamos. Lo que necesites, ya sabes.', triggers:{}, w:.3},
-    {id:'d2', text:'Acá seguimos. Sin apuro.', triggers:{}, w:.3},
+    {id:'d2', text:'Aquí seguimos. Sin apuro.', triggers:{}, w:.3},
     {id:'d3', text:'Hoy es un día más. Pero siempre vale preguntarse cómo estamos.', triggers:{}, w:.3}
   ];
 
@@ -6273,7 +6288,7 @@ window.addEventListener('deviceorientation',function(e){
         // Compra desde el chat: reemplazar el último paywall por la bienvenida de GoCopilot
         var h = loadHistory();
         while(h.length && h[h.length-1].isPaywall){ h.pop(); }
-        h.push({ from:'goco', text:'Acá estamos. Ahora sí podemos hablar sin apuro.', ts:Date.now() });
+        h.push({ from:'goco', text:'Aquí estamos. Ahora sí podemos hablar sin apuro.', ts:Date.now() });
         saveHistory(h);
         renderHistory();
         scrollChatBottom(true);
@@ -6585,7 +6600,7 @@ window.addEventListener('deviceorientation',function(e){
     var h = loadHistory();
     if(h.length === 0){
       // Primera vez: GoCopilot saluda con la observación actual
-      var firstText = window.__lastObservationText || 'Hola. Acá estamos.';
+      var firstText = window.__lastObservationText || 'Hola. Aquí estamos.';
       var first = { from:'goco', text: firstText, ts: Date.now() };
       h.push(first); saveHistory(h);
     }
@@ -9189,7 +9204,7 @@ window.addEventListener('deviceorientation',function(e){
       <svg width="24" height="24" viewBox="0 0 40 40" fill="none"><path d="M27 6 C27 12 13 14 13 20 C13 26 27 28 27 34" stroke="rgba(220,200,255,.92)" stroke-width="2.2" stroke-linecap="round"/><path d="M13 6 C13 12 27 14 27 20 C27 26 13 28 13 34" stroke="rgba(220,200,255,.62)" stroke-width="2.2" stroke-linecap="round"/><path d="M16 11H24M16 29H24" stroke="rgba(220,200,255,.5)" stroke-width="1.3" stroke-linecap="round"/></svg>
     </div>
     <div class="paywall-title">El mapa completo</div>
-    <div class="paywall-sub">Gratis te decimos qué. Acá empieza el por qué, el cómo y el cuándo.</div>
+    <div class="paywall-sub">Gratis te decimos qué. Aquí empieza el por qué, el cómo y el cuándo.</div>
     <div class="paywall-feature">El porqué detrás de cada cosa que GoCopilot te muestra</div>
     <div class="paywall-feature">Tu genética completa, traducida a tu idioma</div>
     <div class="paywall-feature">GoCopilot en tiempo real con tu smartwatch</div>
@@ -9738,7 +9753,7 @@ if(window.__perfilRefresh) window.__perfilRefresh();
 (function(){
 /* ============================================================
    LXY_GENOME — data layer completo
-   Todo lo que sacamos del archivo genético queda enlazado acá.
+   Todo lo que sacamos del archivo genético queda enlazado aquí.
    Al usuario se le traduce a humano (regla MOTOR §3.1): nunca se
    muestra el rsid crudo por default. Cada variante conoce su grupo
    canónico (color) y cómo modula el motor (factor G).
