@@ -1798,48 +1798,122 @@ body.apple-pay-open .apple-pay-overlay{
   margin-top: 4px;
   margin-bottom: 24px;
 }
+/* Sello del enlace — huella dactilar + doble hélice que se une al mantener presionado */
 .apple-pay-confirm{
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  background: #000;
-  border-radius: 14px;
-  padding: 14px 20px;
+  position: relative;
+  height: 200px;
+  border-radius: 18px;
+  background:
+    radial-gradient(120% 80% at 50% 100%, rgba(70,58,130,.30), rgba(10,10,20,0) 62%),
+    linear-gradient(180deg, rgba(14,14,24,.96), rgba(7,7,15,.99));
+  border: 1px solid rgba(150,140,230,.16);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 8px 30px rgba(0,0,0,.42);
+  overflow: hidden;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: opacity .2s ease;
-  position: relative;
+  touch-action: none;
+  user-select: none; -webkit-user-select: none;
+}
+.ap-seal-canvas{
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none; z-index: 0;
+}
+.ap-seal-hint{
+  position: absolute; top: 18px; left: 0; right: 0; z-index: 1;
+  text-align: center; line-height: 1.35; letter-spacing: .2px;
+  font-size: 13px; color: rgba(235,235,255,.9);
+  pointer-events: none; transition: opacity .3s ease;
+}
+.ap-seal-hint span{ font-size: 11px; color: rgba(200,205,240,.5); }
+.apple-pay-confirm.sealing .ap-seal-hint{ opacity: 0; }
+
+/* Escenario fullscreen del sello */
+.seal-stage-canvas{
+  position: fixed; inset: 0;
+  width: 100vw; height: 100vh;
+  z-index: 10050; pointer-events: none;
+}
+/* Bienvenida premium — vacío espacial + estrellas, sin cards */
+.seal-welcome{
+  position: fixed; inset: 0; z-index: 10060;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity 1.7s ease;
+  background:
+    radial-gradient(150% 90% at 50% 6%, rgba(110,98,210,.13), rgba(3,4,10,0) 52%),
+    radial-gradient(130% 75% at 50% 112%, rgba(78,68,168,.12), rgba(3,4,10,0) 46%),
+    #04050c;
   overflow: hidden;
 }
-.apple-pay-confirm:active{ opacity: .85; }
-.apple-pay-confirm-progress{
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgba(80,200,140,.35), rgba(80,200,140,.55));
-  width: 0%;
-  transition: width .05s linear;
-  pointer-events: none;
-  z-index: 0;
+.seal-welcome.show{ opacity: 1; pointer-events: auto; }
+.sw-stars{ position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.sw-star{
+  position: absolute; border-radius: 50%;
+  background: rgba(255,255,255,.92);
+  box-shadow: 0 0 4px rgba(200,212,255,.55);
+  animation: swTwinkle linear infinite;
 }
-.apple-pay-confirm-side,
-.apple-pay-confirm-text{
-  position: relative;
-  z-index: 1;
+@keyframes swTwinkle{ 0%,100%{ opacity:.12 } 50%{ opacity:.92 } }
+.sw-inner{
+  position: relative; z-index: 1;
+  width: 100%; max-width: 440px;
+  padding: 0 30px calc(env(safe-area-inset-bottom,0px) + 34px);
+  display: flex; flex-direction: column; align-items: center; text-align: center;
 }
-.apple-pay-confirm-side{
-  width: 36px; height: 36px;
+.sw-greet{
+  font-size: 32px; font-weight: 300; letter-spacing: -.5px;
+  color: rgba(245,248,255,.98); margin-bottom: 12px;
+  text-shadow: 0 0 34px rgba(150,140,255,.35);
+}
+.sw-sub{
+  font-size: 14px; font-weight: 300; line-height: 1.55;
+  color: rgba(220,225,240,.6); margin-bottom: 46px; max-width: 330px;
+}
+.sw-slides{
+  display: flex; width: 100%;
+  overflow-x: auto; scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  margin-bottom: 28px;
+}
+.sw-slides::-webkit-scrollbar{ display: none; }
+.sw-slide{
+  flex: 0 0 100%; scroll-snap-align: center;
+  box-sizing: border-box; padding: 8px 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+}
+.sw-slide-ic{
+  width: 60px; height: 60px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  color: #fff;
+  font-size: 24px; color: rgba(212,198,255,.96);
+  background: radial-gradient(circle at 30% 30%, rgba(180,150,240,.26), rgba(80,90,180,.08));
+  box-shadow: 0 0 44px rgba(150,110,230,.42), inset 0 1px 0 rgba(255,255,255,.22);
 }
-.apple-pay-confirm-side svg{ width: 28px; height: 28px; }
-.apple-pay-confirm-text{
-  font-size: 13px;
-  color: rgba(255,255,255,.95);
-  line-height: 1.3;
+.sw-slide-t{ font-size: 19px; font-weight: 400; color: rgba(245,240,255,.98); }
+.sw-slide-d{ font-size: 13.5px; font-weight: 300; line-height: 1.55; color: rgba(205,212,236,.62); max-width: 300px; }
+.sw-dots{ display: flex; gap: 7px; margin-bottom: 32px; height: 6px; }
+.sw-dot{ width: 6px; height: 6px; border-radius: 50%; background: rgba(200,205,240,.26); transition: all .3s ease; }
+.sw-dot.on{ background: rgba(190,170,255,.95); width: 18px; border-radius: 3px; }
+.sw-cta{
+  width: 100%; max-width: 300px; padding: 16px; border-radius: 50px;
+  background: linear-gradient(135deg, rgba(180,150,240,.24), rgba(120,100,220,.18));
+  border: 1px solid rgba(180,150,240,.36); color: rgba(245,240,255,.98);
+  font-size: 15px; font-weight: 500; letter-spacing: .3px; cursor: pointer;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  box-shadow: 0 6px 30px rgba(140,100,220,.28), inset 0 1px 0 rgba(255,255,255,.14);
+  transition: transform .12s ease;
 }
-.ap-confirm-sub{
-  font-size: 11px;
-  color: rgba(255,255,255,.55);
+.sw-cta:active{ transform: scale(.97); }
+
+/* Entrada épica — se dispara al aparecer (.show), escalonada y lenta */
+.seal-welcome.show .sw-greet{ animation: swEpic 1.6s .5s cubic-bezier(.2,1,.35,1) both; }
+.seal-welcome.show .sw-sub{ animation: swEpic 1.6s .95s cubic-bezier(.2,1,.35,1) both; }
+.seal-welcome.show .sw-slides{ animation: swEpic 1.7s 1.7s cubic-bezier(.2,1,.35,1) both; }
+.seal-welcome.show .sw-dots{ animation: swEpic 1.7s 2.05s cubic-bezier(.2,1,.35,1) both; }
+.seal-welcome.show .sw-cta{ animation: swEpic 1.7s 2.3s cubic-bezier(.2,1,.35,1) both; }
+@keyframes swEpic{
+  from{ opacity:0; transform: translateY(34px) scale(.975); filter: blur(7px); }
+  to{ opacity:1; transform: none; filter: blur(0); }
 }
 
 /* Estado "pagado" */
@@ -3481,16 +3555,43 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
   </div>
 
   <div class="apple-pay-confirm" id="applePayConfirm">
-    <div class="apple-pay-confirm-progress" id="applePayProgress"></div>
-    <div class="apple-pay-confirm-side">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
-    </div>
-    <div class="apple-pay-confirm-text">Mantén presionado<br><span class="ap-confirm-sub">para pagar con Face ID</span></div>
+    <div class="ap-seal-hint" id="apSealHint">Mantén presionado<br><span>para sellar el enlace</span></div>
   </div>
 
   <div class="apple-pay-paid">
     <svg viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="3"><circle cx="25" cy="25" r="22"/><path d="M15 26l7 7 13-15"/></svg>
     <div>Listo</div>
+  </div>
+</div>
+
+<!-- Escenario fullscreen del sello (velo + doble hélice + estallido) -->
+<canvas class="seal-stage-canvas" id="sealStageCanvas"></canvas>
+
+<!-- Bienvenida premium — aparece cuando el enlace se sella -->
+<div class="seal-welcome" id="sealWelcome">
+  <div class="sw-stars" id="swStars"></div>
+  <div class="sw-inner">
+    <div class="sw-greet">Enlace sellado.</div>
+    <div class="sw-sub">Desde aquí lo vemos juntos, sin pausa. Sigues al mando.</div>
+    <div class="sw-slides" id="swSlides">
+      <div class="sw-slide">
+        <div class="sw-slide-ic">✦</div>
+        <div class="sw-slide-t">El porqué de cada variante</div>
+        <div class="sw-slide-d">No solo qué gen tienes — por qué te toca a ti y qué mueve la aguja.</div>
+      </div>
+      <div class="sw-slide">
+        <div class="sw-slide-ic">⟠</div>
+        <div class="sw-slide-t">Tu mapa genético, traducido</div>
+        <div class="sw-slide-d">Cada variante de tu archivo, leída en voz humana sobre tu propia hélice.</div>
+      </div>
+      <div class="sw-slide">
+        <div class="sw-slide-ic">◈</div>
+        <div class="sw-slide-t">Enlace pleno</div>
+        <div class="sw-slide-d">Sin límite de preguntas. Vamos al largo plazo, a tu ritmo.</div>
+      </div>
+    </div>
+    <div class="sw-dots" id="swDots"></div>
+    <button class="sw-cta">Entrar</button>
   </div>
 </div>
 
@@ -5707,7 +5808,7 @@ window.addEventListener('deviceorientation',function(e){
         // Alternar tier
         var current = localStorage.getItem('lxy_user_tier') || 'free';
         var next = current === 'free' ? 'premium' : 'free';
-        localStorage.setItem('lxy_user_tier', next);
+        applyPremiumEverywhere(next === 'premium');
         taps=0;
         // Toast confirmando
         if(typeof toast === 'function'){
@@ -5733,6 +5834,19 @@ window.addEventListener('deviceorientation',function(e){
   }
   window.__getUserTier = getUserTier;
   window.__setUserTier = setUserTier;
+
+  // Fuente única de verdad del tier: sincroniza las tres banderas de una
+  // (lxy_user_tier · userState.isPlus del Home · STATE.tier del Mapa vía window.setTier).
+  function applyPremiumEverywhere(isPremium){
+    var t = isPremium ? 'premium' : 'free';
+    setUserTier(t);
+    if(typeof window.__setHomePlus === 'function'){ try{ window.__setHomePlus(isPremium); }catch(e){} }
+    if(typeof window.setTier === 'function'){ try{ window.setTier(t); }catch(e){} }
+  }
+  window.__applyPremium = applyPremiumEverywhere;
+
+  // De dónde se abrió la Apple Pay sheet: 'chat' (default) o 'map' (banner/dive del Mapa).
+  var applePaySource = 'chat';
 
   // ============ Catálogo de respuestas predefinidas ============
   // Cada sugerencia que el usuario puede tappear tiene aquí una respuesta de GoCopilot.
@@ -5987,7 +6101,8 @@ window.addEventListener('deviceorientation',function(e){
   // las primeras 3 aperturas le enseñan el gesto.
 
   // ============ Apple Pay Sheet (simulada) ============
-  function openApplePaySheet(){
+  function openApplePaySheet(source){
+    applePaySource = (source === 'map') ? 'map' : 'chat';
     var sheet = document.getElementById('applePaySheet');
     if(!sheet) return;
     sheet.classList.add('show');
@@ -6010,22 +6125,24 @@ window.addEventListener('deviceorientation',function(e){
     sheet.classList.add('paid');
     if(navigator.vibrate) try{ navigator.vibrate([20,40,30]); }catch(err){}
     setTimeout(function(){
-      // Activar premium
-      setUserTier('premium');
+      // Activar premium en las tres banderas (fuente única de verdad)
+      applyPremiumEverywhere(true);
       closeApplePaySheet();
       sheet.classList.remove('paid');
-      // Re-render del chat para que el último paywall se reemplace por respuesta
-      var h = loadHistory();
-      // Quitar últimos 1-2 paywalls al final
-      while(h.length && h[h.length-1].isPaywall){ h.pop(); }
-      // Mensaje de GoCopilot dándole la bienvenida
-      h.push({ from:'goco', text:'Acá estamos. Ahora sí podemos hablar sin apuro.', ts:Date.now() });
-      saveHistory(h);
-      renderHistory();
-      scrollChatBottom(true);
-      // Toast
+      if(applePaySource === 'chat'){
+        // Compra desde el chat: reemplazar el último paywall por la bienvenida de GoCopilot
+        var h = loadHistory();
+        while(h.length && h[h.length-1].isPaywall){ h.pop(); }
+        h.push({ from:'goco', text:'Acá estamos. Ahora sí podemos hablar sin apuro.', ts:Date.now() });
+        saveHistory(h);
+        renderHistory();
+        scrollChatBottom(true);
+      }
+      // Compra desde el Mapa (banner/dive): window.setTier ya cerró el dive y refrescó los astros.
+      // Toast (siempre)
       var t = document.getElementById('lxyToast');
       if(t){ t.textContent = 'LifeXY activado'; t.classList.add('on'); setTimeout(function(){ t.classList.remove('on'); }, 2400); }
+      applePaySource = 'chat'; // reset
     }, 1100);
   }
 
@@ -6035,71 +6152,240 @@ window.addEventListener('deviceorientation',function(e){
   window.confirmApplePay = confirmApplePay;
   window.__openApplePaySheet = openApplePaySheet;
 
-  // ============ Long-press handler en el botón "Mantené presionado" ============
+  // ============ SELLO DEL ENLACE — ritual cinematográfico de pantalla completa ============
+  // Al mantener presionado: la pantalla se oscurece y dos hebras de ADN crecen — una desde
+  // el dedo (usuario), otra desde el lado de GoCopilot — hasta unirse y sellar el Enlace.
+  // El estallido re-ilumina todo y da paso a la bienvenida premium con slides.
   (function(){
-    var confirmBtn = document.getElementById('applePayConfirm');
-    var progress = document.getElementById('applePayProgress');
-    if(!confirmBtn || !progress) return;
-
-    var LP_DURATION = 900; // ms para completar el "Face ID"
-    var lpStart = 0;
-    var lpRaf = null;
-    var lpActive = false;
-    var lpFired = false;
-
-    function tick(){
-      if(!lpActive) return;
-      var elapsed = Date.now() - lpStart;
-      var pct = Math.min(100, (elapsed / LP_DURATION) * 100);
-      progress.style.transition = 'none';
-      progress.style.width = pct + '%';
-      if(pct >= 100 && !lpFired){
-        lpFired = true;
-        lpActive = false;
-        confirmApplePay();
-        return;
-      }
-      lpRaf = requestAnimationFrame(tick);
-    }
-
-    function startLP(e){
-      if(lpFired) return;
-      lpActive = true;
-      lpStart = Date.now();
-      progress.style.transition = 'none';
-      progress.style.width = '0%';
-      // Pequeño retraso para evitar disparos accidentales (50ms)
-      setTimeout(function(){
-        if(lpActive) tick();
-      }, 50);
-    }
-    function cancelLP(){
-      if(lpFired) return;
-      lpActive = false;
-      if(lpRaf){ cancelAnimationFrame(lpRaf); lpRaf = null; }
-      // Reset progress con animación suave
-      progress.style.transition = 'width .25s ease';
-      progress.style.width = '0%';
-    }
-
-    confirmBtn.addEventListener('pointerdown', startLP);
-    confirmBtn.addEventListener('pointerup', cancelLP);
-    confirmBtn.addEventListener('pointerleave', cancelLP);
-    confirmBtn.addEventListener('pointercancel', cancelLP);
-
-    // Resetear estado cuando el sheet se cierra
+    var panel = document.getElementById('applePayConfirm');
+    var canvas = document.getElementById('sealStageCanvas');
+    var welcome = document.getElementById('sealWelcome');
+    if(!panel || !canvas) return;
+    var ctx = canvas.getContext('2d');
+    var DPR = Math.min(window.devicePixelRatio || 1, 2.5);
     var sheet = document.getElementById('applePaySheet');
-    if(sheet){
-      var obs = new MutationObserver(function(){
-        if(!sheet.classList.contains('show')){
-          lpFired = false;
-          lpActive = false;
-          if(lpRaf){ cancelAnimationFrame(lpRaf); lpRaf = null; }
-          progress.style.width = '0%';
-        }
-      });
-      obs.observe(sheet, { attributes: true, attributeFilter: ['class'] });
+
+    var HOLD_MS = 2000;   // ms de hold para sellar (respira)
+    var BURST_MS = 1500;  // estallido/halo final (con sonido)
+
+    var W=0, H=0, px=0, py=0;   // px,py = huella (coords de pantalla)
+    function sizeStage(){
+      W=window.innerWidth; H=window.innerHeight;
+      canvas.width=Math.round(W*DPR); canvas.height=Math.round(H*DPR);
     }
+    function locate(){
+      var r=panel.getBoundingClientRect();
+      if(r.width){ px=r.left+r.width/2; py=r.top+r.height-46; }
+      else { px=W/2; py=H*0.82; }
+    }
+
+    var mode='idle', p=0, target=0, burstT=0, clk=0, raf=null;
+
+    function drawVeil(a){
+      if(a<=0) return;
+      ctx.fillStyle='rgba(4,5,11,'+Math.min(0.97,a)+')';
+      ctx.fillRect(0,0,W,H);
+    }
+    function drawPrint(fill){
+      var maxR=26;
+      for(var i=1;i<=6;i++){
+        var rr=(i/6)*maxR;
+        var lit=Math.max(0,Math.min(1,(fill*maxR-rr+7)/9));
+        ctx.beginPath();
+        ctx.ellipse(px,py,rr,rr*0.8,0, Math.PI*0.16, Math.PI*(0.84+(i%2?0.02:-0.18)), false);
+        ctx.lineWidth=2;
+        ctx.strokeStyle='rgba('+(150+lit*95)+','+(150+lit*80)+',255,'+(0.20+lit*0.62)+')';
+        ctx.shadowBlur=lit*12; ctx.shadowColor='rgba(165,150,255,'+(lit*0.6)+')';
+        ctx.stroke();
+      }
+      ctx.shadowBlur=0;
+      ctx.beginPath(); ctx.arc(px,py,2.8+fill*2.4,0,Math.PI*2);
+      ctx.fillStyle='rgba(210,208,255,'+(0.4+fill*0.5)+')'; ctx.fill();
+    }
+    function drawHelix(prog){
+      var bot=py-30, top=H*0.10, span=bot-top;
+      if(span<40) return;
+      var amp=Math.max(34,Math.min(64,W*0.085));
+      var turns=Math.max(3, span/150);
+      var steps=Math.max(40, Math.round(span/6));
+      var aTop=bot-prog*span;   // hebra violeta sube desde el dedo (usuario)
+      var bBot=top+prog*span;   // hebra azul baja desde arriba (GoCopilot)
+      var ovTop=Math.max(aTop,top), ovBot=Math.min(bBot,bot);
+      if(ovBot>ovTop){
+        var rs=Math.round(turns*4);
+        for(var k=0;k<=rs;k++){
+          var yy=ovTop+(ovBot-ovTop)*(k/rs);
+          var ang=((yy-top)/span)*turns*Math.PI*2 + clk*0.03;
+          var x1=px+Math.sin(ang)*amp, x2=px+Math.sin(ang+Math.PI)*amp;
+          ctx.beginPath(); ctx.moveTo(x1,yy); ctx.lineTo(x2,yy);
+          ctx.strokeStyle='rgba(205,195,255,'+(0.08+prog*0.26)+')';
+          ctx.lineWidth=1.3; ctx.shadowBlur=5; ctx.shadowColor='rgba(185,175,255,.5)';
+          ctx.stroke();
+        }
+        ctx.shadowBlur=0;
+      }
+      function strand(phase,r,g,b,yFrom,yTo){
+        for(var i=0;i<=steps;i++){
+          var yy=yFrom+(yTo-yFrom)*(i/steps);
+          if(yy<top-1||yy>bot+1) continue;
+          var ang=((yy-top)/span)*turns*Math.PI*2 + phase + clk*0.03;
+          var xx=px+Math.sin(ang)*amp;
+          var depth=(Math.cos(ang)+1)/2;
+          ctx.beginPath(); ctx.arc(xx,yy,2+depth*3,0,Math.PI*2);
+          ctx.fillStyle='rgba('+r+','+g+','+b+','+(0.34+depth*0.6)+')';
+          ctx.shadowBlur=8+depth*10; ctx.shadowColor='rgba('+r+','+g+','+b+',.75)';
+          ctx.fill();
+        }
+      }
+      strand(0,       180,140,255, aTop, bot);
+      strand(Math.PI, 120,150,255, top,  bBot);
+      ctx.shadowBlur=0;
+    }
+    function drawBurst(bt){
+      var e=1-Math.pow(1-bt,3), R=e*Math.max(W,H)*1.15;
+      var g=ctx.createRadialGradient(px,py,0,px,py,R+1);
+      g.addColorStop(0,'rgba(230,224,255,'+(0.85*(1-bt))+')');
+      g.addColorStop(.5,'rgba(165,150,255,'+(0.4*(1-bt))+')');
+      g.addColorStop(1,'rgba(120,150,255,0)');
+      ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+      ctx.beginPath(); ctx.arc(px,py,R,0,Math.PI*2);
+      ctx.strokeStyle='rgba(232,226,255,'+(0.55*(1-bt))+')'; ctx.lineWidth=2.5; ctx.stroke();
+    }
+
+    function frame(){
+      var alive=(sheet && sheet.classList.contains('show')) || mode==='holding' || mode==='burst';
+      if(!alive){ raf=null; return; }
+      raf=requestAnimationFrame(frame);
+      if(W!==window.innerWidth || H!==window.innerHeight) sizeStage();
+      if(!W) return;
+      locate();
+      clk++; p += (target-p)*0.14;
+      ctx.save(); ctx.scale(DPR,DPR); ctx.clearRect(0,0,W,H);
+      try{
+        if(mode==='burst'){
+          burstT += (1000/60)/BURST_MS;
+          drawVeil(0.96*(1-Math.min(1,burstT*1.25)));
+          var hg=Math.max(0, 1-burstT*1.15);   // la hélice se disuelve en la luz, no corta de golpe
+          if(hg>0){ ctx.save(); ctx.globalAlpha=hg; drawHelix(1); drawPrint(1); ctx.restore(); }
+          drawBurst(Math.min(1,burstT));
+          if(burstT>=1){ mode='welcome'; ctx.clearRect(0,0,W,H); ctx.restore(); return; }
+        } else if(mode==='holding'){
+          drawVeil(0.96*p);
+          drawHelix(p); drawPrint(Math.min(1,p*1.2));
+        } else {
+          drawPrint(0.14+Math.sin(clk*0.05)*0.05);  // huella idle en el panel
+        }
+      }catch(e){}
+      ctx.restore();
+    }
+    function ensureLoop(){ if(!raf) raf=requestAnimationFrame(frame); }
+
+    // ---- bienvenida ----
+    function showWelcome(){ if(welcome) welcome.classList.add('show'); }
+    function endRitual(){
+      if(welcome) welcome.classList.remove('show');
+      mode='idle'; p=0; target=0; burstT=0; fired=false; holding=false;
+      panel.classList.remove('sealing');
+      try{ ctx.clearRect(0,0,canvas.width,canvas.height); }catch(e){}
+    }
+
+    // ---- hold ----
+    var holding=false, fired=false, hraf=null, holdTimer=null;
+    function seal(){
+      if(fired || !holding) return;
+      fired=true; holding=false; mode='burst'; burstT=0; target=1; p=1;
+      if(navigator.vibrate) try{ navigator.vibrate([18,40,90]); }catch(e){}
+      try{ if(typeof sndPortal==='function') sndPortal(); }catch(e){}   // el halo suena (portal etéreo)
+      ensureLoop();
+      // Premium + cerrar el sheet enseguida (invisible tras el velo). Por temporizador → robusto
+      // aunque el rAF del burst se throttlee en background.
+      setTimeout(function(){
+        try{ applyPremiumEverywhere(true); }catch(e){}
+        try{ closeApplePaySheet(); }catch(e){}
+      }, Math.round(BURST_MS*0.4));
+      // La bienvenida entra DESPUÉS, cuando el halo ya hizo su efecto (no de golpe).
+      setTimeout(showWelcome, Math.round(BURST_MS*0.62));
+    }
+    function startHold(){
+      if(fired) return;
+      // Desbloquear audio en el gesto (el sonido del halo suena ~2s después)
+      try{ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.resume) audioCtx.resume(); }catch(e){}
+      sizeStage(); locate();
+      holding=true; mode='holding';
+      panel.classList.add('sealing');
+      ensureLoop();
+      var startT=Date.now();
+      holdTimer=setTimeout(seal, HOLD_MS);
+      (function upd(){
+        if(!holding) return;
+        target=Math.min(1,(Date.now()-startT)/HOLD_MS);
+        hraf=requestAnimationFrame(upd);
+      })();
+    }
+    function cancelHold(){
+      if(fired) return;
+      holding=false; mode='idle'; target=0;
+      panel.classList.remove('sealing');
+      if(hraf){ cancelAnimationFrame(hraf); hraf=null; }
+      if(holdTimer){ clearTimeout(holdTimer); holdTimer=null; }
+    }
+    panel.addEventListener('pointerdown', startHold);
+    panel.addEventListener('pointerup', cancelHold);
+    panel.addEventListener('pointerleave', cancelHold);
+    panel.addEventListener('pointercancel', cancelHold);
+
+    // Bienvenida: botón Entrar + dots de los slides
+    if(welcome){
+      var cta=welcome.querySelector('.sw-cta');
+      if(cta) cta.addEventListener('click', endRitual);
+      // Campo de estrellas (una sola vez) — vacío espacial detrás del contenido
+      var starWrap=welcome.querySelector('.sw-stars');
+      if(starWrap && !starWrap.childElementCount){
+        for(var s=0;s<90;s++){
+          var star=document.createElement('div'); star.className='sw-star';
+          var sz=Math.random()<0.82?1:2;
+          star.style.left=(Math.random()*100)+'%';
+          star.style.top=(Math.random()*100)+'%';
+          star.style.width=sz+'px'; star.style.height=sz+'px';
+          star.style.animationDuration=(2.6+Math.random()*3.4)+'s';
+          star.style.animationDelay=(Math.random()*4)+'s';
+          starWrap.appendChild(star);
+        }
+      }
+      var slidesEl=welcome.querySelector('.sw-slides');
+      var dotsEl=welcome.querySelector('.sw-dots');
+      if(slidesEl && dotsEl){
+        var slides=slidesEl.querySelectorAll('.sw-slide');
+        for(var d=0; d<slides.length; d++){
+          var dot=document.createElement('div');
+          dot.className='sw-dot'+(d===0?' on':'');
+          dotsEl.appendChild(dot);
+        }
+        slidesEl.addEventListener('scroll', function(){
+          var idx=Math.round(slidesEl.scrollLeft/slidesEl.clientWidth);
+          var ds=dotsEl.querySelectorAll('.sw-dot');
+          for(var j=0;j<ds.length;j++) ds[j].classList.toggle('on', j===idx);
+        });
+      }
+    }
+
+    // Reset SÓLO si el sheet se cierra antes del clímax (el clímax lo cierra el propio ritual).
+    if(sheet){
+      new MutationObserver(function(){
+        if(!sheet.classList.contains('show')){
+          if(mode==='holding' || mode==='idle'){
+            holding=false; fired=false; mode='idle'; p=0; target=0; burstT=0;
+            panel.classList.remove('sealing');
+            if(hraf){ cancelAnimationFrame(hraf); hraf=null; }
+            if(holdTimer){ clearTimeout(holdTimer); holdTimer=null; }
+          }
+        } else {
+          sizeStage(); locate(); ensureLoop();
+        }
+      }).observe(sheet, { attributes:true, attributeFilter:['class'] });
+    }
+    window.addEventListener('resize', function(){ sizeStage(); });
+    setTimeout(function(){ sizeStage(); locate(); if(sheet && sheet.classList.contains('show')) ensureLoop(); }, 80);
   })();
 
   // ===== Chat persistente =====
@@ -6533,6 +6819,10 @@ window.addEventListener('deviceorientation',function(e){
 <!-- ===== MOTOR LIFEXY · userState + render + handlers ===== -->
 <script>
 (function(){
+
+  // Puente cross-script: la fuente única de tier (applyPremiumEverywhere, otro <script>)
+  // sincroniza acá el isPlus del Home. userState se asigna abajo; el closure lo ve al invocarse.
+  window.__setHomePlus = function(v){ try{ userState.isPlus = !!v; }catch(e){} };
 
   // ============ USER STATE ============
   // Esto es el espejo del usuario. Cuando llegue datos reales, solo cambia la fuente.
@@ -9585,7 +9875,7 @@ function makeBanner(kind){
   if(kind==='premium'){
     cfg={c:'150,130,255', ic:'✦', t:'El porqué de cada variante',
       s:'Ves qué gen tienes gratis. Premium te explica por qué te afecta y qué cambiar por ti.',
-      cta:'Ver qué abre Premium', fn:"setTier('premium')"};
+      cta:'Profundizar el enlace', fn:"window.openApplePaySheet('map')"};
   } else if(kind==='genome'){
     cfg={c:'120,180,240', ic:'⟠', t:'Tu genoma multiplica el mapa',
       s:'Con tu archivo de 23andMe, AncestryDNA o MyHeritage, este mapa se llena de variantes tuyas reales.',
@@ -9737,8 +10027,8 @@ function openDive(v, locked, cardEl){
           <div class="paywall-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
           <div class="paywall-title">El porqué y qué hacer con esto</div>
           <div class="paywall-sub">Ves qué variante tienes. Con LifeXY entiendes por qué te afecta y qué cambiar por ti.</div>
-          <div class="paywall-cta" onclick="setTier('premium')">
-            Descubre qué significa
+          <div class="paywall-cta" onclick="window.openApplePaySheet('map')">
+            Profundizar el enlace
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </div>
         </div>`;
@@ -9806,6 +10096,7 @@ function closeDive(){
   sheet.setAttribute('aria-hidden','true');
   if(originCard){ originCard.style.opacity=''; originCard=null; }  // restaurar la card de origen
 }
+window.closeDive = closeDive;   // el CTA del paywall lo llama por onclick inline (scope global)
 scrim.addEventListener('click', closeDive);
 // swipe-down sobre el sheet para cerrar
 (function(){
