@@ -344,7 +344,7 @@ body{min-height:100%;background:transparent;color:rgba(245,248,255,.95);overflow
     </div>
     <div class="genetic-content" id="geneticContent">
       <div class="genetic-label" id="geneticLabel">Genética</div>
-      <div class="genetic-text" id="geneticText">Procesás la cafeína 8× más rápido que el promedio.</div>
+      <div class="genetic-text" id="geneticText">Procesas la cafeína 8× más rápido que el promedio.</div>
       <div class="genetic-cta">Descubrir por qué <svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg></div>
     </div>
     <div class="disc-dots" id="discDots"></div>
@@ -403,7 +403,7 @@ body{min-height:100%;background:transparent;color:rgba(245,248,255,.95);overflow
         <div class="plan-price-amount">€9,99</div>
         <div class="plan-price-period">/ mes</div>
       </div>
-      <div class="plan-price-yearly">o €89/año · ahorrás €30,88</div>
+      <div class="plan-price-yearly">o €89/año · ahorras €30,88</div>
       <div class="plan-feature">Todo lo de Free</div>
       <div class="plan-feature">El porqué detrás de cada observación</div>
       <div class="plan-feature">Tu genética, traducida a tu idioma</div>
@@ -680,7 +680,7 @@ var CRYSTALS = [
     gem:{c1:'#d4b3ff', c2:'#8b5cf6', c3:'#6d28d9'},
     glow:'rgba(180,130,255,.4)',
     modalGlow:'rgba(180,130,255,.25)',
-    gocoText:'Encontramos tu mejor ventana cognitiva: 14 a 17:30. Los datos lo confirman desde hace dos semanas. Reservar esa ventana para lo que importa puede cambiar cómo te sentís al final del día.'
+    gocoText:'Encontramos tu mejor ventana cognitiva: 14 a 17:30. Los datos lo confirman desde hace dos semanas. Reservar esa ventana para lo que importa puede cambiar cómo te sientes al final del día.'
   },
   {
     unlocked:false,
@@ -859,11 +859,11 @@ var SOURCE_PALETTE = {
 
 // DISCOVERIES — copy real del PAYWALL_POOL del Home
 var DISCOVERIES = [
-  {source:'patron',   text:'Te despertás antes que el 78% de la gente.'},
+  {source:'patron',   text:'Te despiertas antes que el 78% de la gente.'},
   {source:'genetica', text:'Tu cuerpo metaboliza la cafeína 3× más lento que la mayoría.'},
   {source:'patron',   text:'Hace 5 días que tu actividad social bajó.'},
   {source:'patron',   text:'Estás durmiendo unas 6h promedio esta semana.'},
-  {source:'genetica', text:'Necesitás un poco más de sueño que el 72% de la gente.'},
+  {source:'genetica', text:'Necesitas un poco más de sueño que el 72% de la gente.'},
   {source:'patron',   text:'Tu foco está en uno de sus picos del mes.'}
 ];
 
@@ -965,7 +965,7 @@ function openCrystalModal(c){
     cmText.className = 'goco-voice-text locked';
     cmText.textContent = c.locked_for
       ? 'Este cristal aparece cuando algo en tu ' + c.locked_for + ' se mueva fuerte. No lo forces — pasa cuando pasa. Yo te aviso.'
-      : 'Los cristales no se ganan haciendo tareas. Aparecen cuando pasa algo que vale ser marcado. Seguí viviendo — nos vamos a encontrar con este también.';
+      : 'Los cristales no se ganan haciendo tareas. Aparecen cuando pasa algo que vale ser marcado. Sigue viviendo — nos vamos a encontrar con este también.';
   }
   crystalModal.classList.add('visible');
 }
@@ -1084,7 +1084,7 @@ plansModal.addEventListener('click', function(e){
   });
   setActive('perfil');
 
-  // Condensación por dirección de scroll (bajás → se achica; subís → se agranda).
+  // Condensación por dirección de scroll (bajas → se achica; subes → se agranda).
   // Perfil scrollea en la ventana (no hay contenedor scroller como en Mapa).
   var navbar = document.getElementById('lxyNavbar');
   var DIR_THRESHOLD = 44, TOP_ZONE = 12;

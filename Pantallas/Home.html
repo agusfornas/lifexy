@@ -7786,7 +7786,7 @@ window.addEventListener('deviceorientation',function(e){
     'Noté que', 'Veo que', 'Me quedé pensando en que', 'Siento que'
   ];
 
-  // Observación fiel al dato, por STAT. Cláusula (sujeto vos), sin nombrar el grupo.
+  // Observación fiel al dato, por STAT. Cláusula (sujeto: la persona), sin nombrar el grupo.
   var STAT_OBSERVATIONS = {
     'Vínculo social activo': [
       'estás con pocas idas y vueltas con tu gente',
@@ -7929,7 +7929,7 @@ window.addEventListener('deviceorientation',function(e){
 
   // Cache del texto ensamblado: se genera UNA vez por sujeto (misión para el hero, foco para la
   // reflexión) y se mantiene estable. Abrir/cerrar el chevron o cualquier re-render NO re-rollea;
-  // solo cambia cuando cambia el sujeto de verdad (completás la misión → otra; cambia el foco del día).
+  // solo cambia cuando cambia el sujeto de verdad (completas la misión → otra; cambia el foco del día).
   var _heroCache = { key: null, text: '' };
   var _explainCache = { key: null, text: '' };
   var _overviewCache = { key: null, text: '' };
@@ -7977,7 +7977,7 @@ window.addEventListener('deviceorientation',function(e){
 
   function buildProtoDesc(){
     var mission = currentMission();
-    if(!mission) return 'Hoy nos tomamos un momento para vos.';
+    if(!mission) return 'Hoy nos tomamos un momento para ti.';
     if(_heroCache.key === mission.id && _heroCache.text) return _heroCache.text;
     var prot = missionProtagonistStat(mission);
     var recent = loadProtoRecent();
@@ -8708,7 +8708,7 @@ window.addEventListener('deviceorientation',function(e){
         else if(window.__openChat) window.__openChat();
         return;
       }
-      // Si venís de la burbuja o el chat, se cierran para navegar al panel
+      // Si vienes de la burbuja o el chat, se cierran para navegar al panel
       if(document.body.classList.contains('goco-bubble-open') && window.__hideGocoBubble) window.__hideGocoBubble();
       if(document.body.classList.contains('chat-open') && window.__closeChat) window.__closeChat();
       var num = k === 'mapa' ? -1 : (k === 'perfil' ? 1 : 0);
@@ -8721,7 +8721,7 @@ window.addEventListener('deviceorientation',function(e){
   setActive('hoy');
 
   // ===== Condensación por DIRECCIÓN de scroll =====
-  // Bajás un poco → se achica. Subís un poco (aunque estés en el medio) → se agranda.
+  // Bajas un poco → se achica. Subes un poco (aunque estés en el medio) → se agranda.
   // No reacciona al mínimo movimiento: hay que deslizar DIR_THRESHOLD en una dirección.
   var navbar = document.getElementById('lxyNavbar');
   var scroller = document.querySelector('.pov-panel-hoy .app');
@@ -10033,7 +10033,7 @@ function buildAstros(justRevealed){
   applyGroupRelevance();  // enlazar con el userState del Home (factor G)
 }
 
-/* Banner de valor — deja claro QUÉ desbloqueás y cómo */
+/* Banner de valor — deja claro QUÉ desbloqueas y cómo */
 function makeBanner(kind){
   const row = document.createElement('div');
   row.className='banner-row';
@@ -10392,7 +10392,7 @@ function drawSpine(){
 
   // La hélice se discretiza en "pares de bases": cada bead tiene tamaño y
   // opacidad propios (pseudo-random ESTABLE por índice) → variedad orgánica
-  // como en el onboarding, fija mientras hacés scroll (no titila).
+  // como en el onboarding, fija mientras haces scroll (no titila).
   const BP = 8;                        // px de documento por bead (↑ = menos bolitas)
   const nStart = Math.floor((-20 + scroll - trackTop)/BP);
   const nEnd   = Math.ceil((H+20 + scroll - trackTop)/BP);
