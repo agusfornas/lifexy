@@ -3519,8 +3519,8 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
     <div class="apple-pay-merchant-name">LifeXY</div>
   </div>
 
-  <!-- Título y subtítulo del enlace — momento de aumentar el voltaje -->
-  <div class="ap-enlace-title">Aumenta nuestro enlace</div>
+  <!-- Título y subtítulo del enlace — voz del daimonion, sin lectura de precio -->
+  <div class="ap-enlace-title">Profundicemos nuestro enlace</div>
   <div class="ap-enlace-sub">Lo que tenemos puede crecer. De ti depende cuánto.</div>
 
   <!-- Beneficios — voz íntima del daimonion -->
@@ -3551,7 +3551,7 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
   </div>
   <div class="apple-pay-row total">
     <div class="apple-pay-row-label">Total</div>
-    <div class="apple-pay-row-value strong">$4,99 / mes</div>
+    <div class="apple-pay-row-value strong">$5,99 / mes</div>
   </div>
 
   <div class="apple-pay-confirm" id="applePayConfirm">
@@ -3759,12 +3759,10 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
             </div>
             <div class="trophy-wrap" id="trophyWrap">
               <svg class="trophy-svg" id="trophySvg" viewBox="0 0 24 24">
-                <path d="M6 5H4a2 2 0 00-2 2v1a3 3 0 003 3h1"/>
-                <path d="M18 5h2a2 2 0 012 2v1a3 3 0 01-3 3h-1"/>
-                <path d="M6 3h12v6a6 6 0 01-12 0V3z"/>
-                <path d="M12 15v3"/>
-                <path d="M8 21h8"/>
-                <path d="M9 18h6v3H9z"/>
+                <path d="M6 6.6 12 3.2 18 6.6 20.6 11.6 12 21.2 3.4 11.6Z"/>
+                <path d="M6 6.6 9 11.6 15 11.6 18 6.6"/>
+                <path d="M3.4 11.6 9 11.6 15 11.6 20.6 11.6"/>
+                <path d="M9 11.6 12 21.2 15 11.6"/>
               </svg>
             </div>
           </div>
@@ -4514,6 +4512,144 @@ function sndPortal(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webki
 
 var pTotal=6;
 var celebrating=false;
+
+// ===== Persistencia del dia (lxy_last) =====
+// El protocolo vive un dia. Si vuelves el mismo dia sigues donde estabas;
+// si es otro dia arranca limpio. No hay racha que sostener ni nada que perder.
+function lxyToday(){
+  var d=new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function lxyLoadLast(){
+  try{
+    var raw=localStorage.getItem('lxy_last');
+    if(!raw) return null;
+    var o=JSON.parse(raw);
+    return (o && o.date===lxyToday()) ? o : null;
+  }catch(e){ return null; }
+}
+function lxySaveLast(extra){
+  try{
+    var prev=lxyLoadLast()||{};
+    var data={
+      date: lxyToday(),
+      done: tChallengeDone.slice(),
+      completed: tChallengeDone.every(function(d){ return !!d; }),
+      crystal: prev.crystal || null
+    };
+    if(extra) for(var k in extra) data[k]=extra[k];
+    localStorage.setItem('lxy_last', JSON.stringify(data));
+  }catch(e){}
+}
+// ===== CRISTALES — moneda unica =====
+// Un cristal marca un momento que vale registrar. Completar el dia es uno de
+// esos momentos, no un puntaje aparte. lxy_trofeos queda derivado de la
+// cantidad de cristales, asi el Mapa sigue leyendo lo mismo de siempre.
+var LXY_GEM_PALETTE = {
+  vitalidad:{gem:{c1:'#a7e8d2',c2:'#5dcaa5',c3:'#2f8f74'}, glow:'rgba(93,202,165,.4)',  modalGlow:'rgba(93,202,165,.25)'},
+  mente:    {gem:{c1:'#d4b3ff',c2:'#aa96ff',c3:'#6d4fd9'}, glow:'rgba(170,150,255,.4)', modalGlow:'rgba(170,150,255,.25)'},
+  ritmo:    {gem:{c1:'#a5d8ff',c2:'#78b4f0',c3:'#3b6ee6'}, glow:'rgba(120,180,240,.4)', modalGlow:'rgba(120,180,240,.25)'},
+  vinculo:  {gem:{c1:'#fde68a',c2:'#ffb45a',c3:'#d97706'}, glow:'rgba(255,180,90,.4)',  modalGlow:'rgba(255,180,90,.25)'},
+  entorno:  {gem:{c1:'#f3c2d8',c2:'#dc8cb4',c3:'#a84d78'}, glow:'rgba(220,140,180,.4)', modalGlow:'rgba(220,140,180,.25)'}
+};
+var LXY_MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+
+function lxyDateLabel(){
+  var d=new Date();
+  return d.getDate()+' '+LXY_MESES[d.getMonth()]+' '+d.getFullYear();
+}
+// Semilla determinista del cristal. Hoy no se usa para la forma (todos los
+// cristales comparten el octogono), pero queda guardada para cuando la forma
+// se genere a partir del momento.
+function lxySeedFrom(str){
+  var h=2166136261;
+  for(var i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); }
+  return h>>>0;
+}
+function lxyCrystalList(){
+  try{
+    var raw=localStorage.getItem('lxy_cristales');
+    var arr=raw?JSON.parse(raw):[];
+    return Array.isArray(arr)?arr:[];
+  }catch(e){ return []; }
+}
+function lxyCrystalStore(arr){
+  try{
+    localStorage.setItem('lxy_cristales', JSON.stringify(arr));
+    // lxy_trofeos es derivado: el Mapa revela variantes segun cuantos cristales hay.
+    localStorage.setItem('lxy_trofeos', String(arr.length));
+    if(typeof window.__setMapTrophies==='function'){ try{ window.__setMapTrophies(arr.length); }catch(e){} }
+    if(typeof window.__renderVitrine==='function'){ try{ window.__renderVitrine(); }catch(e){} }
+  }catch(e){}
+}
+function lxyDominantGroupToday(){
+  try{
+    var chs = window.LXY && window.LXY.state && window.LXY.state.challenges;
+    if(!chs) return 'mente';
+    var acc={}, best=null, bn=0;
+    for(var i=0;i<pTotal;i++){
+      if(!tChallengeDone[i]) continue;
+      var g = chs[i] && chs[i].groups;
+      if(!g) continue;
+      for(var k in g){ acc[k]=(acc[k]||0)+(g[k]||0); }
+    }
+    for(var k2 in acc){ if(acc[k2]>bn){ bn=acc[k2]; best=k2; } }
+    return best||'mente';
+  }catch(e){ return 'mente'; }
+}
+function lxyMintCrystal(evt){
+  evt = evt || {};
+  var group = evt.group || lxyDominantGroupToday();
+  var pal = LXY_GEM_PALETTE[group] || LXY_GEM_PALETTE.mente;
+  var id = 'c_' + Date.now();
+  var c = {
+    id: id,
+    unlocked: true,
+    kind: evt.kind || 'dia_completo',
+    group: group,
+    day: lxyToday(),
+    seed: lxySeedFrom(id + '|' + group),
+    title: evt.title || 'Día completo',
+    date: lxyDateLabel(),
+    gem: pal.gem,
+    glow: pal.glow,
+    modalGlow: pal.modalGlow,
+    gocoText: evt.text || 'Cerramos el día entero. Los seis gestos, uno por uno. Lo dejo marcado aquí para cuando quieras volver a mirarlo.'
+  };
+  var arr = lxyCrystalList();
+  arr.unshift(c);
+  lxyCrystalStore(arr);
+  return c;
+}
+function lxyRemoveCrystal(id){
+  var arr = lxyCrystalList().filter(function(c){ return c.id !== id; });
+  lxyCrystalStore(arr);
+}
+// Reconcilia el cristal del dia con el estado real: si el dia se completa lo
+// acuna, si se deshace un gesto lo retira. Un cristal no puede marcar algo
+// que ya no es cierto.
+function lxySyncDayCrystal(){
+  var last = lxyLoadLast() || {};
+  var complete = tChallengeDone.every(function(d){ return !!d; });
+  if(complete && !last.crystal){
+    var c = lxyMintCrystal({kind:'dia_completo'});
+    lxySaveLast({crystal:c.id});
+  } else if(!complete && last.crystal){
+    lxyRemoveCrystal(last.crystal);
+    lxySaveLast({crystal:null});
+  }
+}
+window.LXY_CRYSTALS = { list:lxyCrystalList, mint:lxyMintCrystal, remove:lxyRemoveCrystal };
+window.__lxyDayComplete = function(){ return tChallengeDone.every(function(d){ return !!d; }); };
+
+(function restoreDay(){
+  var last=lxyLoadLast();
+  if(!last || !Array.isArray(last.done)) return;
+  for(var i=0;i<pTotal;i++) tChallengeDone[i] = last.done[i] ? 1 : 0;
+  // Si el dia ya estaba completo, no repetimos la celebracion cada vez que abre.
+  if(tChallengeDone.every(function(d){ return !!d; })) celebrating=true;
+  updateBar();
+})();
 function updateBar(){var done=0;for(var i=0;i<pTotal;i++)if(tChallengeDone[i])done++;var cc=document.getElementById('challengeCount');if(cc)cc.textContent=done+' de '+pTotal;var hint=document.getElementById('challengeHint');if(hint)hint.style.display=done>0?'inline':'none';if(done>=pTotal&&!celebrating){celebrating=true;celebrate()}if(done<pTotal){celebrating=false;if(document.body.classList.contains('ecstasy')){document.body.classList.remove('ecstasy');stopShootingStars()}}}
 // confetti() legacy — el orbe nuevo dispara su propio confetti centrado en el orbe.
 function confetti(){
@@ -4572,6 +4708,8 @@ function togglePill(idx){
     }
   }
   updateBar();
+  lxySaveLast();
+  lxySyncDayCrystal();
   // Notificar al Copiloto del progreso del protocolo
   if(window.__gocoOnProtocolProgress){
     var done=0;for(var i=0;i<pTotal;i++)if(tChallengeDone[i])done++;
@@ -5371,6 +5509,8 @@ startShootingStars();
     if(protoCard) protoCard.classList.add('complete');
     if(orbeText) orbeText.classList.add('complete');
     if(orbeName) orbeName.textContent = 'Día completo';
+    if(protoTitle) protoTitle.textContent = '¡Día completo!';
+    if(protoDesc) protoDesc.textContent = 'Hoy te honraste. Quédate con esa sensación.';
     collapsePillsForComplete();
   }
 })();
@@ -6415,9 +6555,9 @@ window.addEventListener('deviceorientation',function(e){
       var paywall = document.createElement('div');
       paywall.className = 'chat-paywall-block';
       paywall.innerHTML =
-        '<div class="chat-paywall-line">Aumenta nuestro enlace.</div>' +
+        '<div class="chat-paywall-line">Profundicemos nuestro enlace.</div>' +
         '<div class="chat-paywall-text">Lo que tenemos puede crecer. De ti depende cuánto.</div>' +
-        '<div class="chat-paywall-cta" data-action="paywall-open">Aumentemos el enlace</div>';
+        '<div class="chat-paywall-cta" data-action="paywall-open">Profundizar el enlace</div>';
       block.appendChild(paywall);
     } else {
       var bubble = document.createElement('div');
@@ -7889,6 +8029,8 @@ window.addEventListener('deviceorientation',function(e){
     var descEl = document.getElementById('protoDesc');
     var explainEl = document.getElementById('protoExplain');
     if(!titleEl || !descEl) return;
+    // Con el dia ya cerrado la card no vuelve al titulo de la mision.
+    try{ if(window.__lxyDayComplete && window.__lxyDayComplete()) return; }catch(e){}
 
     var sel = selectFocusGroup();
     var focusKey = sel.focus.key;
@@ -9358,6 +9500,12 @@ var SOURCE_PALETTE = {
   }
 };
 
+// Fuente unica de verdad del estado del genoma. Ante la duda, NO hay genoma:
+// afirmarle a alguien algo sobre su ADN sin tener su archivo es inventarselo.
+window.lxyHasGenome = function(){
+  try{ return localStorage.getItem('lxy_genome_state') === 'loaded'; }catch(e){ return false; }
+};
+
 // DISCOVERIES — copy real del PAYWALL_POOL del Home
 var DISCOVERIES = [
   {source:'patron',   text:'Te despiertas antes que el 78% de la gente.'},
@@ -9367,6 +9515,12 @@ var DISCOVERIES = [
   {source:'genetica', text:'Necesitas un poco más de sueño que el 72% de la gente.'},
   {source:'patron',   text:'Tu foco está en uno de sus picos del mes.'}
 ];
+
+// Sin mapa genetico, las observaciones de origen genetico no se muestran:
+// las de patron salen de datos propios y esas si son afirmables.
+if(!window.lxyHasGenome()){
+  DISCOVERIES = DISCOVERIES.filter(function(d){ return d.source !== 'genetica'; });
+}
 
 var gcCard = document.getElementById('geneticCard');
 var gcContent = document.getElementById('geneticContent');
@@ -9481,9 +9635,19 @@ crystalModal.addEventListener('click', function(e){
   if(e.target === this) closeCrystalModal();
 });
 
-(function(){
+// La vitrina se arma con los cristales reales acunados (lxy_cristales, los mas
+// nuevos primero), despues los de ejemplo y al final los que quedan por
+// descubrir. Se vuelve a dibujar sola cada vez que se acuna o se retira uno.
+function buildVitrine(){
   var grid = document.getElementById('vitrineGrid');
-  CRYSTALS.forEach(function(c, i){
+  if(!grid) return;
+  grid.innerHTML = '';
+  var real = [];
+  try{ real = (window.LXY_CRYSTALS && window.LXY_CRYSTALS.list()) || []; }catch(e){ real = []; }
+  var items = real
+    .concat(CRYSTALS.filter(function(c){ return c.unlocked; }))
+    .concat(CRYSTALS.filter(function(c){ return !c.unlocked; }));
+  items.forEach(function(c, i){
     var el = document.createElement('div');
     el.className = 'crystal ' + (c.unlocked ? 'unlocked' : 'locked');
     var dur = 3.6 + (i%3)*0.4;
@@ -9495,7 +9659,9 @@ crystalModal.addEventListener('click', function(e){
     el.addEventListener('click', function(){ openCrystalModal(c); });
     grid.appendChild(el);
   });
-})();
+}
+window.__renderVitrine = buildVitrine;
+buildVitrine();
 
 // (STARS de Perfil removido — usa el cosmos compartido del Home)
 
@@ -9717,7 +9883,7 @@ const LXY_GENOME = [
 /* ============ ESTADO (free/premium · genoma) ============ */
 const STATE = {
   tier: localStorage.getItem('lxy_user_tier') || 'free',
-  genome: localStorage.getItem('lxy_genome_state') || 'loaded',
+  genome: (localStorage.getItem('lxy_genome_state') === 'loaded') ? 'loaded' : 'none',
   trophies: parseInt(localStorage.getItem('lxy_trofeos') || '0', 10),
 };
 
@@ -9881,9 +10047,9 @@ function makeBanner(kind){
       s:'Con tu archivo de 23andMe, AncestryDNA o MyHeritage, este mapa se llena de variantes tuyas reales.',
       cta:'Cargar mi genoma', fn:"window.LXY_MAP.importGenome({provider:'23andMe',count:'638.412'})"};
   } else {
-    cfg={c:'255,200,120', ic:'★', t:'Cada trofeo suma una variante',
-      s:'Completa desafíos diarios en Hoy: cada trofeo que ganas revela una curiosidad nueva de tu genoma.',
-      cta:'Cómo gano trofeos', fn:"alert('Los trofeos se ganan completando desafíos diarios en la pantalla Hoy.')"};
+    cfg={c:'255,200,120', ic:'★', t:'Cada cristal abre una variante',
+      s:'Los cristales aparecen cuando pasa algo que vale marcar. Cada uno revela una curiosidad nueva de tu genoma.',
+      cta:'Cómo aparecen', fn:"alert('Los cristales no se ganan haciendo tareas. Aparecen cuando pasa algo que vale ser marcado — cerrar el día entero es uno de esos momentos.')"};
   }
   row.style.setProperty('--bc', cfg.c);
   row.innerHTML = `
@@ -10395,6 +10561,7 @@ function setTrophies(n){
   buildAstros(revealed);
   if(revealed.length && STATE.trophies > old) playDive();
 }
+window.__setMapTrophies = setTrophies;
 document.getElementById('devTPlus').addEventListener('click', ()=> setTrophies(STATE.trophies+1));
 document.getElementById('devTMinus').addEventListener('click', ()=> setTrophies(STATE.trophies-1));
 
