@@ -143,14 +143,17 @@
 
   function pushPerfil(){
     var uid = userId(); if(!uid) return Promise.resolve(false);
-    return upsert('perfiles', [{
-      id: uid,
-      nombre: ls('lxy_user_name'),
-      avatar: ls('lxy_avatar'),
-      tier: ls('lxy_user_tier') || 'free',
-      genoma_estado: ls('lxy_genome_state') || 'none',
-      actualizado_en: new Date().toISOString()
-    }]);
+    return reqAuth('/rest/v1/perfiles?id=eq.' + uid, {
+      method: 'PATCH',
+      headers: { 'Prefer': 'return=minimal' },
+      body: {
+        nombre: ls('lxy_user_name'),
+        avatar: ls('lxy_avatar'),
+        tier: ls('lxy_user_tier') || 'free',
+        genoma_estado: ls('lxy_genome_state') || 'none',
+        actualizado_en: new Date().toISOString()
+      }
+    }).then(function(r){ return r.ok; }).catch(function(){ return false; });
   }
 
   function pushDia(){
@@ -187,7 +190,12 @@
     var opens = jparse(ls('lxy_opens'), []);
     if(!opens.length) return Promise.resolve(true);
     var hi = parseInt(ls(K_OPENS_HI) || '0', 10);
-    var nuevas = opens.filter(function(t){ return t > hi; });
+    var vistas = {};
+    var nuevas = opens.filter(function(t){
+      if(t <= hi || vistas[t]) return false;
+      vistas[t] = 1;
+      return true;
+    });
     if(!nuevas.length) return Promise.resolve(true);
     return upsert('aperturas', nuevas.map(function(t){
       return { usuario: uid, momento: new Date(t).toISOString() };
