@@ -25,3 +25,5 @@ find dist -type f | sort | sed 's/^/  /'
 echo
 echo "Total: $(du -sh dist | cut -f1)"
 echo "MD5 Home.html: $(md5 -q dist/Home.html)"
+
+# Para publicar:  sh build-pwa.sh && sh deploy.sh
