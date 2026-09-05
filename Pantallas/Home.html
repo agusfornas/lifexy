@@ -221,11 +221,48 @@ window.LXY_SENSORS = (function(){
     return s ? s.hayLuz : true;
   }
 
+  // ---------- ambiente ----------
+  /* Calidad del aire real de la ubicacion (Open-Meteo, sin clave). El indice
+     europeo ya viene en una escala donde mas alto es peor, que es exactamente
+     como esta definida "Carga ambiental": una stat invertida donde el valor es
+     la cantidad del fenomeno. Mapea directo, sin inventar nada.
+     Se guarda una hora: el aire no cambia cada vez que abris la app. */
+  var K_AMB = 'lxy_ambiente';
+
+  function ambienteGuardado(){
+    try{
+      var a = JSON.parse(localStorage.getItem(K_AMB) || 'null');
+      if(a && (Date.now() - a.ts) < 3600000) return a;
+      return null;
+    }catch(e){ return null; }
+  }
+
+  function pedirAmbiente(){
+    var g = location();
+    if(!g) return Promise.resolve(null);
+    var guardado = ambienteGuardado();
+    if(guardado) return Promise.resolve(guardado);
+    var url = 'https://air-quality-api.open-meteo.com/v1/air-quality?latitude=' + g.lat +
+              '&longitude=' + g.lon + '&current=european_aqi,pm2_5,uv_index';
+    return fetch(url).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+      if(!d || !d.current) return null;
+      var a = {
+        aqi: d.current.european_aqi,
+        pm25: d.current.pm2_5,
+        uv: d.current.uv_index,
+        ts: Date.now()
+      };
+      try{ localStorage.setItem(K_AMB, JSON.stringify(a)); }catch(e){}
+      return a;
+    }).catch(function(){ return null; });
+  }
+
   logOpen();   // se registra al abrir, antes de que se dibuje nada
 
   return { logOpen:logOpen, opens:read, regularity:regularity,
            daysSinceLast:daysSinceLast, firstOpenPerDay:firstOpenPerDay, stats:stats,
-           setLocation:setLocation, location:location, sun:sun, isDaylight:isDaylight };
+           setLocation:setLocation, location:location, sun:sun, isDaylight:isDaylight,
+           ambiente:pedirAmbiente, ambienteGuardado:ambienteGuardado };
 })();
 </script>
 <title>LifeXY — Home</title>
@@ -7303,6 +7340,24 @@ window.addEventListener('deviceorientation',function(e){
       Object.keys(g.stats).forEach(function(sk){ g.stats[sk].source = 'semilla'; });
     });
     try{
+      /* El aire llega por red, despues de que userState ya se armo. Cuando
+         aparece, se aplica y se vuelve a dibujar el grupo. */
+      window.__lxyAplicarAmbiente = function(amb){
+        if(!amb || typeof amb.aqi !== 'number') return;
+        var st = userState.groups.entorno.stats['Carga ambiental'];
+        if(!st) return;
+        st.value  = Math.max(0, Math.min(100, Math.round(amb.aqi)));
+        st.source = 'medido';
+        st.state  = valueToStateLabel(st.invert ? (100 - st.value) : st.value);
+        recalcGroup('entorno');
+        try{ renderGroups(); }catch(e){}
+      };
+      if(window.LXY_SENSORS && window.LXY_SENSORS.ambiente){
+        var guardado = window.LXY_SENSORS.ambienteGuardado();
+        if(guardado) window.__lxyAplicarAmbiente(guardado);
+        window.LXY_SENSORS.ambiente().then(function(a){ window.__lxyAplicarAmbiente(a); });
+      }
+
       var reg = window.LXY_SENSORS && window.LXY_SENSORS.regularity();
       if(reg){
         var st = userState.groups.ritmo.stats['Regularidad horaria'];
