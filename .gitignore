@@ -13,3 +13,6 @@ dist/
 
 # Claves y passwords locales (nunca al repo)
 .secrets/
+
+# Material viejo: pantallas anteriores, anexos y zips. Vive solo en local.
+_archivo/
