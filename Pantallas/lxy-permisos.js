@@ -108,11 +108,62 @@
     });
   }
 
+  /* ---------- interruptor de fuentes ----------
+   * El navegador no deja revocar un permiso por codigo: una vez que dijiste
+   * que si, el sistema sigue diciendo que si. Asi que "apagar" una fuente
+   * aqui significa que LifeXY deja de usarla, y eso lo tenemos que honrar
+   * nosotros en cada punto de lectura. Es una promesa que cumple la app, no
+   * el sistema operativo, y por eso vive en un solo lugar.
+   *
+   * Encendido = intentamos leerla (pidiendo el permiso si hace falta).
+   * Apagado   = no la leemos, aunque el permiso siga concedido.
+   */
+  var K_FUENTES = 'lxy_fuentes';
+  var POR_DEFECTO = { ubicacion:true, movimiento:true, notificaciones:true, genetica:true };
+
+  function fuentes(){
+    var g = {};
+    try{ g = JSON.parse(localStorage.getItem(K_FUENTES) || '{}'); }catch(e){}
+    var out = {};
+    for(var k in POR_DEFECTO) out[k] = (k in g) ? !!g[k] : POR_DEFECTO[k];
+    return out;
+  }
+  function fuente(k){ return !!fuentes()[k]; }
+
+  /* Encender pide el permiso de verdad y devuelve si quedo utilizable.
+     Si el sistema lo niega, la fuente queda apagada: mostrar el interruptor
+     encendido cuando el dato no puede llegar seria mentir. */
+  function setFuente(k, on){
+    function persistir(v){
+      try{
+        var g = {};
+        try{ g = JSON.parse(localStorage.getItem(K_FUENTES) || '{}'); }catch(e){}
+        g[k] = !!v;
+        localStorage.setItem(K_FUENTES, JSON.stringify(g));
+      }catch(e){}
+      return !!v;
+    }
+    if(!on) return Promise.resolve(persistir(false));
+
+    var pedir = k === 'ubicacion'      ? pedirUbicacion() :
+                k === 'notificaciones' ? pedirNotificaciones() :
+                k === 'movimiento'     ? Promise.all([pedirMovimiento(), pedirOrientacion()])
+                                          .then(function(r){ return r[0] || r[1]; }) :
+                Promise.resolve(true);   // genetica no depende del sistema
+    return pedir.then(function(ok){ return persistir(ok); })
+                .catch(function(){ return persistir(false); });
+  }
+
   window.LXY_PERMISOS = {
     pedirTodo: pedirTodo,
+    pedirMovimiento: pedirMovimiento,
+    pedirOrientacion: pedirOrientacion,
     pedirUbicacion: pedirUbicacion,
     pedirNotificaciones: pedirNotificaciones,
     estado: estado,
-    instalada: instalada
+    instalada: instalada,
+    fuentes: fuentes,
+    fuente: fuente,
+    setFuente: setFuente
   };
 })();

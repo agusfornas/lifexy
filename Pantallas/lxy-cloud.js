@@ -33,6 +33,29 @@
   function setSession(s){ s ? lsSet(K_SESSION, JSON.stringify(s)) : lsDel(K_SESSION); }
   function userId(){ var s = session(); return s && s.user && s.user.id; }
 
+  /* El onboarding guarda la fecha como dd/mm/aaaa porque son tres campos
+     sueltos en pantalla. Postgres quiere aaaa-mm-dd. Traducimos en el borde,
+     que es el unico lugar donde el formato importa. */
+  function dobAISO(v){
+    var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(v || '').trim());
+    if(!m) return null;
+    var d = +m[1], mes = +m[2], anio = +m[3];
+    /* Que el patron calce no alcanza: los tres campos del onboarding son
+       numericos sueltos y aceptan 32/13/1990. Postgres rechazaria esa fecha,
+       y como el perfil sube en un unico PATCH, una fecha imposible tiraba
+       abajo la subida entera sin decir nada. Ante la duda no mandamos la
+       columna: perder un dato es mejor que perderlos todos. */
+    if(mes < 1 || mes > 12 || d < 1 || d > 31 || anio < 1900) return null;
+    var prueba = new Date(Date.UTC(anio, mes - 1, d));
+    if(prueba.getUTCFullYear() !== anio || prueba.getUTCMonth() !== mes - 1 ||
+       prueba.getUTCDate() !== d) return null;   // 31 de febrero y compania
+    return m[3] + '-' + m[2].padStart(2,'0') + '-' + m[1].padStart(2,'0');
+  }
+  function dobDesdeISO(v){
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || '').trim());
+    return m ? (m[3] + '/' + m[2] + '/' + m[1]) : '';
+  }
+
   function hoy(){
     var d = new Date();
     return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -100,7 +123,13 @@
       body: JSON.stringify({ email: email, password: password })
     }).then(function(r){ return r.json(); })
       .then(function(d){
-        if(d && d.access_token){ setSession(d); return { ok:true, user:d.user }; }
+        if(d && d.access_token){
+          setSession(d);
+          // Que Ajustes tenga el correo real desde el primer segundo, sin
+          // esperar al pull.
+          if(d.user && d.user.email) lsSet('lxy_user_email', d.user.email);
+          return { ok:true, user:d.user };
+        }
         return { ok:false, error: mensajeDeError(d) };
       }).catch(function(){ return { ok:false, error:'sin_conexion' }; });
   }
@@ -113,6 +142,51 @@
       req('/auth/v1/logout', { method:'POST' }).catch(function(){});
     }
     return Promise.resolve(true);
+  }
+
+  /* Borrado real, no un vaciado de localStorage disfrazado.
+
+     El camino bueno es la edge function eliminar-cuenta: corre con
+     service_role del lado del servidor y borra la fila de auth.users, que es
+     lo unico que el navegador no puede tocar. Como las cuatro tablas cuelgan
+     de auth.users con `on delete cascade`, esa sola baja se lleva perfil,
+     dias, cristales y aperturas.
+
+     Si la funcion no esta desplegada o no contesta, no dejamos a la persona
+     sin salida: borramos a mano lo que RLS si nos deja (las cuatro tablas, en
+     orden hijo -> padre) y cerramos sesion igual. En ese caso queda viva la
+     credencial de acceso, y borrarTodo lo dice en su respuesta para que quien
+     llame no prometa mas de lo que paso. */
+  function borrarTablas(uid){
+    var rutas = [
+      '/rest/v1/aperturas?usuario=eq.' + uid,
+      '/rest/v1/cristales?usuario=eq.' + uid,
+      '/rest/v1/dias?usuario=eq.' + uid,
+      '/rest/v1/perfiles?id=eq.' + uid
+    ];
+    function siguiente(i, ok){
+      if(i >= rutas.length) return Promise.resolve(ok);
+      return reqAuth(rutas[i], { method:'DELETE', headers:{ 'Prefer':'return=minimal' } })
+        .then(function(r){ return siguiente(i + 1, ok && r.ok); })
+        .catch(function(){ return siguiente(i + 1, false); });
+    }
+    return siguiente(0, true);
+  }
+
+  function borrarTodo(){
+    var uid = userId();
+    if(!uid) return Promise.resolve({ ok:false, completo:false });
+
+    function cerrar(res){ return signOut().then(function(){ return res; }); }
+
+    return reqAuth('/functions/v1/eliminar-cuenta', { method:'POST', body:{} })
+      .then(function(r){
+        if(r.ok) return cerrar({ ok:true, completo:true });
+        return borrarTablas(uid).then(function(ok){ return cerrar({ ok:ok, completo:false }); });
+      })
+      .catch(function(){
+        return borrarTablas(uid).then(function(ok){ return cerrar({ ok:ok, completo:false }); });
+      });
   }
 
   // Los mensajes de Supabase vienen en ingles; los que el usuario puede llegar
@@ -141,19 +215,51 @@
     }).then(function(r){ return r.ok; }).catch(function(){ return false; });
   }
 
+  /* El perfil sube en un unico PATCH, y Postgres rechaza el PATCH ENTERO si una
+     sola columna no existe (42703). O sea: una migracion sin aplicar no rompia
+     la foto, rompia la sincronizacion completa del perfil — nombre, plan y
+     fecha incluidos — y en silencio, porque el .catch se lo tragaba.
+
+     Ahora, si la base dice que no conoce una columna, la sacamos del cuerpo y
+     reintentamos. La app queda al dia con lo que la base si tiene y se completa
+     sola el dia que la migracion corra, sin necesitar una version nueva del
+     cliente. Mismo criterio que la fecha de nacimiento: perder un dato es mejor
+     que perderlos todos. */
+  var COLUMNA_FALTANTE = /column\s+"?(?:\w+\.)?(\w+)"?\s+does not exist/i;
+
   function pushPerfil(){
     var uid = userId(); if(!uid) return Promise.resolve(false);
-    return reqAuth('/rest/v1/perfiles?id=eq.' + uid, {
-      method: 'PATCH',
-      headers: { 'Prefer': 'return=minimal' },
-      body: {
-        nombre: ls('lxy_user_name'),
-        avatar: ls('lxy_avatar'),
-        tier: ls('lxy_user_tier') || 'free',
-        genoma_estado: ls('lxy_genome_state') || 'none',
-        actualizado_en: new Date().toISOString()
-      }
-    }).then(function(r){ return r.ok; }).catch(function(){ return false; });
+    var cuerpo = {
+      nombre: ls('lxy_user_name'),
+      avatar: ls('lxy_avatar'),
+      foto: ls('lxy_foto'),
+      goco_nombre: ls('lxy_goco_name'),
+      fecha_nacimiento: dobAISO(ls('lxy_user_dob')),
+      tier: ls('lxy_user_tier') || 'free',
+      genoma_estado: ls('lxy_genome_state') || 'none',
+      actualizado_en: new Date().toISOString()
+    };
+
+    // Un intento por columna que pueda faltar, y ni uno mas: si el 400 es por
+    // otra cosa, no tiene sentido seguir mandando el mismo cuerpo.
+    function intentar(restantes){
+      return reqAuth('/rest/v1/perfiles?id=eq.' + uid, {
+        method: 'PATCH',
+        headers: { 'Prefer': 'return=minimal' },
+        body: cuerpo
+      }).then(function(r){
+        if(r.ok) return true;
+        if(r.status !== 400 || restantes <= 0) return false;
+        return r.json().then(function(d){
+          var m = COLUMNA_FALTANTE.exec((d && d.message) || '');
+          var col = m && m[1];
+          if(!col || !(col in cuerpo)) return false;
+          delete cuerpo[col];
+          return intentar(restantes - 1);
+        }).catch(function(){ return false; });
+      }).catch(function(){ return false; });
+    }
+    return intentar(Object.keys(cuerpo).length);
   }
 
   function pushDia(){
@@ -216,9 +322,63 @@
   }
 
   // ---------- bajar ----------
-  /* Se usa al entrar en un telefono nuevo o despues de que iOS limpie el
-     almacenamiento. Lo remoto solo pisa lo local cuando lo local esta vacio:
-     el dia que estas viviendo ahora vale mas que la copia del servidor. */
+  /* Antes lo remoto solo escribia cuando lo local estaba VACIO, y ademas nadie
+     llamaba a pull() fuera del login. Resultado: marcabas un gesto en el
+     telefono y en la tablet no aparecia nunca. Ahora se funden.
+
+     La regla de fusion es asimetrica a proposito: un gesto hecho en cualquier
+     dispositivo esta hecho, pero nada se des-completa por sincronizar. Si los
+     dos lados discrepan gana el que dice "si". El unico dato que se puede
+     perder asi es un des-marcado, y eso es preferible a que la app te borre
+     algo que hiciste. */
+  function mergeDia(dia){
+    if(!dia || dia.fecha !== hoy()) return;
+    var remoto = {
+      date: dia.fecha,
+      done: dia.gestos || [],
+      completed: !!dia.completo,
+      crystal: dia.cristal || null
+    };
+    var local = jparse(ls('lxy_last'), null);
+
+    if(!local || local.date !== hoy()){ lsSet('lxy_last', JSON.stringify(remoto)); }
+    else {
+      var n = Math.max((local.done || []).length, remoto.done.length);
+      var done = [];
+      for(var i = 0; i < n; i++) done[i] = (local.done && local.done[i]) || remoto.done[i] ? 1 : 0;
+      local.done = done;
+      local.completed = done.length > 0 && done.every(Boolean);
+      if(!local.crystal && remoto.crystal) local.crystal = remoto.crystal;
+      lsSet('lxy_last', JSON.stringify(local));
+    }
+
+    // El Home ya esta pintado: avisarle para que repinte sin recargar.
+    if(typeof window.__lxyMergeDia === 'function'){
+      try{ window.__lxyMergeDia(jparse(ls('lxy_last'), null)); }catch(e){}
+    }
+  }
+
+  // Los cristales se funden por id: son inmutables y no se borran solos.
+  function mergeCristales(remotos){
+    if(!remotos || !remotos.length) return;
+    var locales = jparse(ls('lxy_cristales'), []);
+    var vistos = {};
+    locales.forEach(function(c){ if(c && c.id) vistos[c.id] = 1; });
+    var sumados = 0;
+    remotos.forEach(function(r){
+      var c = r.datos || {};
+      if(!c.id || vistos[c.id]) return;
+      vistos[c.id] = 1;
+      locales.push(c);
+      sumados++;
+    });
+    if(!sumados) return;
+    lsSet('lxy_cristales', JSON.stringify(locales));
+    lsSet('lxy_trofeos', String(locales.length));
+    if(typeof window.__setMapTrophies === 'function'){ try{ window.__setMapTrophies(locales.length); }catch(e){} }
+    if(typeof window.__renderVitrine === 'function'){ try{ window.__renderVitrine(); }catch(e){} }
+  }
+
   function pull(){
     var uid = userId(); if(!uid) return Promise.resolve(false);
     return Promise.all([
@@ -228,38 +388,58 @@
     ]).then(function(res){
       var perfil = res[0][0], cristales = res[1], dia = res[2][0];
 
+      /* El perfil SI es autoridad: nombre, avatar, plan y estado del genoma
+         pertenecen a la cuenta, no al telefono. Lo local solo los tiene
+         porque alguna vez los subio desde aca. */
+      /* El correo de la cuenta vive en auth.users, no en perfiles: es el unico
+         dato de identidad que el cliente no puede inventarse. */
+      var s = session();
+      if(s && s.user && s.user.email) lsSet('lxy_user_email', s.user.email);
       if(perfil){
-        if(perfil.nombre && !ls('lxy_user_name')) lsSet('lxy_user_name', perfil.nombre);
-        if(perfil.avatar && !ls('lxy_avatar'))    lsSet('lxy_avatar', perfil.avatar);
+        if(perfil.nombre)        lsSet('lxy_user_name', perfil.nombre);
+        if(perfil.avatar)        lsSet('lxy_avatar', perfil.avatar);
+        if(perfil.foto)          lsSet('lxy_foto', perfil.foto);
+        if(perfil.goco_nombre)   lsSet('lxy_goco_name', perfil.goco_nombre);
+        if(perfil.fecha_nacimiento) lsSet('lxy_user_dob', dobDesdeISO(perfil.fecha_nacimiento));
         if(perfil.tier)          lsSet('lxy_user_tier', perfil.tier);
         if(perfil.genoma_estado) lsSet('lxy_genome_state', perfil.genoma_estado);
+        if(typeof window.__lxyPerfilActualizado === 'function'){
+          try{ window.__lxyPerfilActualizado(); }catch(e){}
+        }
       }
-      if(cristales && cristales.length && !jparse(ls('lxy_cristales'), []).length){
-        var locales = cristales.map(function(c){ return c.datos || {}; }).filter(function(c){ return c.id; });
-        lsSet('lxy_cristales', JSON.stringify(locales));
-        lsSet('lxy_trofeos', String(locales.length));
-      }
-      if(dia && !ls('lxy_last')){
-        lsSet('lxy_last', JSON.stringify({
-          date: dia.fecha, done: dia.gestos || [],
-          completed: !!dia.completo, crystal: dia.cristal || null
-        }));
-      }
+      mergeCristales(cristales);
+      mergeDia(dia);
       return true;
     }).catch(function(){ return false; });
   }
 
   // ---------- arranque ----------
-  // Sincroniza al abrir, al volver a primer plano y al recuperar la red.
-  // Nada de esto es urgente, asi que va detras del render.
+  /* Sincronizar es ida Y vuelta. Subimos lo que hicimos aca y bajamos lo que
+     se hizo en otro lado; si solo subieramos, el segundo dispositivo se
+     quedaria mirando su propia copia para siempre. */
+  var bajando = false;
+  function pullThrottled(){
+    if(bajando || !userId() || !navigator.onLine) return Promise.resolve(false);
+    bajando = true;
+    return pull().then(function(v){ bajando = false; return v; })
+                 .catch(function(){ bajando = false; return false; });
+  }
+
+  function sincronizar(){
+    return syncNow().then(function(){ return pullThrottled(); });
+  }
+
   function agendar(){
     if(!userId()) return;
-    setTimeout(syncNow, 2500);
+    setTimeout(sincronizar, 2500);
   }
   window.addEventListener('load', agendar);
-  window.addEventListener('online', syncNow);
+  window.addEventListener('online', sincronizar);
   document.addEventListener('visibilitychange', function(){
+    // Al irse: subir lo de esta sesion. Al volver: bajar lo que paso mientras
+    // no estabas, que es exactamente el caso de "lo marque en el otro telefono".
     if(document.visibilityState === 'hidden') syncNow();
+    else pullThrottled();
   });
 
   window.LXY_CLOUD = {
@@ -269,8 +449,10 @@
     signUp: signUp,
     signIn: signIn,
     signOut: signOut,
+    borrarTodo: borrarTodo,
     sync: syncNow,
     pull: pull,
+    sincronizar: sincronizar,
     refresh: refresh
   };
 })();

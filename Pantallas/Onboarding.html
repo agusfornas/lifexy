@@ -340,15 +340,54 @@ function goLogin(){scrW.classList.remove('active');curScr='login';backBtn.classL
 function backToWelcomeFromLogin(){scrLogin.classList.remove('active');backBtn.classList.remove('visible');loginTitle.classList.remove('visible');loginSub.classList.remove('visible');loginMail.blur();loginPass.blur();document.querySelectorAll('#scrLogin .login-el').forEach(function(el){el.classList.remove('visible')});loginMail.value='';loginPass.value='';btnEnter.classList.add('disabled');hx.tsp=0.003;hx.tbo=0;hx.top=1;hx.tpr=1;curScr='welcome';setTimeout(function(){scrW.classList.add('active')},300)}
 function chkLogin(){var okMail=loginMail.value.includes('@')&&loginMail.value.includes('.'),okPass=loginPass.value.length>=6;if(okMail&&okPass)btnEnter.classList.remove('disabled');else btnEnter.classList.add('disabled')}
 loginMail.addEventListener('input',chkLogin);loginPass.addEventListener('input',chkLogin);
-function enterApp(){
-  /* La animacion de entrada dura 4,8s; el login viaja en paralelo y para
-     cuando termina el portal la sesion ya esta. */
-  if(window.LXY_CLOUD){
-    window.LXY_CLOUD.signIn(loginMail.value.trim(), loginPass.value).then(function(r){
-      if(r.ok) window.LXY_CLOUD.pull();
-    });
-  }
+/* Entrar EXIGE que la cuenta valide. Antes el portal arrancaba en paralelo y
+   se ejecutaba pasara lo que pasara: cualquier mail y contrasena abrian la
+   app. Ahora la animacion no empieza hasta que Supabase dice que si.
+   La demora de red se siente porque el boton se apaga, y el error se ve. */
+function portalFromLogin(){
   setTimeout(function(){finishOnboarding({returning:true});},4800);loginMail.blur();loginPass.blur();loginTitle.style.transition='opacity 0.5s ease';loginTitle.style.opacity='0';loginSub.style.transition='opacity 0.4s ease';loginSub.style.opacity='0';document.querySelectorAll('#scrLogin .login-el').forEach(function(el){el.style.transition='opacity 0.5s ease, transform 0.5s ease';el.style.opacity='0';el.style.transform='translateY(-14px)'});hx.tsp=0.04;hx.tbo=80;hx.top=0.7;hx.tpr=0.9;spawnFX(W/2,H/2,50);setTimeout(function(){sndPortal()},300);portalOverlay.classList.add('active');setTimeout(function(){hx.tsp=0.006;hx.tbo=15;scrLogin.classList.remove('active');portalText.textContent='Seguimos juntos.';portalSub.textContent='';portalMsg.classList.add('active');portalText.classList.add('visible')},2200);setTimeout(function(){hx.tsp=0.0035;hx.tbo=0;hx.top=0.4;portalText.style.transition='opacity 0.8s ease';portalText.style.opacity='0';setTimeout(function(){portalOverlay.classList.remove('active');portalMsg.classList.remove('active')},1000)},4500)}
+
+function loginFallo(msg){
+  btnEnter.classList.remove('disabled');
+  btnEnter.dataset.busy='';
+  btnEnter.querySelector('span').textContent='Entrar';
+  showToast(msg, 3400);
+}
+
+function enterApp(){
+  if(btnEnter.dataset.busy==='1') return;
+  /* Sin capa de nube no hay nada contra que validar: es el modo prototipo. */
+  if(!window.LXY_CLOUD){ portalFromLogin(); return; }
+
+  var mail = loginMail.value.trim();
+  btnEnter.dataset.busy='1';
+  btnEnter.classList.add('disabled');
+  btnEnter.querySelector('span').textContent='Entrando...';
+
+  window.LXY_CLOUD.signIn(mail, loginPass.value).then(function(r){
+    if(r.ok){
+      /* El pull trae el perfil y el dia de este usuario ANTES de que el Home
+         renderice, si no la primera pantalla muestra datos de nadie. */
+      return window.LXY_CLOUD.pull().catch(function(){}).then(function(){
+        portalFromLogin();
+      });
+    }
+    if(r.error === 'sin_conexion'){
+      /* Sin red no podemos verificar a nadie. Dejamos pasar solo si este
+         telefono ya tenia la sesion de ese mismo mail: ahi no estamos
+         creyendole a una contrasena, estamos reconociendo el dispositivo. */
+      var s = window.LXY_CLOUD.sesion();
+      var mismo = s && s.user && s.user.email &&
+                  s.user.email.toLowerCase() === mail.toLowerCase();
+      if(mismo){ portalFromLogin(); return; }
+      loginFallo('Necesitamos conexion para verificar tu cuenta.');
+      return;
+    }
+    loginFallo(r.error);
+  }).catch(function(){
+    loginFallo('No pudimos entrar. Intenta de nuevo.');
+  });
+}
 tap(btnEnter,function(){if(!btnEnter.classList.contains('disabled'))btnEnter.classList.add('pressed')},function(){btnEnter.classList.remove('pressed');if(btnEnter.classList.contains('disabled'))return;sndCont();enterApp()});
 tap(btnApple,function(){btnApple.classList.add('pressed')},function(){btnApple.classList.remove('pressed');sndCont();enterApp()});
 tap(btnGoogle,function(){btnGoogle.classList.add('pressed')},function(){btnGoogle.classList.remove('pressed');sndCont();enterApp()});

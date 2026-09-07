@@ -47,6 +47,15 @@ window.lxyHasGenome = function(){
   try{ return localStorage.getItem('lxy_genome_state') === 'loaded'; }catch(e){ return false; }
 };
 
+/* Atajo a los interruptores de Ajustes > Privacidad. Apagar una fuente ahi
+   tiene que cortar la lectura de verdad, no solo mover un switch: por eso
+   TODO punto que lee un sensor pasa antes por aca. Si el modulo de permisos
+   todavia no cargo, asumimos que si (la app funciona sin el). */
+window.lxyFuente = function(k){
+  try{ return window.LXY_PERMISOS ? window.LXY_PERMISOS.fuente(k) : true; }
+  catch(e){ return true; }
+};
+
 (function(){
   var povPrevio = '', povDesde = 0;
   window.__lxyPov = function(){
@@ -55,6 +64,23 @@ window.lxyHasGenome = function(){
     if(p !== povPrevio){ povPrevio = p; povDesde = Date.now(); }
     return p;
   };
+  /* ¿Vale la pena DIBUJAR esta pasada? __lxyLoop baja el ritmo cuando una
+     pantalla no se mira, pero el cuerpo del loop se seguia ejecutando igual: el
+     Mapa repintaba su canvas de pantalla completa cuatro veces por segundo
+     estando vos en el Home, y el Home repintaba los suyos estando vos en el
+     Mapa. Trabajo entero para nadie.
+
+     Con esto cada loop se saltea el dibujo y solo se re-agenda, que es lo que
+     ya hacia el anillo del Perfil (0.06 ms por pasada contra los 5 y 79 ms de
+     los otros dos). Durante el viaje entre pantallas se ven las dos, asi que
+     ahi dibujan todas. */
+  window.__lxyDibuja = function(pantalla){
+    if(document.hidden) return false;
+    if(!pantalla) return true;
+    if((Date.now() - povDesde) < 1400) return true;
+    return window.__lxyPov() === pantalla;
+  };
+
   window.__lxyLoop = function(fn, pantalla){
     var enTransicion = (Date.now() - povDesde) < 1400;
     if(!document.hidden && (enTransicion || !pantalla || window.__lxyPov() === pantalla)){
@@ -648,7 +674,10 @@ input, textarea, [contenteditable="true"]{
   opacity: .9;
 }
 #shootingStarsCanvas{opacity:0;transition:opacity 2s ease}
-.app{position:relative;width:100%;max-width:480px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-left:7vw;padding-right:7vw;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 104px);gap:18px;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+/* overscroll-behavior-y:none — sin esto el rebote de iOS arrastra el
+   contenedor mas alla de su contenido y deja ver el borde de las capas de
+   fondo. El tope del parallax (mas abajo) resuelve la otra mitad del corte. */
+.app{position:relative;width:100%;max-width:480px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-left:7vw;padding-right:7vw;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 104px);gap:18px;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:none}
 
 /* ===== MODO ÉXTASIS (día completo) ===== */
 body.ecstasy{transition:background 2s ease}
@@ -2462,6 +2491,25 @@ body.lxy-quieto:not(.chat-open) .chat-screen *{
   -webkit-backdrop-filter:none !important;
 }
 
+/* Mismo razonamiento que el de arriba, para las animaciones CSS. Hay 136
+   animaciones infinitas en el documento y las de un panel que no se mira
+   siguen latiendo igual: el compositor las recalcula frame a frame para nadie.
+   Se pausan, no se cancelan, asi que al volver siguen donde estaban.
+   Otra vez solo en reposo: durante el viaje entre pantallas se ven las dos. */
+body.lxy-quieto:not(.pov-perfil) .pov-panel-perfil *,
+body.lxy-quieto:not(.pov-mapa)   .pov-panel-mapa *,
+body.lxy-quieto:not(.pov-hoy)    .pov-panel-hoy *,
+body.lxy-quieto:not(.chat-open)  .chat-screen *{
+  animation-play-state: paused !important;
+}
+
+/* El ritual de bienvenida Plus es un overlay de pantalla completa con noventa
+   estrellas animadas y tres degradados. Se ve UNA vez, despues de comprar,
+   pero como se oculta con opacity:0 y no con display, el navegador lo seguia
+   animando y componiendo siempre. content-visibility saltea el subarbol
+   entero mientras no esta en escena. */
+.seal-welcome:not(.show){ content-visibility: hidden; }
+
 .pw-locked{opacity:.6;pointer-events:none;user-select:none}
 .pw-locked .pw-text{filter:blur(6px)}
 .pw-lock-msg{margin-top:14px;padding:14px;border-radius:var(--r-sm);background:rgba(170,150,255,.06);border:1px solid rgba(170,150,255,.16);text-align:center}
@@ -2819,14 +2867,17 @@ body.pov-perfil .pov-edge-left{ opacity: 1; }
   --nav-sat: 1.8;         /* saturación — revive el color que pasa por detrás */
   --nav-rim: .16;         /* fuerza del brillo de luz superior (el "filo" del cristal) */
 }
-/* Estado CONDENSADO — al scrollear hacia abajo, la barra se achica a compacto */
-.lxy-navbar.condensed{
-  --nav-item-w: 52px;
-  --nav-item-h: 44px;
-  --nav-icon: 23px;
-  --nav-pad: 6px;
-  --nav-radius: 24px;
-}
+/* Estado CONDENSADO — al scrollear hacia abajo, la barra se achica a compacto.
+   OJO: se hace con transform, NO cambiando ancho/alto/padding. La version
+   anterior animaba width y height de cada item y de cada SVG: eso obliga a
+   recalcular layout en cada frame Y a recomponer el backdrop-filter de 30px
+   de la capsula. Por eso la barra temblaba al scrollear. Un scale es puro
+   compositor: no toca layout ni el blur. */
+/* Sin will-change a proposito: la barra ya tiene transform y el backdrop-filter
+   de la capsula es sensible a que le cambien el contexto de composicion. La
+   transicion del scale ya va por GPU sin ayuda. */
+.lxy-navbar{ --nav-scale: 1; }
+.lxy-navbar.condensed{ --nav-scale: .84; }
 .lxy-navbar{
   position: fixed;
   left: 50%;
@@ -2834,7 +2885,8 @@ body.pov-perfil .pov-edge-left{ opacity: 1; }
      0px = pegada al borde real (igual en Visor y móvil).
      Para respetar la barrita del gesto en iPhone: poné env(safe-area-inset-bottom). */
   bottom: calc(var(--nav-bottom) + var(--nav-safe, 0px));
-  transform: translateX(-50%);
+  transform: translateX(-50%) scale(var(--nav-scale, 1));
+  transform-origin: 50% 100%;
   z-index: 9000;
   pointer-events: auto;
   transition: opacity .4s ease, transform .45s cubic-bezier(.32,1.3,.55,1);
@@ -2860,7 +2912,8 @@ body.chat-open .chat-input-wrap{
     0 2px 10px rgba(0,0,0,.25),
     inset 0 1px 0 rgba(255,255,255, var(--nav-rim)),
     inset 0 -1px 1px rgba(0,0,0,.22);
-  transition: padding .36s cubic-bezier(.4,.8,.3,1), border-radius .36s ease;
+  /* Sin transiciones de padding ni de border-radius: la escala ya cambia el
+     tamano y estas solo agregaban recalculo de layout por frame. */
 }
 /* Highlight perlado superior — luz cayendo desde arriba */
 .lxy-nav::before{
@@ -2898,8 +2951,7 @@ body.chat-open .chat-input-wrap{
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   color: rgba(206,216,238,.5);
-  transition: color .32s ease, transform .18s cubic-bezier(.34,1.56,.64,1),
-    width .36s cubic-bezier(.4,.8,.3,1), height .36s cubic-bezier(.4,.8,.3,1);
+  transition: color .32s ease, transform .18s cubic-bezier(.34,1.56,.64,1);
 }
 .lxy-nav-item svg{
   width: var(--nav-icon); height: var(--nav-icon);
@@ -2908,8 +2960,7 @@ body.chat-open .chat-input-wrap{
   stroke-width: 1.75;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: filter .32s ease,
-    width .36s cubic-bezier(.4,.8,.3,1), height .36s cubic-bezier(.4,.8,.3,1);
+  transition: filter .32s ease;
 }
 .lxy-nav-item:active{ transform: scale(.86); }
 .lxy-nav-item.active{ color: rgba(245,248,255,.98); }
@@ -3051,6 +3102,32 @@ body.pov-perfil .swipe-chevrons{
 
 
 /* ================= PERFIL (mergeado desde Perfil.html) — keyframes enterFade/enterLeft renombrados a pf- ================= */
+/* ===== AURA DEL SIMBOLO =====
+   El avatar no es decoracion: se elige una vez, alimenta el tono de GoCopilot
+   y no se cambia. Que la cabecera del Perfil tenga SU color hace visible esa
+   pertenencia cada vez que entras.
+
+   Va de borde a borde, por eso los -7vw: .app tiene ese padding lateral y una
+   posicion absoluta se resuelve contra la caja de padding, no contra el borde
+   real. La mascara la disuelve antes del anillo orbital para que no compita
+   con las cards. */
+.aura-avatar{
+  position:absolute; top:0; left:-7vw; right:-7vw; height:420px;
+  z-index:0; pointer-events:none;
+  background:
+    radial-gradient(120% 78% at 50% 30%, rgba(var(--aura-tint,120,60,190),.30) 0%, rgba(var(--aura-tint,120,60,190),.10) 42%, transparent 72%),
+    linear-gradient(180deg, rgba(var(--aura-tint,120,60,190),.20) 0%, rgba(var(--aura-tint,120,60,190),.06) 45%, transparent 100%);
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 52%,transparent 100%);
+  mask-image:linear-gradient(180deg,#000 0%,#000 52%,transparent 100%);
+  opacity:0; animation:pf-enterFade 1.4s ease .15s forwards;
+}
+.aura-trama{position:absolute;inset:0;color:rgba(var(--aura-tint,120,60,190),.5);opacity:.42}
+.aura-trama svg{width:100%;height:100%;display:block}
+
+/* El contenido va por encima del aura. Sin esto la pintarian ellos a ella:
+   un absoluto con z-index 0 se dibuja despues del flujo normal. */
+.top-bar, .portrait{position:relative;z-index:1}
+
 .top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;opacity:0;animation:pf-enterFade .8s ease .1s forwards}
 .back-btn{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(12px);transition:transform .12s}
 .back-btn:active{transform:scale(.9)}
@@ -3072,8 +3149,13 @@ body.pov-perfil .swipe-chevrons{
 
 .portrait-name{font-size:30px;font-weight:300;letter-spacing:-.8px;background:linear-gradient(135deg,rgba(245,248,255,1),rgba(180,200,255,.9));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;line-height:1}
 
-/* ===== RING ORBITAL ===== */
-.orbit-stage-wrap{position:relative;width:100vw;max-width:480px;margin-left:calc(-7vw);margin-right:calc(-7vw);height:240px;margin-top:8px;margin-bottom:14px;opacity:0;animation:pf-enterFade 1.1s ease .4s forwards;
+/* ===== RING ORBITAL =====
+   flex:0 0 240px NO es decorativo. .app es un flex column y este wrap es su
+   unico hijo con altura fija: cuando el contenido no entraba en la pantalla,
+   flexbox lo encogia a el solo (240px -> 86px) y el anillo quedaba recortado
+   arriba y abajo, cortando las cards por la mitad. Sin encogerse, el que cede
+   es el scroll de .app, que para eso tiene overflow-y:auto. */
+.orbit-stage-wrap{position:relative;width:100vw;max-width:480px;margin-left:calc(-7vw);margin-right:calc(-7vw);height:240px;flex:0 0 240px;margin-top:8px;margin-bottom:14px;opacity:0;animation:pf-enterFade 1.1s ease .4s forwards;
   -webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.3) 8%,rgba(0,0,0,.85) 18%,#000 28%,#000 72%,rgba(0,0,0,.85) 82%,rgba(0,0,0,.3) 92%,transparent 100%);
           mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.3) 8%,rgba(0,0,0,.85) 18%,#000 28%,#000 72%,rgba(0,0,0,.85) 82%,rgba(0,0,0,.3) 92%,transparent 100%)
 }
@@ -3083,7 +3165,7 @@ body.pov-perfil .swipe-chevrons{
 
 .orbit-ring{position:absolute;top:50%;left:50%;width:1px;height:1px;transform-style:preserve-3d}
 
-.orbit-card{position:absolute;top:0;left:0;width:100px;height:120px;margin-left:-50px;margin-top:-60px;border-radius:14px;background:rgba(22,24,38,.72);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.12);box-shadow:0 8px 24px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.1);padding:11px 10px 10px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;transform-style:preserve-3d}
+.orbit-card{position:absolute;top:0;left:0;width:100px;height:120px;margin-left:-50px;margin-top:-60px;border-radius:14px;background:rgba(22,24,38,.72);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.12);box-shadow:0 8px 24px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.1);padding:11px 10px 10px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;transform-style:preserve-3d;transition:filter .3s ease}
 .orbit-card::before{content:'';position:absolute;top:0;left:12px;right:12px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent)}
 .orbit-card-dim{display:flex;align-items:center;gap:5px;font-size:8px;color:var(--dim-color);letter-spacing:1.5px;text-transform:uppercase;font-weight:500}
 .orbit-card-dim::before{content:'';width:4px;height:4px;border-radius:50%;background:var(--dim-color);box-shadow:0 0 6px var(--dim-color)}
@@ -3199,6 +3281,73 @@ body.pov-perfil .swipe-chevrons{
 .drawer-item-value{font-size:12px;color:rgba(180,200,240,.5);font-weight:300;display:flex;align-items:center;gap:8px;line-height:1.4}
 .drawer-item-value svg{width:10px;height:10px;stroke:rgba(180,200,240,.4);stroke-width:2;fill:none;stroke-linecap:round}
 .drawer-item.danger .drawer-item-label{color:rgba(240,160,150,.85)}
+/* Nota bajo la etiqueta: dice QUE se lee con esa fuente. Un interruptor sin
+   explicacion obliga a adivinar, y aca lo que se decide es que entra. */
+.drawer-item-note{display:block;font-size:11px;color:rgba(180,200,240,.42);font-weight:300;letter-spacing:0;margin-top:3px;line-height:1.35}
+.drawer-item-note:empty{display:none}
+.drawer-item.is-off{opacity:.5;cursor:default}
+.drawer-item.is-off:active{background:rgba(255,255,255,.03);transform:none}
+.drawer-toggle.pendiente{opacity:.45;pointer-events:none}
+
+/* ===== HOJA DE EDICION DEL PERFIL ===== */
+.edit-sheet{max-height:86vh;overflow-y:auto;overscroll-behavior-y:none}
+.edit-foto-row{display:flex;align-items:center;gap:18px;margin:18px 0 22px}
+.edit-foto{
+  width:76px;height:76px;flex:0 0 auto;border-radius:50%;overflow:hidden;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 6px 20px rgba(0,0,0,.35);
+  display:flex;align-items:center;justify-content:center;
+}
+.edit-foto img{width:100%;height:100%;object-fit:cover;display:block}
+.edit-foto svg{width:42px;height:42px}
+.edit-foto-acciones{display:flex;flex-direction:column;gap:8px;flex:1}
+.edit-btn{
+  padding:10px 16px;border-radius:50px;text-align:center;cursor:pointer;
+  font-size:13px;letter-spacing:.2px;color:rgba(245,240,255,.95);
+  background:linear-gradient(135deg,rgba(180,150,240,.22),rgba(120,100,220,.18));
+  border:1px solid rgba(180,150,240,.32);transition:transform .12s;
+  -webkit-tap-highlight-color:transparent;
+}
+.edit-btn:active{transform:scale(.97)}
+.edit-btn.ghost{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1);color:rgba(200,215,240,.7)}
+.edit-btn.oculto{display:none}
+
+.edit-campo{display:block;margin-bottom:16px}
+.edit-label{display:block;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:rgba(180,200,240,.45);margin-bottom:8px;font-weight:500}
+.edit-input{
+  width:100%;box-sizing:border-box;padding:13px 15px;border-radius:14px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+  color:rgba(245,248,255,.96);font-size:14px;font-family:inherit;
+  outline:none;transition:border-color .25s ease,background .25s ease;
+  -webkit-appearance:none;appearance:none;
+}
+.edit-input:focus{border-color:rgba(150,180,255,.45);background:rgba(255,255,255,.06)}
+/* Safari pinta el date nativo con texto oscuro sobre el cristal */
+.edit-input[type="date"]{color-scheme:dark;min-height:46px}
+
+.edit-simbolo{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07)}
+.edit-simbolo-orbe{
+  width:46px;height:46px;flex:0 0 auto;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--av-bg);border:1px solid var(--av-border);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4);
+}
+.edit-simbolo-orbe svg{width:26px;height:26px}
+.edit-simbolo-nombre{font-size:14px;color:rgba(240,245,255,.92);margin-bottom:2px}
+.edit-simbolo-nota{font-size:11px;color:rgba(180,200,240,.42);line-height:1.35}
+.edit-guardar{
+  width:100%;margin-top:22px;padding:15px;border-radius:50px;text-align:center;cursor:pointer;
+  background:linear-gradient(135deg,rgba(180,150,240,.25),rgba(120,100,220,.2));
+  border:1px solid rgba(180,150,240,.35);color:rgba(245,240,255,.98);
+  font-size:14px;font-weight:500;letter-spacing:.3px;
+  box-shadow:0 6px 24px rgba(140,100,220,.2),inset 0 1px 0 rgba(255,255,255,.15);
+  transition:transform .12s;-webkit-tap-highlight-color:transparent;
+}
+.edit-guardar:active{transform:scale(.98)}
+
+/* La foto, cuando existe, llena el orbe del Perfil sin perder el cristal ni
+   el halo: sigue siendo el orbe de LifeXY, no una foto de perfil cualquiera. */
+.avatar-orb img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
 .drawer-toggle{position:relative;width:36px;height:20px;border-radius:20px;background:rgba(255,255,255,.08);transition:background .3s}
 .drawer-toggle::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:rgba(240,245,255,.8);transition:transform .3s}
 .drawer-toggle.on{background:rgba(130,180,255,.4)}
@@ -3223,7 +3372,7 @@ body.pov-perfil .swipe-chevrons{
 .plan-price{display:flex;align-items:baseline;gap:8px;margin-bottom:14px}
 .plan-price-amount{font-size:28px;font-weight:300;color:rgba(245,248,255,.98);letter-spacing:-.5px}
 .plan-price-period{font-size:12px;color:rgba(180,200,240,.5);font-weight:400}
-.plan-price-yearly{font-size:11px;color:rgba(180,210,255,.55);margin-bottom:14px;font-weight:400;letter-spacing:.1px}
+.plan-price-note{font-size:11px;color:rgba(180,210,255,.55);margin-bottom:14px;font-weight:400;letter-spacing:.1px}
 .plan-feature{font-size:12.5px;color:rgba(220,225,245,.78);margin-bottom:8px;padding-left:18px;position:relative;line-height:1.45;font-weight:300}
 .plan-feature::before{content:'';position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:50%;background:var(--feat-dot,rgba(200,215,240,.4))}
 .plan-card.featured .plan-feature::before{background:rgba(200,180,255,.7);box-shadow:0 0 6px rgba(200,180,255,.4)}
@@ -3231,9 +3380,17 @@ body.pov-perfil .swipe-chevrons{
 .plan-cta:active{transform:scale(.98)}
 .plan-cta.featured{background:linear-gradient(135deg,rgba(180,150,240,.3),rgba(120,100,220,.25));border:1px solid rgba(180,150,240,.4);color:rgba(245,240,255,.98);box-shadow:0 6px 24px rgba(140,100,220,.2),inset 0 1px 0 rgba(255,255,255,.15)}
 .plan-cta.disabled{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.05);color:rgba(200,215,240,.4);cursor:default}
+/* Estado "armado" del segundo toque: el control se vuelve rojo advertencia sin
+   cambiar de tamaño, para que el dedo no persiga un botón que se mueve. */
+.plan-cta.armado{background:linear-gradient(135deg,rgba(240,140,130,.24),rgba(200,90,90,.18));border-color:rgba(240,150,140,.42);color:rgba(255,225,220,.98);box-shadow:0 6px 24px rgba(200,90,90,.18),inset 0 1px 0 rgba(255,255,255,.15)}
+.drawer-logout.armado{color:rgba(240,160,150,.95)}
 /* Ocultar la nav bar (z-index 9000) cuando hay un overlay de Perfil abierto */
 body:has(#paywall.visible) .lxy-navbar,
 body:has(#plansModal.visible) .lxy-navbar,
+/* #editModal comparte la clase .plans-modal pero no el id: faltaba en esta
+   lista y la navbar (z 9000) flotaba encima de la hoja (z 3000) cada vez que
+   se abria tocando el orbe, con el drawer cerrado. */
+body:has(#editModal.visible) .lxy-navbar,
 body:has(#crystalModal.visible) .lxy-navbar,
 body:has(#drawer.open) .lxy-navbar{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(24px)}
 
@@ -3269,7 +3426,7 @@ body:has(#drawer.open) .lxy-navbar{opacity:0;pointer-events:none;transform:trans
 .map-scroll{
   position:relative;z-index:2;
   height:100vh;overflow-y:auto;overflow-x:hidden;
-  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-y:none;
 }
 .map-scroll::-webkit-scrollbar{display:none}
 
@@ -3278,8 +3435,12 @@ body:has(#drawer.open) .lxy-navbar{opacity:0;pointer-events:none;transform:trans
   position:sticky;top:0;z-index:20;
   padding:calc(env(safe-area-inset-top,0px) + 14px) 20px 14px;
   display:flex;align-items:center;gap:12px;
-  background:linear-gradient(180deg,rgba(6,8,15,.72) 0%,rgba(6,8,15,.35) 70%,transparent 100%);
-  backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+  background:linear-gradient(180deg,rgba(6,8,15,.86) 0%,rgba(6,8,15,.45) 70%,transparent 100%);
+  /* SIN backdrop-filter. Este header es sticky y queda justo encima de
+     .top-blur, que ya tiene el suyo. Dos backdrops apilados sobre un elemento
+     pegajoso rompen en WebKit: al scrollear el header se difumina a si mismo
+     (el titulo se ve borroso) y no vuelve, porque el snapshot del fondo no se
+     recalcula al soltar. El gradiente solo alcanza para separarlo del cosmos. */
 }
 .map-back{
   width:36px;height:36px;flex:0 0 auto;border-radius:50%;
@@ -3438,8 +3599,20 @@ body:has(#drawer.open) .lxy-navbar{opacity:0;pointer-events:none;transform:trans
 .seal-badge svg{width:11px;height:11px}
 
 /* astro bloqueado (sin genoma — Tipo B) */
-.astro-card.locked{opacity:.4;filter:saturate(.3)}
-.astro-card.locked .astro-gem{filter:grayscale(1) drop-shadow(0 0 6px rgba(150,160,180,.2))}
+/* Sin archivo genetico estas cards ya no son un hueco tapado: son LO que hay
+   para leer. Antes iban al 40% de opacidad, pensadas como siluetas vacias, y
+   ahora llevan una curiosidad real que tiene que poder leerse. Se distinguen
+   por la gema apagada y un borde mas frio, no por esconder el texto. */
+.astro-card.locked{opacity:.9;border-color:rgba(255,255,255,.06);background:rgba(18,20,32,.5)}
+.astro-card.locked .astro-gem{filter:grayscale(.85) drop-shadow(0 0 6px rgba(150,160,180,.25))}
+/* La curiosidad completa vive en la hoja de inmersion; en la card entra el
+   principio. Sin esto una card de 152px se estiraba diez lineas y rompia el
+   ritmo del descenso. */
+.astro-card.locked .astro-human{
+  color:var(--tx-soft);
+  display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;
+  overflow:hidden;
+}
 
 /* ============ OUTRO ============ */
 .track-outro{
@@ -3642,6 +3815,10 @@ body:has(#drawer.open) .lxy-navbar{opacity:0;pointer-events:none;transform:trans
   50%{opacity:.72;filter:grayscale(.35) blur(.5px) drop-shadow(0 0 15px rgba(var(--gc),.55))}
 }
 .astro-myst{font-size:10.5px;color:var(--tx-mute);font-style:italic;text-align:center;line-height:1.4;max-width:118px}
+/* Marca discreta en las cards sin archivo genetico: lo que se lee ahi es
+   cierto para cualquiera, y tiene que quedar claro que todavia no habla de
+   quien lo esta leyendo. */
+.astro-especie{font-size:9.5px;color:var(--tx-mute);letter-spacing:.08em;text-transform:lowercase;text-align:center;opacity:.72}
 .astro-proto{
   display:flex;align-items:center;gap:5px;font-size:9px;letter-spacing:.05em;text-transform:uppercase;
   color:rgba(150,190,240,.92);margin-top:3px;text-align:center;justify-content:center;line-height:1.3;
@@ -4186,12 +4363,20 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
     <div class="settings-btn" id="settingsBtn">Ajustes</div>
   </div>
 
+  <!-- AURA DEL SIMBOLO — el color del avatar tine la cabecera del Perfil.
+       Va como hermana del contenido y detras de el, nunca envolviendolo: el
+       orbe tiene backdrop-filter y un ancestro con transform o filter se lo
+       rompe. La trama se dibuja desde JS segun el simbolo elegido. -->
+  <div class="aura-avatar" id="auraAvatar" aria-hidden="true">
+    <div class="aura-trama" id="auraTrama"></div>
+  </div>
+
   <div class="portrait">
     <div class="portrait-avatar-wrap">
       <div class="enlace-halo" id="enlaceHalo"></div>
       <div class="avatar-orb" id="avatarOrb"></div>
     </div>
-    <div class="portrait-name" id="heroName">León</div>
+    <div class="portrait-name" id="heroName" hidden></div>
   </div>
 
   <div class="orbit-stage-wrap">
@@ -4588,7 +4773,7 @@ greetingSub.textContent=dias[now.getDay()]+' '+now.getDate()+' '+meses[now.getMo
     }).catch(function(){});
   }
   var MADRID=[40.4168,-3.7038];
-  if(navigator.geolocation){
+  if(navigator.geolocation && window.lxyFuente('ubicacion')){
     navigator.geolocation.getCurrentPosition(
       function(p){
         if(window.LXY_SENSORS) window.LXY_SENSORS.setLocation(p.coords.latitude, p.coords.longitude);
@@ -4723,6 +4908,7 @@ window.__helixSpeedPulse = function(){
 };
 function resizeAll(){W=window.innerWidth;H=window.innerHeight;hC.width=W*dpr;hC.height=H*dpr;hC.style.width=W+'px';hC.style.height=H+'px';hX.setTransform(dpr,0,0,dpr,0,0);hCX=W/2;bR=Math.min(W*.14,55);vS=H/cnt*2.4;hP=[];for(var i=0;i<cnt;i++)hP.push({ph:i%2===0?0:Math.PI,pi:Math.floor(i/2),sz:1.5+Math.random()*2,op:.15+Math.random()*.2,dr:Math.random()*.3-.15,accent:Math.random()<.15})}resizeAll();
 (function drawHelix(){
+  if(!window.__lxyDibuja('hoy')){ window.__lxyLoop(drawHelix, 'hoy'); return; }
   hX.clearRect(0,0,W,H);
   tm+=hx.sp*helixPulseMult;
   var r=bR+hx.bo,tH=H*1.6;
@@ -4761,16 +4947,45 @@ setAuraState('high');var auraStates=['high','mid','low'],auraIdx=0;setInterval(f
 var aC=document.getElementById('ambientCanvas'),aX=aC.getContext('2d');function resizeAmbient(){aC.width=W*dpr;aC.height=H*dpr;aC.style.width=W+'px';aC.style.height=H+'px';aX.setTransform(dpr,0,0,dpr,0,0)}resizeAmbient();
 var aOB=[{x:.15,y:.25,r:220,cH:[110,145,255],cL:[160,120,220],op:.055,sp:.00025,ph:0},{x:.75,y:.55,r:240,cH:[180,130,255],cL:[140,100,200],op:.05,sp:.0002,ph:2.2},{x:.45,y:.12,r:160,cH:[100,200,220],cL:[130,110,190],op:.04,sp:.00035,ph:4.1},{x:.85,y:.15,r:120,cH:[135,155,255],cL:[120,100,200],op:.035,sp:.0003,ph:1.5},{x:.25,y:.8,r:180,cH:[165,115,255],cL:[130,95,190],op:.045,sp:.00018,ph:3.3}];
 var stars=[];function initStars(){stars=[];var n=Math.round(Math.min(W,H)*.1);for(var i=0;i<n;i++){var l=Math.random();stars.push({x:Math.random()*W,y:Math.random()*H,sz:l<.6?.4+Math.random()*.6:.7+Math.random()*1.2,baseOp:l<.6?.06+Math.random()*.1:.1+Math.random()*.18,speed:.8+Math.random()*2,phase:Math.random()*Math.PI*2})}}initStars();
-(function drawAmbient(t){lerpAura();aX.clearRect(0,0,W,H);for(var i=0;i<aOB.length;i++){var o=aOB[i],h=aura.hue,cr=Math.round(o.cH[0]*(1-h)+o.cL[0]*h),cg=Math.round(o.cH[1]*(1-h)+o.cL[1]*h),cb=Math.round(o.cH[2]*(1-h)+o.cL[2]*h),cx=W*o.x+Math.sin(t*o.sp*aura.speedMult+o.ph)*W*.06,cy=H*o.y+Math.cos(t*o.sp*.7*aura.speedMult+o.ph)*H*.05,g=aX.createRadialGradient(cx,cy,0,cx,cy,o.r);g.addColorStop(0,'rgba('+cr+','+cg+','+cb+','+(o.op*aura.orbMult)+')');g.addColorStop(1,'rgba('+cr+','+cg+','+cb+',0)');aX.fillStyle=g;aX.fillRect(0,0,W,H)}var ts=t*.001;for(var i=0;i<stars.length;i++){var s=stars[i],tw=.5+.5*Math.sin(ts*s.speed+s.phase);aX.beginPath();aX.arc(s.x,s.y,s.sz,0,Math.PI*2);aX.fillStyle='rgba(220,225,240,'+(s.baseOp*tw*aura.starMult)+')';aX.fill()}window.__lxyLoop(drawAmbient, 'hoy')})(0);
+(function drawAmbient(t){if(!window.__lxyDibuja('hoy')){window.__lxyLoop(drawAmbient,'hoy');return}lerpAura();aX.clearRect(0,0,W,H);for(var i=0;i<aOB.length;i++){var o=aOB[i],h=aura.hue,cr=Math.round(o.cH[0]*(1-h)+o.cL[0]*h),cg=Math.round(o.cH[1]*(1-h)+o.cL[1]*h),cb=Math.round(o.cH[2]*(1-h)+o.cL[2]*h),cx=W*o.x+Math.sin(t*o.sp*aura.speedMult+o.ph)*W*.06,cy=H*o.y+Math.cos(t*o.sp*.7*aura.speedMult+o.ph)*H*.05,g=aX.createRadialGradient(cx,cy,0,cx,cy,o.r);g.addColorStop(0,'rgba('+cr+','+cg+','+cb+','+(o.op*aura.orbMult)+')');g.addColorStop(1,'rgba('+cr+','+cg+','+cb+',0)');aX.fillStyle=g;aX.fillRect(0,0,W,H)}var ts=t*.001;for(var i=0;i<stars.length;i++){var s=stars[i],tw=.5+.5*Math.sin(ts*s.speed+s.phase);aX.beginPath();aX.arc(s.x,s.y,s.sz,0,Math.PI*2);aX.fillStyle='rgba(220,225,240,'+(s.baseOp*tw*aura.starMult)+')';aX.fill()}window.__lxyLoop(drawAmbient, 'hoy')})(0);
 window.addEventListener('resize',function(){resizeAll();resizeAmbient();initStars()});
 // Reveal destellos
 var rvCv=document.getElementById('revealCanvas'),rvX=rvCv.getContext('2d'),rvCard=document.getElementById('revealCard'),rvText=document.getElementById('revealText'),rvEaster=document.getElementById('revealEaster'),rvW,rvH;
 function resizeRv(){var p=rvCv.parentElement;rvW=p.clientWidth;rvH=p.clientHeight||110;rvCv.width=rvW*dpr;rvCv.height=rvH*dpr;rvCv.style.width=rvW+'px';rvCv.style.height=rvH+'px';rvX.setTransform(dpr,0,0,dpr,0,0)}setTimeout(resizeRv,200);
+/* Las 1200 particulas de esta card cuestan ~5 ms por frame: son dos estrellas
+   de ocho segmentos cada una, dibujadas a mano. Es el loop mas caro del Home y
+   la card vive en el flujo del scroll, asi que la mitad del tiempo esta fuera
+   de pantalla. Mientras no se la vea, no se dibuja. */
+var rvALaVista = true;
+try{
+  new IntersectionObserver(function(entradas){
+    rvALaVista = entradas[entradas.length - 1].isIntersecting;
+  }, { rootMargin: '80px' }).observe(document.getElementById('revealCard'));
+}catch(e){}
+
+/* Las particulas tenues se agrupan por escalon de opacidad. Antes cada una
+   seteaba su propio fillStyle con un string 'rgba(...)' recien armado, y el
+   parseo de esos ~1100 colores era 1.4 de los 3 ms del loop — mas que la
+   fisica y que las estrellas juntas. Ahora son catorce seteos por frame.
+   El escalon vale 1/280 de alpha sobre valores de 0.004 a 0.043: la diferencia
+   no existe en pantalla. */
+var RV_PASOS=14, RV_COLORES=[], rvBx=[], rvBy=[], rvBn=new Int32Array(RV_PASOS);
+for(var _b=0; _b<RV_PASOS; _b++){
+  RV_COLORES.push('rgba(200,210,230,'+((_b+.5)/280)+')');
+  rvBx.push(new Float32Array(1200)); rvBy.push(new Float32Array(1200));
+}
+
 var rvN=1200,rvLN=Math.round(rvN*.08),rvD=new Float32Array(rvN*7),rvL=new Uint8Array(rvN),rvFlash=0,rvZoom={active:false,x:0,y:0,scale:1,tScale:1,trackIdx:0};
 for(var i=0;i<rvN;i++){var x=i*7;rvD[x]=Math.random()*320;rvD[x+1]=Math.random()*140;rvD[x+2]=(Math.random()-.5)*.06;rvD[x+3]=(Math.random()-.5)*.05;rvD[x+4]=Math.random()*6.28;rvD[x+5]=.4+Math.random()*1.2;rvD[x+6]=Math.random()*3.14;rvL[i]=i<rvLN?1:0}
 var rvC=['130,175,255','175,145,255','130,215,245','195,155,255'];
+/* rvStar arma un octagono rotado: save, translate, rotate, ocho lineTo, fill,
+   restore. Vale para las ~96 particulas "linked", que son las que se leen como
+   estrellas. Las otras ~1100 se dibujaban igual pero con radio 0.4-0.6 px:
+   ocho segmentos y un path nuevo para pintar medio pixel, mil cien veces por
+   frame. Esas van con un fillRect de 1x1, que a ese tamano da exactamente el
+   mismo pixel. */
 function rvStar(c,x,y,r,op,col,rot){c.save();c.translate(x,y);c.rotate(rot);c.beginPath();c.moveTo(0,-r);c.lineTo(r*.22,-r*.22);c.lineTo(r,0);c.lineTo(r*.22,r*.22);c.lineTo(0,r);c.lineTo(-r*.22,r*.22);c.lineTo(-r,0);c.lineTo(-r*.22,-r*.22);c.closePath();c.fillStyle='rgba('+col+','+op+')';c.fill();c.restore()}
-(function drawRv(t){if(rvW<10||rvH<10){window.__lxyLoop(drawRv, 'hoy');return}rvX.clearRect(0,0,rvW,rvH);var ts=t*.001;if(rvFlash>0)rvFlash-=.02;var tz=rvH*.25;rvX.save();if(rvZoom.active){rvZoom.scale+=(rvZoom.tScale-rvZoom.scale)*.04;var ti=rvZoom.trackIdx*7;rvZoom.x=rvD[ti];rvZoom.y=rvD[ti+1];rvX.translate(rvW/2,rvH/2);rvX.scale(rvZoom.scale,rvZoom.scale);rvX.translate(-rvZoom.x,-rvZoom.y)}for(var i=0;i<rvN;i++){var x=i*7;rvD[x]+=rvD[x+2];rvD[x+1]+=rvD[x+3];if(rvD[x]<0||rvD[x]>rvW)rvD[x+2]*=-1;if(rvD[x+1]<0||rvD[x+1]>rvH)rvD[x+3]*=-1;var px=rvD[x],py=rvD[x+1],ft=1;if(!rvZoom.active&&py>tz)ft=Math.max(.04,1-(py-tz)/(rvH-tz)*1.3);var tw=.5+.5*Math.sin(ts*rvD[x+5]+rvD[x+4]),rot=rvD[x+6]+ts*.2;if(rvL[i]){var col=rvC[i&3],fb=rvFlash>0?rvFlash*1.5:0,op=(.25+tw*.3+fb)*ft,sz=.9+tw*.5;if(rvZoom.active){op=.5+tw*.5;sz=1.2+tw*.6}if(op>.015){rvStar(rvX,px,py,sz+tw*.3,op*.06,col,rot);rvStar(rvX,px,py,sz,op,col,rot)}}else{var sz2=.4+Math.random()*.2,op2=(.025+tw*.018)*ft;if(rvZoom.active)op2=.01;if(op2>.004)rvStar(rvX,px,py,sz2,op2,'200,210,230',rot)}}rvX.restore();window.__lxyLoop(drawRv, 'hoy')})(0);
+(function drawRv(t){if(rvW<10||rvH<10||!window.__lxyDibuja('hoy')||!rvALaVista){window.__lxyLoop(drawRv, 'hoy');return}rvX.clearRect(0,0,rvW,rvH);var ts=t*.001;if(rvFlash>0)rvFlash-=.02;var tz=rvH*.25;rvX.save();if(rvZoom.active){rvZoom.scale+=(rvZoom.tScale-rvZoom.scale)*.04;var ti=rvZoom.trackIdx*7;rvZoom.x=rvD[ti];rvZoom.y=rvD[ti+1];rvX.translate(rvW/2,rvH/2);rvX.scale(rvZoom.scale,rvZoom.scale);rvX.translate(-rvZoom.x,-rvZoom.y)}for(var i=0;i<rvN;i++){var x=i*7;rvD[x]+=rvD[x+2];rvD[x+1]+=rvD[x+3];if(rvD[x]<0||rvD[x]>rvW)rvD[x+2]*=-1;if(rvD[x+1]<0||rvD[x+1]>rvH)rvD[x+3]*=-1;var px=rvD[x],py=rvD[x+1],ft=1;if(!rvZoom.active&&py>tz)ft=Math.max(.04,1-(py-tz)/(rvH-tz)*1.3);var tw=.5+.5*Math.sin(ts*rvD[x+5]+rvD[x+4]),rot=rvD[x+6]+ts*.2;if(rvL[i]){var col=rvC[i&3],fb=rvFlash>0?rvFlash*1.5:0,op=(.25+tw*.3+fb)*ft,sz=.9+tw*.5;if(rvZoom.active){op=.5+tw*.5;sz=1.2+tw*.6}if(op>.015){rvStar(rvX,px,py,sz+tw*.3,op*.06,col,rot);rvStar(rvX,px,py,sz,op,col,rot)}}else{var op2=(.025+tw*.018)*ft;if(rvZoom.active)op2=.01;if(op2>.004){var bk=(op2*280)|0;if(bk>RV_PASOS-1)bk=RV_PASOS-1;var kk=rvBn[bk]++;rvBx[bk][kk]=px;rvBy[bk][kk]=py}}}for(var bb=0;bb<RV_PASOS;bb++){var bn=rvBn[bb];if(!bn)continue;rvX.fillStyle=RV_COLORES[bb];var bxs=rvBx[bb],bys=rvBy[bb];for(var bj=0;bj<bn;bj++)rvX.fillRect(bxs[bj],bys[bj],1,1);rvBn[bb]=0}rvX.restore();window.__lxyLoop(drawRv, 'hoy')})(0);
 rvCard.addEventListener('click',function(e){
   rvFlash=1;
   // Easter "Aquí estamos, capitán" — 3 taps rápidos en zona neutra del card
@@ -4932,6 +5147,28 @@ window.__lxyDayComplete = function(){ return tChallengeDone.every(function(d){ r
   if(tChallengeDone.every(function(d){ return !!d; })) celebrating=true;
   updateBar();
 })();
+
+/* Puente para la nube: cuando otro telefono ya marco gestos de HOY, la copia
+   remota se funde con la local en vez de pisarla. Un gesto hecho es un hecho:
+   si cualquiera de los dos dispositivos lo tiene, esta hecho. Nunca al reves
+   (nada se des-completa por sincronizar). */
+window.__lxyMergeDia = function(remoto){
+  if(!remoto || remoto.date !== lxyToday() || !Array.isArray(remoto.done)) return false;
+  var cambio = false;
+  for(var i=0;i<pTotal;i++){
+    if(remoto.done[i] && !tChallengeDone[i]){ tChallengeDone[i] = 1; cambio = true; }
+  }
+  if(!cambio) return false;
+  if(tChallengeDone.every(function(d){ return !!d; })) celebrating = true;
+  updateBar();
+  lxySaveLast();
+  lxySyncDayCrystal();
+  // Repinta las pastillas: el estado visual lo dibuja el orbe, no updateBar.
+  if(window.LXY_proto && typeof window.LXY_proto.refresh === 'function'){
+    try{ window.LXY_proto.refresh(); }catch(e){}
+  }
+  return true;
+};
 function updateBar(){var done=0;for(var i=0;i<pTotal;i++)if(tChallengeDone[i])done++;var cc=document.getElementById('challengeCount');if(cc)cc.textContent=done+' de '+pTotal;var hint=document.getElementById('challengeHint');if(hint)hint.style.display=done>0?'inline':'none';if(done>=pTotal&&!celebrating){celebrating=true;celebrate()}if(done<pTotal){celebrating=false;if(document.body.classList.contains('ecstasy')){document.body.classList.remove('ecstasy');stopShootingStars()}}}
 // confetti() legacy — el orbe nuevo dispara su propio confetti centrado en el orbe.
 function confetti(){
@@ -5961,6 +6198,7 @@ function updateGlare(e){
 document.addEventListener('mousemove',updateGlare,{passive:true});
 // También reacciona al movimiento del dispositivo en móvil
 window.addEventListener('deviceorientation',function(e){
+  if(!window.lxyFuente('movimiento'))return;
   if(e.beta===null||e.gamma===null)return;
   var mx=50+e.gamma*.8; // gamma: left-right tilt
   var my=50+e.beta*.5;  // beta: front-back tilt
@@ -6264,6 +6502,9 @@ window.addEventListener('deviceorientation',function(e){
     setUserTier(t);
     if(typeof window.__setHomePlus === 'function'){ try{ window.__setHomePlus(isPremium); }catch(e){} }
     if(typeof window.setTier === 'function'){ try{ window.setTier(t); }catch(e){} }
+    /* Cuarta parada: Ajustes y el modal de planes del Perfil. Sin esto se
+       compraba Plus y el drawer seguia diciendo "Gratis" hasta reabrirlo. */
+    if(typeof window.__lxyPerfilActualizado === 'function'){ try{ window.__lxyPerfilActualizado(); }catch(e){} }
   }
   window.__applyPremium = applyPremiumEverywhere;
 
@@ -6524,7 +6765,10 @@ window.addEventListener('deviceorientation',function(e){
 
   // ============ Apple Pay Sheet (simulada) ============
   function openApplePaySheet(source){
-    applePaySource = (source === 'map') ? 'map' : 'chat';
+    /* 'perfil' se suma a las fuentes reales: la compra desde el Perfil no debe
+       tocar el historial del chat (eso solo tiene sentido cuando el paywall
+       aparecio dentro de una conversacion). */
+    applePaySource = (source === 'map' || source === 'perfil') ? source : 'chat';
     var sheet = document.getElementById('applePaySheet');
     if(!sheet) return;
     sheet.classList.add('show');
@@ -7302,7 +7546,7 @@ window.addEventListener('deviceorientation',function(e){
         featured: 'Vínculo social activo'
       },
       entorno: {
-        value: 70, state: 'Alta', critical: false,
+        value: 70, state: 'Alto', critical: false,
         stats: {
           // Carga ambiental es invertida: value = cantidad del fenómeno (36 = carga leve:
           // poco ruido/contaminación/calor). Aporta (100-value) al promedio del grupo (MOTOR §1.13).
@@ -7348,7 +7592,13 @@ window.addEventListener('deviceorientation',function(e){
         if(!st) return;
         st.value  = Math.max(0, Math.min(100, Math.round(amb.aqi)));
         st.source = 'medido';
-        st.state  = valueToStateLabel(st.invert ? (100 - st.value) : st.value);
+        /* MOTOR §1.13: el TEXTO del estado es la cantidad del fenomeno, no el
+           wellbeing. Aca se calculaba sobre el valor efectivo, asi que una stat
+           invertida cambiaba de significado segun si el dato venia de la
+           semilla o de un sensor: "Carga ambiental" con AQI 36 decia "Bien"
+           (wellbeing) donde la semilla decia "Suave" (poca carga). La polaridad
+           la resuelve el COLOR del pill, que ya usa statEffectiveValue. */
+        st.state  = valueToStateLabel(st.value);
         recalcGroup('entorno');
         try{ renderGroups(); }catch(e){}
       };
@@ -7364,7 +7614,13 @@ window.addEventListener('deviceorientation',function(e){
         st.value  = reg.value;
         st.source = 'medido';
         st.dias   = reg.days;
-        st.state  = valueToStateLabel(st.invert ? (100 - st.value) : st.value);
+        /* MOTOR §1.13: el TEXTO del estado es la cantidad del fenomeno, no el
+           wellbeing. Aca se calculaba sobre el valor efectivo, asi que una stat
+           invertida cambiaba de significado segun si el dato venia de la
+           semilla o de un sensor: "Carga ambiental" con AQI 36 decia "Bien"
+           (wellbeing) donde la semilla decia "Suave" (poca carga). La polaridad
+           la resuelve el COLOR del pill, que ya usa statEffectiveValue. */
+        st.state  = valueToStateLabel(st.value);
         recalcGroup('ritmo');
       }
     }catch(e){}
@@ -7441,7 +7697,11 @@ window.addEventListener('deviceorientation',function(e){
   ];
 
   // ============ FÓRMULA · arg max(Impacto · Frescura · Contexto) ============
-  function selectPaywall(){
+  /* Antes esto devolvia solo la ganadora y el Perfil, que necesitaba varias
+     para rotar, se hizo su propia copia a mano del pool: seis frases truncadas
+     que rotaban a ciegas y se quedaron viejas. Ahora el ranking sale entero de
+     aca y quien quiera rotar rota sobre el mismo orden. Una sola fuente. */
+  function rankPaywall(){
     var bucket = currentTimeBucket();
     var lastShown = localStorage.getItem('lxy_lastPaywall') || '';
 
@@ -7473,7 +7733,12 @@ window.addEventListener('deviceorientation',function(e){
       return { p: p, score: score * frescura * contexto };
     });
     scored.sort(function(a,b){ return b.score - a.score; });
-    return scored[0] ? scored[0].p : pool[0];
+    return scored.map(function(x){ return x.p; });
+  }
+
+  function selectPaywall(){
+    var r = rankPaywall();
+    return r[0] || PAYWALL_POOL[0];
   }
 
   // Render del card del Home con el "que" del paywall actual
@@ -7483,6 +7748,30 @@ window.addEventListener('deviceorientation',function(e){
     var rt = document.getElementById('revealText');
     if(rt) rt.textContent = pw.que;
   }
+
+  /* ===== PUENTES PARA EL PERFIL (otro <script>, otro scope) ===== */
+
+  // El ranking completo, para quien necesite rotar y no solo elegir una.
+  window.__lxyPaywallRanked = function(){
+    try{ return rankPaywall(); }catch(e){ return []; }
+  };
+
+  /* El genoma se puede cargar a mitad de sesion (Mapa > Cargar archivo).
+     userState.hasGenome quedaba congelado en lo que era al abrir la app, asi
+     que las curiosidades geneticas no aparecian hasta recargar. */
+  window.__lxyGenomaCambio = function(){
+    userState.hasGenome = (typeof window.lxyHasGenome === 'function') ? window.lxyHasGenome() : false;
+    userState.paywall = selectPaywall();
+    try{ renderPaywallCard(); }catch(e){}
+    if(typeof window.__perfilGenoma === 'function'){ try{ window.__perfilGenoma(); }catch(e){} }
+  };
+
+  /* La tendencia sale del snapshot diario que ya dibuja los chevrones de las
+     cards del Home. Sin statName devuelve la del grupo entero. */
+  window.__lxyTendencia = function(gKey, statName){
+    try{ return statName ? getStatTrend(gKey, statName) : getGroupTrend(gKey); }
+    catch(e){ return 0; }
+  };
 
   // Inicializar paywall con la fórmula
   userState.paywall = selectPaywall();
@@ -7727,11 +8016,16 @@ window.addEventListener('deviceorientation',function(e){
     }
   }
 
+  /* Etiqueta cualitativa del pill. Es un token suelto, no un adjetivo dentro de
+     una frase, asi que va todo en masculino: la escala tiene que ser coherente
+     consigo misma. Antes devolvia 'Alta' mientras la semilla escribia 'Alto'
+     para la misma altura, y bastaba un desafio para que una stat cambiara de
+     genero a mitad de sesion. MOTOR §1.13 dice "Alto". */
   function valueToStateLabel(v){
     if(v < 30) return 'Bajo';
     if(v < 50) return 'Suave';
     if(v < 70) return 'Bien';
-    if(v < 85) return 'Alta';
+    if(v < 85) return 'Alto';
     return 'Pleno';
   }
 
@@ -9156,31 +9450,47 @@ window.addEventListener('deviceorientation',function(e){
     var shootingStars = document.getElementById('shootingStarsCanvas');
     var scroller = document.querySelector('.pov-panel-hoy .app') || window;
     var ticking = false;
+
+    /* TOPE DEL PARALLAX. Las capas de estrellas miden 250vh empezando en -50vh:
+       les sobran exactamente 100vh de recorrido hacia arriba antes de que su
+       borde inferior entre en pantalla. La capa cercana se movia 1:1 con el
+       scroll, asi que apenas pasabas una pantalla ese borde aparecia cruzando
+       el medio de la vista: eso era el "corte" al bajar, y el bounce lo hacia
+       obvio. Los canvas del fondo miden 100vh justos, o sea que no les sobra
+       nada; les dejamos un desplazamiento chico que queda tapado por la zona
+       de la navbar. */
+    var TOPE_ESTRELLAS = 0, TOPE_CANVAS = 60;
+    function medirTopes(){ TOPE_ESTRELLAS = window.innerHeight; }
+    medirTopes();
+    window.addEventListener('resize', medirTopes);
+    function frenar(v, tope){ return v > tope ? tope : v; }
+
     function updateParallax(){
       var scrollY = scroller === window ? (window.scrollY || window.pageYOffset) : scroller.scrollTop;
+      if(scrollY < 0) scrollY = 0;   // el rebote de iOS devuelve valores negativos
       // Tilt del giroscopio (normalizado -1 a 1, opuesto al tilt del teléfono)
       // Lo escribe el IIFE de luz reactiva; si no existe todavía, queda en 0.
       var tx = (window.__lxyTilt && window.__lxyTilt.x) || 0;
       var ty = (window.__lxyTilt && window.__lxyTilt.y) || 0;
       // 3 capas con velocidades 10/50/100 (scroll) y 3/7/14px (tilt) — profundidad parallax tipo wallpaper iOS
       if(starsFar){
-        starsFar.style.transform = 'translate3d(' + (tx * 3) + 'px,' + (-scrollY * 0.10 + ty * 3) + 'px, 0)';
+        starsFar.style.transform = 'translate3d(' + (tx * 3) + 'px,' + (-frenar(scrollY * 0.10, TOPE_ESTRELLAS) + ty * 3) + 'px, 0)';
       }
       if(starsMid){
-        starsMid.style.transform = 'translate3d(' + (tx * 7) + 'px,' + (-scrollY * 0.50 + ty * 7) + 'px, 0)';
+        starsMid.style.transform = 'translate3d(' + (tx * 7) + 'px,' + (-frenar(scrollY * 0.50, TOPE_ESTRELLAS) + ty * 7) + 'px, 0)';
       }
       if(starsNear){
-        starsNear.style.transform = 'translate3d(' + (tx * 14) + 'px,' + (-scrollY * 1.00 + ty * 14) + 'px, 0)';
+        starsNear.style.transform = 'translate3d(' + (tx * 14) + 'px,' + (-frenar(scrollY * 1.00, TOPE_ESTRELLAS) + ty * 14) + 'px, 0)';
       }
       // Hélice DNA y ambient — velocidad intermedia
       if(helixCanvas){
-        helixCanvas.style.transform = 'translate3d(' + (tx * 8) + 'px,' + (-scrollY * 0.4 + ty * 8) + 'px, 0)';
+        helixCanvas.style.transform = 'translate3d(' + (tx * 8) + 'px,' + (-frenar(scrollY * 0.4, TOPE_CANVAS) + ty * 8) + 'px, 0)';
       }
       if(ambientCanvas){
-        ambientCanvas.style.transform = 'translate3d(0,' + (-scrollY * 0.25) + 'px, 0)';
+        ambientCanvas.style.transform = 'translate3d(0,' + (-frenar(scrollY * 0.25, TOPE_CANVAS)) + 'px, 0)';
       }
       if(shootingStars){
-        shootingStars.style.transform = 'translate3d(0,' + (-scrollY * 0.15) + 'px, 0)';
+        shootingStars.style.transform = 'translate3d(0,' + (-frenar(scrollY * 0.15, TOPE_CANVAS)) + 'px, 0)';
       }
       ticking = false;
     }
@@ -9257,6 +9567,7 @@ window.addEventListener('deviceorientation',function(e){
   var gyroEnabled = false;
   function enableGyro(){
     if(gyroEnabled) return;
+    if(!window.lxyFuente('movimiento')) return;
     if(typeof DeviceOrientationEvent !== 'undefined'){
       if(typeof DeviceOrientationEvent.requestPermission === 'function'){
         // iOS 13+
@@ -9481,6 +9792,11 @@ window.addEventListener('deviceorientation',function(e){
 </div>
 
 <!-- MODAL DE PLANES -->
+<!-- Precio de lanzamiento: $5.99/mes, SOLO mensual. No hay plan anual a
+     proposito: el compromiso lo construye la relacion, no un contrato de doce
+     meses. El precio se congela por cohorte (quien entra a $5.99 se queda en
+     $5.99 aunque el precio suba para los que vengan despues), y eso se dice
+     en la card porque es la razon real para entrar hoy. -->
 <div class="plans-modal" id="plansModal">
   <div class="plans-sheet">
     <div class="plans-close" id="plansClose"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></div>
@@ -9488,35 +9804,36 @@ window.addEventListener('deviceorientation',function(e){
     <div class="plans-sub">Lo que LifeXY te dice gratis. Lo que se vuelve íntimo con Plus.</div>
 
     <!-- FREE -->
-    <div class="plan-card current">
+    <div class="plan-card current" id="planCardFree">
       <div class="plan-name">Free</div>
       <div class="plan-tagline">Lo que GoCopilot te dice.</div>
       <div class="plan-price">
-        <div class="plan-price-amount">€0</div>
+        <div class="plan-price-amount">$0</div>
         <div class="plan-price-period">/ siempre</div>
       </div>
       <div class="plan-feature">La voz de GoCopilot, todos los días</div>
       <div class="plan-feature">Las 5 cards del Home con tus stats</div>
-      <div class="plan-feature">Tus 6 desafíos diarios</div>
-      <div class="plan-feature">Vitrina de cristales (logros)</div>
-      <div class="plan-cta disabled">Tu plan actual</div>
+      <div class="plan-feature">Tus 6 gestos del día</div>
+      <div class="plan-feature">Un cristal genético para empezar</div>
+      <div class="plan-feature">5 preguntas por día a GoCopilot</div>
+      <div class="plan-cta disabled" id="planCtaFree">Tu plan actual</div>
     </div>
 
     <!-- PLUS -->
-    <div class="plan-card featured">
+    <div class="plan-card featured" id="planCardPlus">
       <div class="plan-name">Plus</div>
       <div class="plan-tagline">El por qué, el cómo, el cuándo.</div>
       <div class="plan-price">
-        <div class="plan-price-amount">€9,99</div>
+        <div class="plan-price-amount">$5,99</div>
         <div class="plan-price-period">/ mes</div>
       </div>
-      <div class="plan-price-yearly">o €89/año · ahorras €30,88</div>
+      <div class="plan-price-note">Precio de lanzamiento. El tuyo queda congelado: si sube, sube para los que entren después.</div>
       <div class="plan-feature">Todo lo de Free</div>
       <div class="plan-feature">El porqué detrás de cada observación</div>
-      <div class="plan-feature">Tu genética, traducida a tu idioma</div>
-      <div class="plan-feature">GoCopilot con tu smartwatch en tiempo real</div>
-      <div class="plan-feature">Conversaciones sin límite con GoCopilot</div>
-      <div class="plan-cta featured">Empezar Plus</div>
+      <div class="plan-feature">Tu genética completa, traducida a tu idioma</div>
+      <div class="plan-feature">GoCopilot sin límite, y lo que nota solo</div>
+      <div class="plan-feature">Las triangulaciones entre lo que te pasa</div>
+      <div class="plan-cta featured" id="planCtaPlus">Empezar Plus</div>
     </div>
   </div>
 </div>
@@ -9528,13 +9845,75 @@ window.addEventListener('deviceorientation',function(e){
     <div class="paywall-icon">
       <svg width="24" height="24" viewBox="0 0 40 40" fill="none"><path d="M27 6 C27 12 13 14 13 20 C13 26 27 28 27 34" stroke="rgba(220,200,255,.92)" stroke-width="2.2" stroke-linecap="round"/><path d="M13 6 C13 12 27 14 27 20 C27 26 13 28 13 34" stroke="rgba(220,200,255,.62)" stroke-width="2.2" stroke-linecap="round"/><path d="M16 11H24M16 29H24" stroke="rgba(220,200,255,.5)" stroke-width="1.3" stroke-linecap="round"/></svg>
     </div>
-    <div class="paywall-title">El mapa completo</div>
-    <div class="paywall-sub">Gratis te decimos qué. Aquí empieza el por qué, el cómo y el cuándo.</div>
-    <div class="paywall-feature">El porqué detrás de cada cosa que GoCopilot te muestra</div>
-    <div class="paywall-feature">Tu genética completa, traducida a tu idioma</div>
-    <div class="paywall-feature">GoCopilot en tiempo real con tu smartwatch</div>
-    <div class="paywall-feature">Conversaciones sin límite — preguntale lo que quieras</div>
-    <div class="paywall-cta">Ver el mapa completo</div>
+    <!-- Cuerpo para quien todavia no es Plus -->
+    <div id="paywallVenta">
+      <div class="paywall-title">El mapa completo</div>
+      <div class="paywall-sub">Gratis te decimos qué. Aquí empieza el por qué, el cómo y el cuándo.</div>
+      <div class="paywall-feature">El porqué detrás de cada cosa que GoCopilot te muestra</div>
+      <div class="paywall-feature">Tu genética completa, traducida a tu idioma</div>
+      <div class="paywall-feature">GoCopilot en tiempo real con tu smartwatch</div>
+      <div class="paywall-feature">Conversaciones sin límite — preguntale lo que quieras</div>
+      <div class="paywall-cta" id="paywallCta">Ver el mapa completo</div>
+    </div>
+    <!-- Cuerpo para quien YA es Plus: venderle lo que ya pago seria absurdo.
+         Aca va de donde sale la observacion que acaba de tocar. -->
+    <div id="paywallDetalle" hidden>
+      <div class="paywall-title" id="detalleTitulo">De dónde sale esto</div>
+      <div class="paywall-sub" id="detalleTexto"></div>
+      <div class="paywall-feature" id="detalleOrigen"></div>
+      <div class="paywall-cta" id="detalleCerrar">Entendido</div>
+    </div>
+  </div>
+</div>
+
+<!-- HOJA DE EDICION DEL PERFIL -->
+<!-- Reusa las clases de .plans-modal: mismo cristal, misma entrada desde
+     abajo, cero CSS nuevo de estructura. -->
+<div class="plans-modal" id="editModal">
+  <div class="plans-sheet edit-sheet">
+    <div class="plans-close" id="editClose"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></div>
+    <div class="plans-title">Tu perfil</div>
+    <div class="plans-sub">Lo que LifeXY sabe de ti porque se lo dijiste.</div>
+
+    <div class="edit-foto-row">
+      <div class="edit-foto" id="editFoto"></div>
+      <div class="edit-foto-acciones">
+        <div class="edit-btn" id="editFotoCambiar">Elegir foto</div>
+        <div class="edit-btn ghost" id="editFotoQuitar">Quitar</div>
+      </div>
+    </div>
+    <input type="file" id="editFotoInput" accept="image/*" hidden>
+
+    <label class="edit-campo">
+      <span class="edit-label">Nombre</span>
+      <input class="edit-input" id="editNombre" type="text" maxlength="40" autocomplete="off" placeholder="Tu nombre">
+    </label>
+
+    <label class="edit-campo">
+      <span class="edit-label">Fecha de nacimiento</span>
+      <input class="edit-input" id="editDob" type="date">
+    </label>
+
+    <label class="edit-campo">
+      <span class="edit-label">Cómo llamas a GoCopilot</span>
+      <input class="edit-input" id="editGoco" type="text" maxlength="30" autocomplete="off" placeholder="GoCopilot">
+    </label>
+
+    <!-- El simbolo NO se edita. Se elige una sola vez en el onboarding y desde
+         ahi condiciona el tono de GoCopilot y el color del Perfil: cambiarlo
+         despues seria cambiar de quien es la app. Se muestra, no se toca. -->
+    <div class="edit-campo">
+      <span class="edit-label">Tu símbolo</span>
+      <div class="edit-simbolo">
+        <div class="edit-simbolo-orbe" id="editSimboloOrbe"></div>
+        <div class="edit-simbolo-txt">
+          <div class="edit-simbolo-nombre" id="editSimboloNombre">Cosmos</div>
+          <div class="edit-simbolo-nota">Lo elegiste al empezar. No se cambia.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="edit-guardar" id="editGuardar">Guardar</div>
   </div>
 </div>
 
@@ -9548,123 +9927,293 @@ window.addEventListener('deviceorientation',function(e){
 
   <div class="drawer-section">
     <div class="drawer-section-title">Cuenta</div>
-    <div class="drawer-item"><div class="drawer-item-label">Nombre</div><div class="drawer-item-value" id="drawerUserName">León</div></div>
-    <div class="drawer-item"><div class="drawer-item-label">Email</div><div class="drawer-item-value">leon@lifexy.app</div></div>
-    <div class="drawer-item"><div class="drawer-item-label">Fecha de nacimiento</div><div class="drawer-item-value">15 may 1990</div></div>
-    <div class="drawer-item"><div class="drawer-item-label">Nombre de GoCopilot</div><div class="drawer-item-value">Don León <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div></div>
+    <div class="drawer-item" data-editar><div class="drawer-item-label">Nombre</div><div class="drawer-item-value"><span id="drawerUserName">—</span> <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div></div>
+    <!-- El correo NO se edita aca: es la identidad de la cuenta y cambiarlo
+         pasa por Supabase con verificacion, no por un campo de texto. -->
+    <div class="drawer-item"><div class="drawer-item-label">Email</div><div class="drawer-item-value" id="drawerUserMail">—</div></div>
+    <div class="drawer-item" data-editar><div class="drawer-item-label">Fecha de nacimiento</div><div class="drawer-item-value" id="drawerUserDob">—</div></div>
+    <div class="drawer-item" data-editar><div class="drawer-item-label">Nombre de GoCopilot</div><div class="drawer-item-value"><span id="drawerGocoName">—</span> <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div></div>
+    <div class="drawer-item" data-editar><div class="drawer-item-label">Foto y símbolo</div><div class="drawer-item-value">Editar <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div></div>
   </div>
 
   <div class="drawer-section">
     <div class="drawer-section-title">Privacidad</div>
-    <div class="drawer-item"><div class="drawer-item-label">Genética</div><div class="drawer-toggle on" data-toggle></div></div>
-    <div class="drawer-item"><div class="drawer-item-label">Smartwatch</div><div class="drawer-toggle" data-toggle></div></div>
-    <div class="drawer-item"><div class="drawer-item-label">Teléfono y patrones</div><div class="drawer-toggle on" data-toggle></div></div>
-    <div class="drawer-item"><div class="drawer-item-label">Exportar mis datos</div><div class="drawer-item-value"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div></div>
-    <div class="drawer-item danger"><div class="drawer-item-label">Eliminar cuenta</div><div class="drawer-item-value"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div></div>
+    <div class="drawer-item">
+      <div class="drawer-item-label">Genética<span class="drawer-item-note" id="noteGenetica"></span></div>
+      <div class="drawer-toggle" data-fuente="genetica"></div>
+    </div>
+    <div class="drawer-item">
+      <div class="drawer-item-label">Ubicación<span class="drawer-item-note">sol, clima y aire de donde estás</span></div>
+      <div class="drawer-toggle" data-fuente="ubicacion"></div>
+    </div>
+    <div class="drawer-item">
+      <div class="drawer-item-label">Movimiento del teléfono<span class="drawer-item-note">cómo te mueves durante el día</span></div>
+      <div class="drawer-toggle" data-fuente="movimiento"></div>
+    </div>
+    <div class="drawer-item">
+      <div class="drawer-item-label">Notificaciones<span class="drawer-item-note" id="noteNotis"></span></div>
+      <div class="drawer-toggle" data-fuente="notificaciones"></div>
+    </div>
+    <div class="drawer-item is-off">
+      <div class="drawer-item-label">Smartwatch<span class="drawer-item-note">todavía no en esta versión</span></div>
+      <div class="drawer-item-value">Pronto</div>
+    </div>
+    <div class="drawer-item" id="drawerExportar"><div class="drawer-item-label">Exportar mis datos</div><div class="drawer-item-value"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div></div>
+    <div class="drawer-item danger" id="drawerEliminar"><div class="drawer-item-label" id="drawerEliminarLabel">Eliminar cuenta</div><div class="drawer-item-value"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div></div>
   </div>
 
   <div class="drawer-section">
     <div class="drawer-section-title">Suscripción</div>
-    <div class="drawer-item"><div class="drawer-item-label">Plan actual</div><div class="drawer-item-value">Gratis</div></div>
+    <div class="drawer-item"><div class="drawer-item-label">Plan actual</div><div class="drawer-item-value" id="drawerTier">Gratis</div></div>
     <div class="drawer-item" id="viewPlansBtn"><div class="drawer-item-label">Ver planes</div><div class="drawer-item-value"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div></div>
   </div>
 
-  <div class="drawer-logout">Cerrar sesión</div>
+  <div class="drawer-logout" id="drawerLogout">Cerrar sesión</div>
 </div>
 <script>
 (function(){
 // === DATA ===
-var userName = localStorage.getItem('lxy_user_name') || 'León';
-var userAvatar = localStorage.getItem('lxy_avatar') || 'cosmos';
 
+/* tint = el color del simbolo en RGB suelto, para poder armar el degrade del
+   aura a cualquier alpha sin parsear rgba(). nombre = como se llama en
+   pantalla, ahora que el simbolo se muestra en Ajustes. */
 var AVATARS = {
-  onda:    {bg:'rgba(30,150,210,.18)',  border:'rgba(30,150,210,.35)',  glow:'rgba(30,150,210,.12)',  halo:'rgba(60,180,240,.4)',
+  onda:    {nombre:'Onda', tint:'40,150,215', bg:'rgba(30,150,210,.18)',  border:'rgba(30,150,210,.35)',  glow:'rgba(30,150,210,.12)',  halo:'rgba(60,180,240,.4)',
             svg:'<svg viewBox="0 0 40 40" fill="none"><path d="M4 20c4-8 8 8 12 0s8 8 12 0s8 8 12 0" stroke="rgba(20,130,200,.85)" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M4 25c4-6 8 6 12 0s8 6 12 0s8 6 12 0" stroke="rgba(80,180,240,.5)" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>'},
-  montana: {bg:'rgba(140,95,50,.16)',   border:'rgba(140,95,50,.3)',    glow:'rgba(140,95,50,.1)',    halo:'rgba(180,130,80,.35)',
+  montana: {nombre:'Montaña', tint:'150,105,60', bg:'rgba(140,95,50,.16)',   border:'rgba(140,95,50,.3)',    glow:'rgba(140,95,50,.1)',    halo:'rgba(180,130,80,.35)',
             svg:'<svg viewBox="0 0 40 40" fill="none"><path d="M4 33L16 10l8 14 4-6 8 15z" fill="rgba(140,95,50,.15)" stroke="rgba(140,95,50,.7)" stroke-width="1.8" stroke-linejoin="round"/><circle cx="31" cy="9" r="3.5" fill="rgba(200,165,100,.2)" stroke="rgba(200,165,100,.6)" stroke-width="1.2"/></svg>'},
-  arbol:   {bg:'rgba(50,150,50,.16)',   border:'rgba(50,150,50,.3)',    glow:'rgba(50,150,50,.1)',    halo:'rgba(80,180,80,.35)',
+  arbol:   {nombre:'Árbol', tint:'60,155,70', bg:'rgba(50,150,50,.16)',   border:'rgba(50,150,50,.3)',    glow:'rgba(50,150,50,.1)',    halo:'rgba(80,180,80,.35)',
             svg:'<svg viewBox="0 0 40 40" fill="none"><line x1="20" y1="38" x2="20" y2="18" stroke="rgba(50,150,50,.6)" stroke-width="2.2" stroke-linecap="round"/><circle cx="20" cy="14" r="10" fill="rgba(50,150,50,.1)" stroke="rgba(50,150,50,.55)" stroke-width="1.8"/><circle cx="20" cy="14" r="5" fill="rgba(80,180,80,.15)" stroke="rgba(80,180,80,.45)" stroke-width="1.2"/></svg>'},
-  cosmos:  {bg:'rgba(110,50,180,.16)',  border:'rgba(110,50,180,.3)',   glow:'rgba(110,50,180,.1)',   halo:'rgba(170,120,230,.4)',
+  cosmos:  {nombre:'Cosmos', tint:'120,60,190', bg:'rgba(110,50,180,.16)',  border:'rgba(110,50,180,.3)',   glow:'rgba(110,50,180,.1)',   halo:'rgba(170,120,230,.4)',
             svg:'<svg viewBox="0 0 40 40" fill="none"><circle cx="10" cy="12" r="2.5" fill="rgba(110,50,180,.6)"/><circle cx="28" cy="8" r="1.8" fill="rgba(130,70,200,.5)"/><circle cx="20" cy="22" r="3" fill="rgba(140,80,210,.6)"/><circle cx="33" cy="28" r="2" fill="rgba(110,50,180,.4)"/><circle cx="12" cy="33" r="2.2" fill="rgba(170,120,230,.55)"/><line x1="10" y1="12" x2="28" y2="8" stroke="rgba(110,50,180,.25)" stroke-width="1"/><line x1="28" y1="8" x2="20" y2="22" stroke="rgba(110,50,180,.25)" stroke-width="1"/><line x1="20" y1="22" x2="33" y2="28" stroke="rgba(110,50,180,.25)" stroke-width="1"/><line x1="20" y1="22" x2="12" y2="33" stroke="rgba(110,50,180,.25)" stroke-width="1"/></svg>'},
-  gota:    {bg:'rgba(20,150,190,.16)',  border:'rgba(20,150,190,.3)',   glow:'rgba(20,150,190,.1)',   halo:'rgba(60,190,220,.4)',
+  gota:    {nombre:'Gota', tint:'25,160,195', bg:'rgba(20,150,190,.16)',  border:'rgba(20,150,190,.3)',   glow:'rgba(20,150,190,.1)',   halo:'rgba(60,190,220,.4)',
             svg:'<svg viewBox="0 0 40 40" fill="none"><path d="M20 4C20 4 8 18 8 26a12 12 0 0024 0C32 18 20 4 20 4z" fill="rgba(20,150,190,.1)" stroke="rgba(20,150,190,.6)" stroke-width="1.8"/><ellipse cx="20" cy="26" rx="6" ry="4" fill="none" stroke="rgba(60,190,220,.45)" stroke-width="1.2"/></svg>'},
-  sol:     {bg:'rgba(210,170,20,.16)',  border:'rgba(210,170,20,.32)',  glow:'rgba(210,170,20,.1)',   halo:'rgba(230,190,60,.4)',
+  sol:     {nombre:'Sol', tint:'215,175,35', bg:'rgba(210,170,20,.16)',  border:'rgba(210,170,20,.32)',  glow:'rgba(210,170,20,.1)',   halo:'rgba(230,190,60,.4)',
             svg:'<svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="7" fill="rgba(210,170,20,.15)" stroke="rgba(210,170,20,.7)" stroke-width="1.8"/><line x1="20" y1="4" x2="20" y2="9" stroke="rgba(210,170,20,.55)" stroke-width="1.8" stroke-linecap="round"/><line x1="20" y1="31" x2="20" y2="36" stroke="rgba(210,170,20,.55)" stroke-width="1.8" stroke-linecap="round"/><line x1="4" y1="20" x2="9" y2="20" stroke="rgba(210,170,20,.55)" stroke-width="1.8" stroke-linecap="round"/><line x1="31" y1="20" x2="36" y2="20" stroke="rgba(210,170,20,.55)" stroke-width="1.8" stroke-linecap="round"/></svg>'}
 };
-var av = AVATARS[userAvatar] || AVATARS.cosmos;
-var orbEl = document.getElementById('avatarOrb');
-orbEl.style.setProperty('--av-bg', av.bg);
-orbEl.style.setProperty('--av-border', av.border);
-orbEl.style.setProperty('--av-glow', av.glow);
-orbEl.innerHTML = av.svg;
-document.getElementById('enlaceHalo').style.setProperty('--halo-color', av.halo);
-document.getElementById('heroName').textContent = userName;
 
-// userState COMPARTIDO del Home (window.LXY.state). Home ya recalcula los grupos;
-// acá solo LEEMOS. La reactividad la dispara renderGroups() del Home vía window.__perfilRefresh.
-var userState = (window.LXY && window.LXY.state) ? window.LXY.state : { groups: {} };
-
-// === DIMENSIONES (alineadas a los 5 grupos del Home) ===
-var DIM = {
-  vitalidad: {label:'Vitalidad', color:'rgba(140,220,170,.95)', glow:'rgba(140,220,170,.35)'},
-  mente:     {label:'Mente',     color:'rgba(170,200,255,.95)', glow:'rgba(170,200,255,.35)'},
-  ritmo:     {label:'Ritmo',     color:'rgba(180,150,240,.95)', glow:'rgba(180,150,240,.35)'},
-  vinculo:   {label:'Vínculo',   color:'rgba(255,200,130,.95)', glow:'rgba(255,200,130,.35)'},
-  entorno:   {label:'Entorno',   color:'rgba(130,200,235,.95)', glow:'rgba(130,200,235,.35)'}
+/* ===== TRAMAS DEL AURA — una por simbolo =====
+   Cada una dibuja el gesto de su avatar, no su icono repetido: la onda ondula,
+   la montana tiene crestas, el arbol se ramifica, el cosmos constela, la gota
+   hace ondas concentricas y el sol irradia. Van en currentColor para heredar
+   el tinte del simbolo, y a baja opacidad: es una textura del fondo, no un
+   dibujo que compita con la cara.
+   preserveAspectRatio slice → cubre cualquier ancho sin deformarse. */
+var TRAMAS = {
+  onda:
+    '<path d="M-20 96 Q 30 62 80 96 T 180 96 T 280 96 T 380 96 T 480 96"/>' +
+    '<path d="M-20 152 Q 34 116 88 152 T 196 152 T 304 152 T 412 152"/>' +
+    '<path d="M-20 210 Q 28 176 76 210 T 172 210 T 268 210 T 364 210 T 460 210"/>' +
+    '<path d="M-20 268 Q 36 234 92 268 T 204 268 T 316 268 T 428 268"/>' +
+    '<path d="M-20 326 Q 30 294 80 326 T 180 326 T 280 326 T 380 326 T 480 326"/>',
+  montana:
+    '<path d="M-20 380 L 66 214 L 128 286 L 196 168 L 286 300 L 348 232 L 420 380 Z" fill="currentColor" stroke="none" opacity=".28"/>' +
+    '<path d="M-20 380 L 40 268 L 112 330 L 178 246 L 252 340 L 330 266 L 420 380 Z" fill="currentColor" stroke="none" opacity=".2"/>' +
+    '<path d="M-20 216 L 66 214 M 196 168 L 286 300" opacity=".5"/>',
+  arbol:
+    '<path d="M200 380 L 200 214"/>' +
+    '<path d="M200 250 L 140 190 M200 250 L 260 190"/>' +
+    '<path d="M140 190 L 104 148 M140 190 L 152 138 M260 190 L 296 148 M260 190 L 248 138"/>' +
+    '<path d="M104 148 L 82 118 M152 138 L 140 104 M296 148 L 318 118 M248 138 L 260 104"/>' +
+    '<circle cx="82" cy="118" r="3.5" fill="currentColor" stroke="none"/>' +
+    '<circle cx="140" cy="104" r="3.5" fill="currentColor" stroke="none"/>' +
+    '<circle cx="260" cy="104" r="3.5" fill="currentColor" stroke="none"/>' +
+    '<circle cx="318" cy="118" r="3.5" fill="currentColor" stroke="none"/>',
+  cosmos:
+    '<path d="M62 96 L 148 58 L 214 122 L 316 84 M148 58 L 178 158 M214 122 L 268 216 M316 84 L 356 176"/>' +
+    '<path d="M96 254 L 178 158 M96 254 L 62 340 M268 216 L 330 300"/>' +
+    '<g fill="currentColor" stroke="none">' +
+    '<circle cx="62" cy="96" r="4"/><circle cx="148" cy="58" r="5"/><circle cx="214" cy="122" r="4.5"/>' +
+    '<circle cx="316" cy="84" r="3.5"/><circle cx="178" cy="158" r="4"/><circle cx="268" cy="216" r="4.5"/>' +
+    '<circle cx="356" cy="176" r="3"/><circle cx="96" cy="254" r="4"/><circle cx="62" cy="340" r="3.5"/>' +
+    '<circle cx="330" cy="300" r="4"/></g>',
+  gota:
+    '<circle cx="200" cy="150" r="44"/><circle cx="200" cy="150" r="86"/>' +
+    '<circle cx="200" cy="150" r="130"/><circle cx="200" cy="150" r="176"/>' +
+    '<circle cx="200" cy="150" r="224"/>' +
+    '<path d="M200 66 C200 66 168 106 168 132 a32 32 0 0 0 64 0 C232 106 200 66 200 66z" opacity=".7"/>',
+  sol:
+    '<circle cx="200" cy="132" r="46"/><circle cx="200" cy="132" r="78" opacity=".55"/>' +
+    '<g opacity=".75">' +
+    '<path d="M200 40 L 200 4 M200 224 L 200 262 M108 132 L 68 132 M292 132 L 332 132"/>' +
+    '<path d="M135 67 L 108 40 M265 67 L 292 40 M135 197 L 108 224 M265 197 L 292 224"/>' +
+    '<path d="M166 46 L 150 8 M234 46 L 250 8 M114 98 L 76 82 M286 98 L 324 82"/>' +
+    '<path d="M114 166 L 76 182 M286 166 L 324 182 M166 218 L 150 256 M234 218 L 250 256"/>' +
+    '</g>'
 };
 
-// === CARDS ORBITALES — observaciones reales basadas en userState ===
-// En el futuro estas se generan desde el motor con las stats reales del usuario.
-// Ahora son las 10 frases que el motor produciría con el userState seed del Home.
-var CARDS = [
-  // VITALIDAD (estado: Suave, value 45)
-  {dim:'vitalidad', text:'Tu Vitalidad viene en suave esta semana.'},
-  {dim:'vitalidad', text:'Te moviste un poco menos que tu promedio.'},
-  // MENTE (Foco en Pleno; el grupo computa Bien por el Estrés invertido — MOTOR §1.13)
-  {dim:'mente',     text:'Tu Foco está en pico — pleno los últimos días.'},
-  {dim:'mente',     text:'Tu tensión cayó: algo se destrabó.'},
-  // RITMO (estado: Suave, value 32)
-  {dim:'ritmo',     text:'Tu sueño viene corto: cerca de 6h promedio.'},
-  {dim:'ritmo',     text:'Tu hora de dormir varía mucho esta semana.'},
-  // VÍNCULO (estado: Bajo, value 18, crítica)
-  {dim:'vinculo',   text:'Hace 5 días que tu actividad social bajó.'},
-  {dim:'vinculo',   text:'Estás iniciando menos contactos que de costumbre.'},
-  // ENTORNO (estado: Alto, value 70)
-  {dim:'entorno',   text:'Tu exposición solar viene alta — buena señal.'},
-  {dim:'entorno',   text:'Tu carga ambiental se mantiene estable.'}
+function pintarAura(){
+  var clave = claveAvatar();
+  var a = AVATARS[clave] || AVATARS.cosmos;
+  var aura = document.getElementById('auraAvatar');
+  if(!aura) return;
+  aura.style.setProperty('--aura-tint', a.tint);
+  document.getElementById('auraTrama').innerHTML =
+    '<svg viewBox="0 0 400 380" preserveAspectRatio="xMidYMid slice" fill="none" ' +
+    'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
+    (TRAMAS[clave] || TRAMAS.cosmos) + '</svg>';
+}
+
+/* El simbolo (onda/montana/arbol/cosmos/gota/sol) y la foto son dos cosas
+   distintas y conviven. El simbolo es semilla de personalidad de GoCopilot y
+   NO se pierde cuando alguien sube una foto: por eso la foto vive en su
+   propia clave y no pisa a lxy_avatar. El halo sigue saliendo del simbolo
+   aunque se vea la cara. */
+/* Fuente unica del simbolo. Se elige en el onboarding y no se cambia nunca
+   mas, asi que todo lo que dependa de el lee de aca. */
+function claveAvatar(){
+  var k = localStorage.getItem('lxy_avatar') || 'cosmos';
+  return AVATARS[k] ? k : 'cosmos';
+}
+
+function pintarOrbe(){
+  var clave = claveAvatar();
+  var a = AVATARS[clave] || AVATARS.cosmos;
+  var foto = localStorage.getItem('lxy_foto');
+  var el = document.getElementById('avatarOrb');
+  el.style.setProperty('--av-bg', a.bg);
+  el.style.setProperty('--av-border', a.border);
+  el.style.setProperty('--av-glow', a.glow);
+  el.innerHTML = foto ? '<img src="'+foto+'" alt="">' : a.svg;
+  document.getElementById('enlaceHalo').style.setProperty('--halo-color', a.halo);
+  /* El retrato mostraba "León" cuando no habia nombre guardado: el nombre del
+     tester en la pantalla de cualquiera. Sin nombre no hay retrato con nombre;
+     el hueco se esconde y Ajustes ya dice "Sin nombre". */
+  var nom = document.getElementById('heroName');
+  var quien = localStorage.getItem('lxy_user_name') || '';
+  nom.textContent = quien;
+  nom.hidden = !quien;
+  pintarAura();
+}
+pintarOrbe();
+
+/* El estado vive en el Home (window.LXY.state) y acá solo se LEE. No se guarda
+   una referencia al abrir: estadoLXY() lo busca en cada pasada, porque el Home
+   puede reemplazar stats a mitad de sesión (sensores, aire, genoma). */
+
+/* === DIMENSIONES — la paleta canónica de los 5 grupos ===
+   El Perfil venia con su propia version de estos colores, y no era una
+   variante: Mente y Ritmo estaban cruzados (Mente en azul, Ritmo en violeta) y
+   Entorno usaba el celeste de Ritmo en vez de su rosa. El color de grupo no es
+   decoracion, es como se reconoce de que habla una card sin leerla: el mismo
+   dato tiene que tener el mismo color en el Home, en el Mapa y aca.
+   Fuente: los --gc inline de las stat-card del Home y los --g-* del Mapa. */
+var DIM = {
+  vitalidad: {label:'Vitalidad', color:'rgba(93,202,165,.95)',  glow:'rgba(93,202,165,.35)'},
+  mente:     {label:'Mente',     color:'rgba(170,150,255,.95)', glow:'rgba(170,150,255,.35)'},
+  ritmo:     {label:'Ritmo',     color:'rgba(120,180,240,.95)', glow:'rgba(120,180,240,.35)'},
+  vinculo:   {label:'Vínculo',   color:'rgba(255,180,90,.95)',  glow:'rgba(255,180,90,.35)'},
+  entorno:   {label:'Entorno',   color:'rgba(220,140,180,.95)', glow:'rgba(220,140,180,.35)'}
+};
+
+/* === LAS CARDS DEL ANILLO SALEN DE LA SEMILLA ===
+   Hasta aca eran diez frases escritas a mano: "cerca de 6h promedio", "hace 5
+   dias que tu actividad social bajo", "tu exposicion solar viene alta". Ninguna
+   salia de ningun lado. La app le contaba a la persona cosas de su vida que
+   nadie habia medido, que es exactamente lo que se limpio al borrar los
+   cristales de ejemplo, dos secciones mas abajo.
+
+   Ahora cada card se arma leyendo window.LXY.state, la misma semilla que dibuja
+   los anillos del Home. Si el motor mueve un valor, la card se mueve con el.
+
+   Dos cards por grupo: como viene el grupo entero (g.value, que ya trae las
+   stats invertidas resueltas) y como viene su stat destacada (g.featured, la
+   critica si la hay — lo elige recalcGroup, no nosotros). Diez cards, igual que
+   antes, asi el anillo mantiene su geometria y su ritmo.
+
+   Regla dura del fraseo: la semilla tiene un valor 0-100 y nada mas. Decir
+   "6h" o "hace cinco dias" seria inventar una precision que no existe. Se dice
+   la altura y la direccion, nunca un numero que nadie midio. */
+var GRUPOS_ORDEN = ['vitalidad','mente','ritmo','vinculo','entorno'];
+
+// Mismos cortes que valueToStateLabel del Home, para no contradecir sus anillos.
+function nivelDe(v){
+  if(v < 30) return 0;
+  if(v < 50) return 1;
+  if(v < 70) return 2;
+  if(v < 85) return 3;
+  return 4;
+}
+
+/* Dos variantes por nivel para que diez cards no suenen a plantilla. Ninguna
+   concuerda en genero con el nombre del grupo ni de la stat: "Vitalidad" es
+   femenino y "Ritmo" masculino, y una sola tabla tiene que servir para los dos
+   sin escribir el genero de cada uno a mano. */
+/* Cada card mide 100px de ancho: a 11px de fuente entran unos trece caracteres
+   por linea. Todo lo que pase de ~42 caracteres se convierte en cinco lineas
+   apretadas dentro de un cristal que ademas esta girando. Frases cortas, no
+   por estilo sino porque es el espacio que hay. */
+var FRASE_GRUPO = [
+  ['Tu {x}, en su punto más bajo.',  'Tu {x} es lo que más abajo está.'],
+  ['Tu {x} viene sin mucha fuerza.', 'Tu {x} anda por debajo de lo tuyo.'],
+  ['Tu {x} se viene sosteniendo.',   'Tu {x}, en su lugar de siempre.'],
+  ['Tu {x} viene con fuerza.',       'Tu {x} anda por encima de lo tuyo.'],
+  ['Tu {x}, en su punto más alto.',  'Tu {x} viene en pleno.']
 ];
+
+/* Las stats se dicen por CANTIDAD del fenomeno, no por que tan bien esta: para
+   una stat invertida como Estres, "viene en lo más alto" es la lectura correcta
+   y la que la persona entiende. Por eso leemos su value crudo. */
+var FRASE_STAT = [
+  ['Tu {x}, en lo más bajo.',       'Hay poco de tu {x}.'],
+  ['Tu {x} viene por debajo.',      'Hay menos de tu {x}.'],
+  ['Tu {x} se mantiene.',           'Tu {x}, sin sobresaltos.'],
+  ['Tu {x} viene por encima.',      'Hay bastante de tu {x}.'],
+  ['Tu {x}, en su punto más alto.', 'Tu {x} viene al tope.']
+];
+
+/* La direccion sale del snapshot diario del Home, el mismo que dibuja los
+   chevrones de las cards. Solo la decimos cuando el movimiento es fuerte
+   (nivel 2): repetir "y viene subiendo" en cinco cards seria ruido, no dato. */
+function colaTendencia(gk, stat){
+  var lv = 0;
+  try{ lv = window.__lxyTendencia ? window.__lxyTendencia(gk, stat) : 0; }catch(e){ lv = 0; }
+  if(lv >= 2)  return ' Y subiendo.';
+  if(lv <= -2) return ' Y bajando.';
+  return '';
+}
+
+// Diez ranuras fijas: grupo y su stat, uno detrás del otro alrededor del anillo.
+var CARD_SPECS = [];
+GRUPOS_ORDEN.forEach(function(k){
+  CARD_SPECS.push({dim:k, tipo:'grupo'});
+  CARD_SPECS.push({dim:k, tipo:'stat'});
+});
+
+function estadoLXY(){
+  return (window.LXY && window.LXY.state && window.LXY.state.groups) ? window.LXY.state : null;
+}
+
+function textoDeCard(spec, i){
+  var st = estadoLXY();
+  var g  = st ? st.groups[spec.dim] : null;
+  var etiqueta = DIM[spec.dim].label;
+  // Sin motor no afirmamos nada. Un hueco honesto antes que una frase inventada.
+  if(!g || typeof g.value !== 'number') return 'Todavía no tengo lectura de tu ' + etiqueta + '.';
+
+  var v = i % 2;   // alterna las dos variantes alrededor del anillo
+  if(spec.tipo === 'grupo'){
+    return FRASE_GRUPO[nivelDe(g.value)][v].replace('{x}', etiqueta) + colaTendencia(spec.dim, null);
+  }
+
+  var nombre = g.featured || g.defaultFeatured;
+  var stat = (nombre && g.stats) ? g.stats[nombre] : null;
+  if(!stat || typeof stat.value !== 'number'){
+    return FRASE_GRUPO[nivelDe(g.value)][v].replace('{x}', etiqueta);
+  }
+  return FRASE_STAT[nivelDe(stat.value)][v].replace('{x}', nombre) + colaTendencia(spec.dim, nombre);
+}
 
 // === CRISTALES SEED — basados en stats reales del Home ===
 // Cada cristal se desbloquea cuando una stat real cruza un umbral. La descripción habla de la stat real.
 // gemColor define los colores principal y secundario del SVG de la gema.
+/* Los tres cristales "conseguidos" de ejemplo vivian aca con fecha y relato
+   de GoCopilot inventados ("Foco pleno · 19 abr 2026"), y la vitrina los
+   mostraba mezclados con los reales: la app le contaba al usuario momentos
+   que nunca vivio. Uno hablaba ademas de siete dias seguidos, o sea una
+   racha, que esta prohibida. Quedan solo los huecos por descubrir, que no
+   afirman nada. */
 var CRYSTALS = [
-  {
-    unlocked:true,
-    title:'Foco pleno',
-    date:'19 abr 2026',
-    gem:{c1:'#a5d8ff', c2:'#5a8bff', c3:'#3b6ee6'},
-    glow:'rgba(125,170,255,.4)',
-    modalGlow:'rgba(125,170,255,.25)',
-    gocoText:'Tu Foco cruzó el 90 por primera vez. Tres días sostenidos arriba de tu mejor base. Te vi escribiendo más rápido, saltando menos entre apps, sosteniendo bloques largos. Algo en tu Mente se acomodó.'
-  },
-  {
-    unlocked:true,
-    title:'Sol diario',
-    date:'15 abr 2026',
-    gem:{c1:'#fde68a', c2:'#f59e0b', c3:'#d97706'},
-    glow:'rgba(253,200,80,.4)',
-    modalGlow:'rgba(253,200,80,.25)',
-    gocoText:'Siete días seguidos con tu Exposición Solar arriba del 70. Es el ritmo que tu Vitalidad necesitaba. El sol antes del mediodía es lo que mejor te sienta — tus mejores días empiezan ahí.'
-  },
-  {
-    unlocked:true,
-    title:'Ventana de Foco',
-    date:'10 abr 2026',
-    gem:{c1:'#d4b3ff', c2:'#8b5cf6', c3:'#6d28d9'},
-    glow:'rgba(180,130,255,.4)',
-    modalGlow:'rgba(180,130,255,.25)',
-    gocoText:'Encontramos tu mejor ventana cognitiva: 14 a 17:30. Los datos lo confirman desde hace dos semanas. Reservar esa ventana para lo que importa puede cambiar cómo te sientes al final del día.'
-  },
   {
     unlocked:false,
     locked_for:'Vínculo'
@@ -9732,7 +10281,7 @@ function sndUndo(){try{if(!audioCtx)audioCtx=new(window.AudioContext||window.web
 var orbitStage = document.getElementById('orbitStage');
 var orbitRing = document.getElementById('orbitRing');
 var orbitHint = document.getElementById('orbitHint');
-var N = CARDS.length;
+var N = CARD_SPECS.length;
 var RADIUS = 170;
 var angle = 0;
 var autoSpeed = 0.07;
@@ -9743,16 +10292,17 @@ var lastX = 0, dragStartX = 0, dragStartY = 0, isDragReal = false;
 var openedCard = null;
 var cardElements = [];
 
-CARDS.forEach(function(card, i){
+/* El DOM se arma una sola vez y despues solo se le reescribe el texto. Cada
+   card es una ranura fija del anillo: si las recreara en cada refresco, la
+   geometria y el giro se reiniciarian cada vez que el motor recalcula. */
+CARD_SPECS.forEach(function(spec, i){
   var el = document.createElement('div');
   el.className = 'orbit-card';
-  var dim = DIM[card.dim];
+  var dim = DIM[spec.dim];
   el.style.setProperty('--dim-color', dim.color);
   el.style.setProperty('--dim-glow', dim.glow);
-  // Criticidad viva: la marca la fórmula (userState), no un flag hardcodeado.
-  var gState = userState.groups[card.dim];
-  if(gState && gState.critical) el.classList.add('is-critical');
-  el.innerHTML = '<div class="orbit-card-dim">'+dim.label+'</div><div class="orbit-card-text">'+card.text+'</div>';
+  el.innerHTML = '<div class="orbit-card-dim">'+dim.label+'</div><div class="orbit-card-text"></div>';
+  el._txt = el.querySelector('.orbit-card-text');
   el.addEventListener('click', function(ev){
     ev.stopPropagation();
     if(isDragReal) return;
@@ -9763,6 +10313,36 @@ CARDS.forEach(function(card, i){
   cardElements.push(el);
 });
 
+/* Unico punto donde las cards toman su contenido. Lo llama el arranque y lo
+   vuelve a llamar renderGroups() del Home cada vez que recalcula (via
+   window.__perfilRefresh), asi que lo que se lee aca siempre es el estado de
+   ahora, no el de cuando se abrio la app. */
+function pintarCards(){
+  var st = estadoLXY();
+  CARD_SPECS.forEach(function(spec, i){
+    var el = cardElements[i];
+    if(!el) return;
+    var g = st ? st.groups[spec.dim] : null;
+    var txt = textoDeCard(spec, i);
+    if(el._txt.textContent !== txt) el._txt.textContent = txt;
+    // Criticidad viva: la marca la fórmula (g.critical), no un flag a mano.
+    el.classList.toggle('is-critical', !!(g && g.critical));
+  });
+}
+pintarCards();
+
+/* Este bucle corre en CADA frame mientras el anillo gira. La version anterior
+   escribia style.filter = blur(Npx) con un valor continuo en las 10 cards, y
+   cada card ya tiene backdrop-filter: blur(16px). Un filtro de desenfoque que
+   cambia de valor obliga a rasterizar la card entera de nuevo, y encima el
+   backdrop: eran 10 re-renders completos por frame. Por eso el Perfil se
+   arrastraba.
+
+   La profundidad ahora la dan la escala y la opacidad, que son de compositor
+   y salen gratis. El desenfoque queda, pero en 3 escalones fijos: solo se
+   toca cuando la card cambia de escalon, o sea unas pocas veces por vuelta en
+   lugar de 600. */
+var BLUR_PASOS = ['', 'blur(1px)', 'blur(2.2px)'];
 function layoutCards(){
   for(var i=0; i<N; i++){
     var card = cardElements[i];
@@ -9773,18 +10353,30 @@ function layoutCards(){
     var z = Math.cos(rad) * RADIUS;
     var norm = (z + RADIUS) / (RADIUS * 2);
     var scale = 0.55 + norm * 0.55;
-    var opacity = 0.2 + norm * 0.8;
-    var blur = (1 - norm) * 2.5;
     card.style.transform = 'translate3d('+x+'px,0,'+z+'px) scale('+scale+')';
-    card.style.opacity = opacity;
-    card.style.filter = blur > 0.4 ? 'blur('+blur.toFixed(2)+'px)' : '';
-    card.style.zIndex = Math.round(norm * 100);
+    card.style.opacity = 0.2 + norm * 0.8;
+
+    var paso = norm > 0.62 ? 0 : (norm > 0.3 ? 1 : 2);
+    if(card._blurPaso !== paso){
+      card._blurPaso = paso;
+      card.style.filter = BLUR_PASOS[paso];
+    }
+    var z9 = Math.round(norm * 100);
+    if(card._z !== z9){ card._z = z9; card.style.zIndex = z9; }
   }
 }
+/* __lxyLoop ya baja el ritmo a 4 Hz cuando el Perfil no está a la vista, pero
+   igual seguía moviendo y re-posicionando las diez cards para nadie. Fuera de
+   pantalla el anillo queda quieto; el layout inicial se hace una vez para que
+   al entrar ya estén en su lugar y no aparezcan apiladas en el centro. */
+layoutCards();
 function animate(){
-  if(!isPaused && !isDragging){ angle += autoSpeed; }
-  if(Math.abs(dragVelocity) > 0.02){ angle += dragVelocity; dragVelocity *= 0.93; }
-  layoutCards();
+  var aLaVista = window.__lxyPov ? (window.__lxyPov() === 'perfil') : true;
+  if(aLaVista || isDragging || Math.abs(dragVelocity) > 0.02){
+    if(!isPaused && !isDragging){ angle += autoSpeed; }
+    if(Math.abs(dragVelocity) > 0.02){ angle += dragVelocity; dragVelocity *= 0.93; }
+    layoutCards();
+  }
   window.__lxyLoop(animate, 'perfil');
 }
 animate();
@@ -9840,21 +10432,38 @@ var SOURCE_PALETTE = {
   }
 };
 
-// DISCOVERIES — copy real del PAYWALL_POOL del Home
-var DISCOVERIES = [
-  {source:'patron',   text:'Te despiertas antes que el 78% de la gente.'},
-  {source:'genetica', text:'Tu cuerpo metaboliza la cafeína 3× más lento que la mayoría.'},
-  {source:'patron',   text:'Hace 5 días que tu actividad social bajó.'},
-  {source:'patron',   text:'Estás durmiendo unas 6h promedio esta semana.'},
-  {source:'genetica', text:'Necesitas un poco más de sueño que el 72% de la gente.'},
-  {source:'patron',   text:'Tu foco está en uno de sus picos del mes.'}
-];
+/* === LAS OBSERVACIONES SALEN DEL POOL DEL HOME, NO DE UNA COPIA ===
+   Aca vivia una lista de seis frases copiadas a mano del PAYWALL_POOL, ya
+   truncadas y ya viejas respecto del original. Dos fuentes de verdad para la
+   misma voz: la del Home tiene contexto de hora, de grupo y su "porque"; la de
+   aca rotaba a ciegas y afirmaba lo mismo todos los dias.
 
-// Sin mapa genetico, las observaciones de origen genetico no se muestran:
-// las de patron salen de datos propios y esas si son afirmables.
-if(!window.lxyHasGenome()){
-  DISCOVERIES = DISCOVERIES.filter(function(d){ return d.source !== 'genetica'; });
+   Ahora pedimos el ranking completo al Home (window.__lxyPaywallRanked) y
+   rotamos sobre ese orden. El filtro de genoma tampoco es nuestro: lo aplica el
+   mismo pool, que es quien sabe si hay archivo cargado. */
+var DISCOVERIES = [];
+
+// La card muestra la primera frase; la segunda, cuando existe, es desarrollo
+// que no entra en 14px sin apretar la card contra sus bordes.
+function primeraFrase(t){
+  var m = /^[^.]*\./.exec(String(t || ''));
+  return m ? m[0] : String(t || '');
 }
+
+function cargarDescubrimientos(){
+  var pool = [];
+  try{ pool = (window.__lxyPaywallRanked && window.__lxyPaywallRanked()) || []; }catch(e){ pool = []; }
+  DISCOVERIES = pool.map(function(p){
+    return {
+      id:     p.id,
+      source: p.type === 'genetic' ? 'genetica' : 'patron',
+      text:   primeraFrase(p.que),
+      que:    p.que,
+      porque: p.porque
+    };
+  });
+}
+cargarDescubrimientos();
 
 var gcCard = document.getElementById('geneticCard');
 var gcContent = document.getElementById('geneticContent');
@@ -9863,13 +10472,19 @@ var gcLabel = document.getElementById('geneticLabel');
 var gcText = document.getElementById('geneticText');
 var discDots = document.getElementById('discDots');
 
-// Crear dots indicadores
-DISCOVERIES.forEach(function(_, i){
-  var d = document.createElement('div');
-  d.className = 'disc-dot-ind';
-  discDots.appendChild(d);
-});
-var dotEls = discDots.querySelectorAll('.disc-dot-ind');
+/* Los dots se rehacen, no se crean una vez: al cargar el genoma el pool suma
+   observaciones y la fila tiene que crecer con el. */
+var dotEls = [];
+function construirDots(){
+  discDots.innerHTML = '';
+  DISCOVERIES.forEach(function(){
+    var d = document.createElement('div');
+    d.className = 'disc-dot-ind';
+    discDots.appendChild(d);
+  });
+  dotEls = discDots.querySelectorAll('.disc-dot-ind');
+}
+construirDots();
 
 var currentDisc = 0;
 
@@ -9889,12 +10504,17 @@ function applyPalette(p){
 
 function renderDiscovery(idx){
   var d = DISCOVERIES[idx];
+  if(!d){ gcCard.hidden = true; return; }
+  gcCard.hidden = false;
   var p = SOURCE_PALETTE[d.source];
   applyPalette(p);
   gcIcon.innerHTML = p.svg;
   gcLabel.textContent = p.label;
   gcText.textContent = d.text;
-  // dots
+  /* lxy_lastPaywall estaba documentada y nadie la escribia nunca, asi que la
+     penalizacion por frescura de selectPaywall() no penalizaba nada. La
+     escribimos aca, que es donde de verdad se muestra una. */
+  try{ localStorage.setItem('lxy_lastPaywall', d.id || ''); }catch(e){}
   for(var i=0; i<dotEls.length; i++){
     dotEls[i].classList.toggle('active', i === idx);
   }
@@ -9902,9 +10522,29 @@ function renderDiscovery(idx){
 // Primer render
 renderDiscovery(0);
 
+/* El Home avisa por aca cuando aparece un archivo genetico a mitad de sesion.
+   Hasta ahora el filtro se resolvia una sola vez, al parsear este script: se
+   cargaba el genoma en el Mapa y el Perfil seguia sin observaciones geneticas
+   hasta la proxima recarga completa. */
+window.__perfilGenoma = function(){
+  cargarDescubrimientos();
+  construirDots();
+  currentDisc = 0;
+  renderDiscovery(0);
+};
+
 // Rotación cada 8 segundos con fade suave
+/* Rotar es para quien esta mirando. Antes solo frenaba con el paywall abierto:
+   seguia girando debajo del modal de cristal, del drawer, de la hoja de edicion
+   y estando en HOY o en el MAPA, o sea casi siempre a espaldas de nadie. */
+function hayOverlayAbierto(){
+  return !!document.querySelector('#paywall.visible, #plansModal.visible, #editModal.visible, #crystalModal.visible, #drawer.open');
+}
 var discInterval = setInterval(function(){
-  if(document.getElementById('paywall').classList.contains('visible')) return; // pausa cuando paywall abierto
+  if(document.hidden) return;
+  if(window.__lxyPov && window.__lxyPov() !== 'perfil') return;
+  if(hayOverlayAbierto()) return;
+  if(DISCOVERIES.length < 2) return;
   gcContent.classList.add('fading');
   setTimeout(function(){
     currentDisc = (currentDisc + 1) % DISCOVERIES.length;
@@ -9913,8 +10553,29 @@ var discInterval = setInterval(function(){
   }, 400);
 }, 8000);
 
+/* El paywall se abria siempre, incluso siendo Plus: la app le ofrecia comprar
+   algo que ya habia comprado. Ahora consulta el tier y, si ya lo tiene, en vez
+   de vender explica el origen del dato que acaba de tocar. */
 gcCard.addEventListener('click', function(){
   sndTap();
+  var plus = localStorage.getItem('lxy_user_tier') === 'premium';
+  var venta = document.getElementById('paywallVenta');
+  var det   = document.getElementById('paywallDetalle');
+  if(venta) venta.hidden = plus;
+  if(det)   det.hidden = !plus;
+  if(plus){
+    var d = DISCOVERIES[currentDisc] || {};
+    var pal = SOURCE_PALETTE[d.source] || {};
+    /* El "porque" ya estaba escrito en el pool del Home y aca se mostraba una
+       linea generica igual para las ocho observaciones. Ahora se muestra el
+       porque real de esta, que es justo lo que se paga. */
+    document.getElementById('detalleTexto').textContent = d.que || d.text || '';
+    document.getElementById('detalleOrigen').textContent = d.porque || (d.source === 'genetica'
+      ? 'Sale de tu archivo genético, cruzado con lo que venimos viendo.'
+      : 'Sale de lo que tu teléfono midió estos días, no de una encuesta.');
+    document.getElementById('detalleTitulo').textContent = pal.label
+      ? ('De dónde sale — ' + pal.label) : 'De dónde sale esto';
+  }
   document.getElementById('paywall').classList.add('visible');
 });
 
@@ -9925,6 +10586,10 @@ document.getElementById('paywallClose').addEventListener('click', function(){
 });
 document.getElementById('paywall').addEventListener('click', function(e){
   if(e.target === this){ sndUndo(); this.classList.remove('visible'); }
+});
+document.getElementById('detalleCerrar').addEventListener('click', function(){
+  sndUndo();
+  document.getElementById('paywall').classList.remove('visible');
 });
 
 // === VITRINA DE CRISTALES + MODAL ===
@@ -9978,9 +10643,8 @@ function buildVitrine(){
   grid.innerHTML = '';
   var real = [];
   try{ real = (window.LXY_CRYSTALS && window.LXY_CRYSTALS.list()) || []; }catch(e){ real = []; }
-  var items = real
-    .concat(CRYSTALS.filter(function(c){ return c.unlocked; }))
-    .concat(CRYSTALS.filter(function(c){ return !c.unlocked; }));
+  // Conseguidos: solo los que la persona acuno de verdad. Despues, los huecos.
+  var items = real.concat(CRYSTALS);
   items.forEach(function(c, i){
     var el = document.createElement('div');
     el.className = 'crystal ' + (c.unlocked ? 'unlocked' : 'locked');
@@ -10006,7 +10670,7 @@ if(_pfBack) _pfBack.addEventListener('click', function(){ sndUndo(); if(window._
 // === DRAWER DE AJUSTES ===
 var drawer = document.getElementById('drawer');
 var drawerOverlay = document.getElementById('drawerOverlay');
-document.getElementById('drawerUserName').textContent = userName;
+document.getElementById('drawerUserName').textContent = userName;   // pintado inicial; pintarCuenta() lo refresca al abrir
 
 function openDrawer(){
   sndTap();
@@ -10018,16 +10682,257 @@ function closeDrawer(){
   drawer.classList.remove('open');
   drawerOverlay.classList.remove('open');
 }
-document.getElementById('settingsBtn').addEventListener('click', openDrawer);
+document.getElementById('settingsBtn').addEventListener('click', function(){
+  pintarCuenta();
+  pintarFuentes();
+  openDrawer();
+});
 document.getElementById('drawerClose').addEventListener('click', closeDrawer);
 drawerOverlay.addEventListener('click', closeDrawer);
 
-// Toggles de privacidad
-document.querySelectorAll('[data-toggle]').forEach(function(t){
+// === CUENTA — datos reales, no de muestra ===
+/* Antes el correo y la fecha estaban escritos a mano en el HTML, asi que
+   Ajustes mostraba a otra persona. Los dos salen de donde el onboarding y el
+   login los dejaron. */
+var LXY_MESES_AJ = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function dobLegible(v){
+  var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(v || '').trim());
+  if(!m) return '';
+  var mes = LXY_MESES_AJ[parseInt(m[2],10) - 1];
+  return mes ? (parseInt(m[1],10) + ' ' + mes + ' ' + m[3]) : '';
+}
+function pintarCuenta(){
+  function set(id, v, vacio){
+    var el = document.getElementById(id); if(!el) return;
+    el.textContent = v || vacio;
+    el.style.opacity = v ? '' : '.45';
+  }
+  var ses = null;
+  try{ ses = window.LXY_CLOUD ? window.LXY_CLOUD.sesion() : null; }catch(e){}
+  var mail = (ses && ses.user && ses.user.email) || localStorage.getItem('lxy_user_email') || '';
+  set('drawerUserName', localStorage.getItem('lxy_user_name') || '', 'Sin nombre');
+  set('drawerGocoName', localStorage.getItem('lxy_goco_name') || '', 'Sin apodo');
+  set('drawerUserMail', mail, 'Sin cuenta');
+  set('drawerUserDob',  dobLegible(localStorage.getItem('lxy_user_dob')), 'Sin fecha');
+
+  /* El plan sale de la misma fuente que todo lo demas (lxy_user_tier), no de
+     un texto fijo: hasta ahora Ajustes decia "Gratis" incluso siendo Plus. */
+  var plus = localStorage.getItem('lxy_user_tier') === 'premium';
+  var tEl = document.getElementById('drawerTier');
+  if(tEl) tEl.textContent = plus ? 'Plus' : 'Gratis';
+  var cf = document.getElementById('planCtaFree'), cp = document.getElementById('planCtaPlus');
+  var kf = document.getElementById('planCardFree'), kp = document.getElementById('planCardPlus');
+  /* Desarmar antes de reescribir: si el botón quedó en "Confirmar baja" y
+     pintarCuenta le pisa el texto, el próximo toque confirmaría algo que ya no
+     dice en pantalla. */
+  if(cf && cf._desarmar) cf._desarmar();
+  if(cf) cf.textContent = plus ? 'Volver a Free' : 'Tu plan actual';
+  if(cf) cf.classList.toggle('disabled', !plus);
+  if(cp) cp.textContent = plus ? 'Tu plan actual' : 'Empezar Plus';
+  if(cp) cp.classList.toggle('disabled', plus);
+  if(kf) kf.classList.toggle('current', !plus);
+  if(kp) kp.classList.toggle('current', plus);
+}
+// La nube la llama cuando baja el perfil de la cuenta.
+window.__lxyPerfilActualizado = function(){ try{ pintarCuenta(); }catch(e){} };
+
+// === EDITAR PERFIL ===
+/* La foto se guarda como data URL de 256x256. Se reescala en el cliente antes
+   de tocar nada: una foto de camara moderna son 4-8MB, y eso ni entra en
+   localStorage (el limite ronda los 5MB) ni tiene sentido mandarlo por la red
+   para una miniatura de 76px. Recortamos al cuadrado central para que ninguna
+   cara quede deformada por el object-fit. */
+var FOTO_LADO = 256;
+
+function reescalarFoto(archivo){
+  return new Promise(function(res, rej){
+    if(!archivo || !/^image\//.test(archivo.type||'')) return rej('no_es_imagen');
+    var lector = new FileReader();
+    lector.onerror = function(){ rej('no_se_pudo_leer'); };
+    lector.onload = function(){
+      var img = new Image();
+      img.onerror = function(){ rej('no_se_pudo_leer'); };
+      img.onload = function(){
+        try{
+          var lado = Math.min(img.width, img.height);      // cuadrado central
+          var sx = (img.width  - lado) / 2;
+          var sy = (img.height - lado) / 2;
+          var cv = document.createElement('canvas');
+          cv.width = cv.height = FOTO_LADO;
+          var cx = cv.getContext('2d');
+          cx.imageSmoothingQuality = 'high';
+          cx.drawImage(img, sx, sy, lado, lado, 0, 0, FOTO_LADO, FOTO_LADO);
+          res(cv.toDataURL('image/jpeg', 0.82));
+        }catch(e){ rej('no_se_pudo_procesar'); }
+      };
+      img.src = lector.result;
+    };
+    lector.readAsDataURL(archivo);
+  });
+}
+
+var editModal   = document.getElementById('editModal');
+var editFotoEl  = document.getElementById('editFoto');
+var editInput   = document.getElementById('editFotoInput');
+var fotoBorrador = null;   // lo elegido pero todavia sin guardar
+
+function pintarFotoBorrador(){
+  var f = fotoBorrador !== null ? fotoBorrador : localStorage.getItem('lxy_foto');
+  var a = AVATARS[claveAvatar()] || AVATARS.cosmos;
+  editFotoEl.innerHTML = f ? '<img src="'+f+'" alt="">' : a.svg;
+  document.getElementById('editFotoQuitar').classList.toggle('oculto', !f);
+  document.getElementById('editFotoCambiar').textContent = f ? 'Cambiar foto' : 'Elegir foto';
+}
+
+// El simbolo se muestra, no se elige: aca solo se lee cual toco.
+function pintarSimbolo(){
+  var clave = claveAvatar();
+  var a = AVATARS[clave] || AVATARS.cosmos;
+  var orbe = document.getElementById('editSimboloOrbe');
+  orbe.style.setProperty('--av-bg', a.bg);
+  orbe.style.setProperty('--av-border', a.border);
+  orbe.innerHTML = a.svg;
+  document.getElementById('editSimboloNombre').textContent = a.nombre;
+}
+
+function abrirEdicion(){
+  sndTap();
+  fotoBorrador = null;
+  document.getElementById('editNombre').value = localStorage.getItem('lxy_user_name') || '';
+  document.getElementById('editGoco').value   = localStorage.getItem('lxy_goco_name') || '';
+  // el input date quiere aaaa-mm-dd; nosotros guardamos dd/mm/aaaa
+  var dob = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(localStorage.getItem('lxy_user_dob') || '');
+  document.getElementById('editDob').value =
+    dob ? (dob[3]+'-'+dob[2].padStart(2,'0')+'-'+dob[1].padStart(2,'0')) : '';
+  pintarSimbolo();
+  pintarFotoBorrador();
+  editModal.classList.add('visible');
+}
+function cerrarEdicion(){ sndUndo(); editModal.classList.remove('visible'); }
+
+document.getElementById('editFotoCambiar').addEventListener('click', function(){ editInput.click(); });
+document.getElementById('editFotoQuitar').addEventListener('click', function(){
+  sndUndo(); fotoBorrador = ''; pintarFotoBorrador();
+});
+editInput.addEventListener('change', function(){
+  var archivo = editInput.files && editInput.files[0];
+  editInput.value = '';   // permite volver a elegir la misma foto
+  if(!archivo) return;
+  reescalarFoto(archivo).then(function(dataUrl){
+    fotoBorrador = dataUrl;
+    pintarFotoBorrador();
+  }).catch(function(){ avisoAjustes('No pudimos leer esa imagen'); });
+});
+
+document.getElementById('editGuardar').addEventListener('click', function(){
+  var campoNombre = document.getElementById('editNombre');
+  var nombre = campoNombre.value.trim();
+  var goco   = document.getElementById('editGoco').value.trim();
+  var dob    = document.getElementById('editDob').value;   // aaaa-mm-dd
+
+  /* Antes un nombre vacío se ignoraba y punto: guardabas, la hoja se cerraba,
+     y volvía el nombre anterior sin que nada lo dijera. El nombre es lo único
+     de esta hoja que la app muestra en el retrato, así que se pide. */
+  if(!nombre){
+    avisoAjustes('Tu nombre no puede quedar vacío');
+    try{ campoNombre.focus(); }catch(e){}
+    return;
+  }
+
+  try{
+    localStorage.setItem('lxy_user_name', nombre);
+    if(goco) localStorage.setItem('lxy_goco_name', goco);
+    else localStorage.removeItem('lxy_goco_name');
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dob);
+    if(m) localStorage.setItem('lxy_user_dob', m[3]+'/'+m[2]+'/'+m[1]);
+    else if(!dob) localStorage.removeItem('lxy_user_dob');
+    if(fotoBorrador !== null){
+      if(fotoBorrador) localStorage.setItem('lxy_foto', fotoBorrador);
+      else localStorage.removeItem('lxy_foto');
+    }
+  }catch(e){
+    // localStorage lleno: casi siempre es la foto.
+    avisoAjustes('No hay espacio para guardar la foto');
+    return;
+  }
+
+  sndTap();
+  pintarOrbe();
+  pintarCuenta();
+  if(window.LXY_CLOUD){ try{ window.LXY_CLOUD.sync(); }catch(e){} }
+  editModal.classList.remove('visible');
+});
+
+// Toda fila marcada como editable abre la misma hoja, y el orbe del Perfil
+// tambien: tocar tu propia cara para cambiarla es el gesto que la gente busca.
+document.querySelectorAll('[data-editar]').forEach(function(fila){
+  fila.addEventListener('click', function(e){ e.stopPropagation(); abrirEdicion(); });
+});
+var _orbeTap = document.getElementById('avatarOrb');
+if(_orbeTap) _orbeTap.addEventListener('click', abrirEdicion);
+
+document.getElementById('editClose').addEventListener('click', cerrarEdicion);
+editModal.addEventListener('click', function(e){ if(e.target === this) cerrarEdicion(); });
+
+// === PRIVACIDAD — interruptores que cortan de verdad ===
+/* Cada switch enciende o apaga una FUENTE de datos, y la app deja de leerla
+   (ver window.lxyFuente). Encender pide el permiso del sistema: si el
+   telefono lo niega, el switch vuelve solo. Prefiero que se vea que no se
+   pudo antes que dejarlo verde mintiendo. */
+function pintarFuentes(){
+  var P = window.LXY_PERMISOS;
+  var f = P ? P.fuentes() : {};
+  document.querySelectorAll('[data-fuente]').forEach(function(t){
+    t.classList.toggle('on', !!f[t.dataset.fuente]);
+  });
+
+  // Genetica: sin archivo cargado no hay nada que permitir ni que negar.
+  var hay = window.lxyHasGenome && window.lxyHasGenome();
+  var tg = document.querySelector('[data-fuente="genetica"]');
+  var ng = document.getElementById('noteGenetica');
+  if(ng) ng.textContent = hay ? 'tu archivo genético en las observaciones'
+                              : 'todavía no subiste tu archivo';
+  if(tg){
+    tg.classList.toggle('pendiente', !hay);
+    if(!hay) tg.classList.remove('on');
+  }
+
+  // Notificaciones: en iOS solo existen con la app instalada. Decirlo.
+  var nn = document.getElementById('noteNotis');
+  var tn = document.querySelector('[data-fuente="notificaciones"]');
+  var esIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  var instalada = P ? P.instalada() : true;
+  if(esIOS && !instalada){
+    if(nn) nn.textContent = 'agrega LifeXY a tu pantalla de inicio para recibirlas';
+    if(tn){ tn.classList.add('pendiente'); tn.classList.remove('on'); }
+  } else if(nn){
+    nn.textContent = 'cuando pase algo que valga la pena';
+    if(tn) tn.classList.remove('pendiente');
+  }
+}
+
+// El toast vive en el Home; este scope no tiene helper propio.
+function avisoAjustes(msg){
+  var t = document.getElementById('lxyToast');
+  if(!t) return;
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(avisoAjustes._t);
+  avisoAjustes._t = setTimeout(function(){ t.classList.remove('on'); }, 2800);
+}
+
+document.querySelectorAll('[data-fuente]').forEach(function(t){
   t.addEventListener('click', function(e){
     e.stopPropagation();
+    if(t.classList.contains('pendiente')) return;
     sndTap();
-    t.classList.toggle('on');
+    var quiere = !t.classList.contains('on');
+    t.classList.toggle('on', quiere);          // respuesta inmediata al dedo
+    if(!window.LXY_PERMISOS) return;
+    window.LXY_PERMISOS.setFuente(t.dataset.fuente, quiere).then(function(quedo){
+      t.classList.toggle('on', !!quedo);       // la verdad, si el sistema dijo que no
+      if(quiere && !quedo) avisoAjustes('Tu teléfono no nos dio ese permiso');
+    });
   });
 });
 
@@ -10050,20 +10955,208 @@ plansModal.addEventListener('click', function(e){
   if(e.target === this) closePlans();
 });
 
+/* ============================================================
+   ACCIONES DE CUENTA — lo que hasta ahora era decorado
+   ============================================================
+   "Ver el mapa completo", "Empezar Plus", "Volver a Free", "Cerrar sesión",
+   "Exportar mis datos" y "Eliminar cuenta" eran seis divs sin un solo
+   addEventListener. La unica superficie de venta del Perfil no llevaba a
+   ningun lado, y "Eliminar cuenta" estaba pintado en rojo peligro sin nada
+   detras, que es la peor de las seis.
+
+   Ninguna de estas toca lxy_user_tier a mano: el tier pasa siempre por
+   window.__applyPremium, que es la fuente unica que sincroniza las tres
+   banderas (localStorage + userState del Home + STATE del Mapa). */
+
+/* Confirmar en el mismo control, no en otro modal encima de una hoja que ya
+   esta encima de un drawer. Dos toques; si el segundo no llega en cuatro
+   segundos se desarma solo para que nadie quede con el gatillo puesto. */
+function confirmarEnDosPasos(el, textoArmado, alConfirmar){
+  if(!el) return;
+  function desarmar(){
+    if(el.dataset.armado !== '1') return;
+    clearTimeout(+el.dataset.tid);
+    el.dataset.armado = '';
+    el.textContent = el.dataset.previo || el.textContent;
+    el.classList.remove('armado');
+  }
+  el._desarmar = desarmar;
+  el.addEventListener('click', function(e){
+    e.stopPropagation();
+    if(el.classList.contains('disabled')) return;
+    if(el.dataset.armado === '1'){ desarmar(); alConfirmar(); return; }
+    el.dataset.previo = el.textContent;
+    el.dataset.armado = '1';
+    el.textContent = textoArmado;
+    el.classList.add('armado');
+    el.dataset.tid = setTimeout(desarmar, 4000);
+    sndTap();
+  });
+}
+
+// === COMPRA ===
+function comprarPlus(){
+  document.getElementById('paywall').classList.remove('visible');
+  plansModal.classList.remove('visible');
+  if(typeof window.openApplePaySheet === 'function'){
+    // 'perfil' para que la compra no toque el historial del chat.
+    window.openApplePaySheet('perfil');
+  } else {
+    avisoAjustes('El pago no está disponible ahora mismo');
+  }
+}
+
+var _pwCta = document.getElementById('paywallCta');
+if(_pwCta) _pwCta.addEventListener('click', function(e){ e.stopPropagation(); sndTap(); comprarPlus(); });
+
+var _ctaPlus = document.getElementById('planCtaPlus');
+if(_ctaPlus) _ctaPlus.addEventListener('click', function(e){
+  e.stopPropagation();
+  if(_ctaPlus.classList.contains('disabled')) return;   // ya es Plus
+  sndTap();
+  comprarPlus();
+});
+
+/* Volver a Free es dar de baja, no cambiar una preferencia: pide el segundo
+   toque. pintarCuenta() reescribe el texto de este boton, asi que primero lo
+   desarmamos para que no quede "Confirmar" congelado. */
+var _ctaFree = document.getElementById('planCtaFree');
+confirmarEnDosPasos(_ctaFree, 'Confirmar baja', function(){
+  if(typeof window.__applyPremium === 'function') window.__applyPremium(false);
+  pintarCuenta();
+  closePlans();
+  avisoAjustes('Volviste a Free. Lo tuyo sigue acá.');
+});
+
+// === CERRAR SESION ===
+/* La app funciona sin cuenta por diseño, asi que cerrar sesion NO borra lo
+   local: solo suelta la sesion. Decirlo, porque la diferencia importa. */
+confirmarEnDosPasos(document.getElementById('drawerLogout'), '¿Cerrar sesión?', function(){
+  if(!window.LXY_CLOUD || !window.LXY_CLOUD.usuario || !window.LXY_CLOUD.usuario()){
+    avisoAjustes('No hay ninguna sesión abierta');
+    return;
+  }
+  window.LXY_CLOUD.signOut().then(function(){
+    try{ localStorage.removeItem('lxy_user_email'); }catch(e){}
+    pintarCuenta();
+    avisoAjustes('Sesión cerrada. Tus datos siguen en este teléfono.');
+  });
+});
+
+// === EXPORTAR MIS DATOS ===
+/* Exportar es un derecho, no una función. Se lleva TODO lo que la app guardó
+   de esta persona en este dispositivo, en JSON legible y sin pasar por la red:
+   se arma acá y sale por el compartir del sistema o, si no existe, por
+   descarga directa. La sesión queda afuera a propósito — son credenciales, no
+   datos personales, y un JSON con el token adentro es una llave suelta. */
+function exportarDatos(){
+  var bulto = { app:'LifeXY', exportado:new Date().toISOString(), datos:{} };
+  try{
+    for(var i = 0; i < localStorage.length; i++){
+      var k = localStorage.key(i);
+      if(k && k.indexOf('lxy_') === 0 && k !== 'lxy_session') bulto.datos[k] = localStorage.getItem(k);
+    }
+  }catch(e){}
+  if(!Object.keys(bulto.datos).length){ avisoAjustes('Todavía no hay nada que exportar'); return; }
+
+  var texto = JSON.stringify(bulto, null, 2);
+  var nombre = 'lifexy-' + new Date().toISOString().slice(0,10) + '.json';
+
+  try{
+    var archivo = new File([texto], nombre, { type:'application/json' });
+    if(navigator.canShare && navigator.canShare({ files:[archivo] })){
+      navigator.share({ files:[archivo], title:'Mis datos de LifeXY' })
+        .then(function(){ avisoAjustes('Listo — tus datos salieron'); })
+        .catch(function(){});   // cancelar no es un error
+      return;
+    }
+  }catch(e){}
+
+  try{
+    var url = URL.createObjectURL(new Blob([texto], { type:'application/json' }));
+    var a = document.createElement('a');
+    a.href = url; a.download = nombre;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+    avisoAjustes('Descargando ' + nombre);
+  }catch(e){
+    avisoAjustes('Tu teléfono no dejó descargar el archivo');
+  }
+}
+var _exp = document.getElementById('drawerExportar');
+if(_exp) _exp.addEventListener('click', function(e){ e.stopPropagation(); sndTap(); exportarDatos(); });
+
+// === ELIMINAR CUENTA ===
+/* Borra de verdad: las cuatro tablas de la nube (LXY_CLOUD.borrarTodo), la
+   sesión, y todo lo que empiece con lxy_ en este teléfono. Después manda al
+   Onboarding, que es donde queda alguien sin nada.
+
+   Lo único que no se puede borrar desde el cliente es la fila de auth.users:
+   eso exige la clave service_role, que es secreta y no vive acá. El aviso lo
+   dice con esas palabras en vez de prometer una desaparición que no ocurre. */
+function eliminarCuenta(){
+  var etiqueta = document.getElementById('drawerEliminarLabel');
+  if(etiqueta) etiqueta.textContent = 'Borrando…';
+
+  var habiaCuenta = !!(window.LXY_CLOUD && window.LXY_CLOUD.usuario && window.LXY_CLOUD.usuario());
+  var enLaNube = (habiaCuenta && window.LXY_CLOUD.borrarTodo)
+    ? window.LXY_CLOUD.borrarTodo()
+    : Promise.resolve({ ok:true, completo:true });
+
+  enLaNube.catch(function(){ return { ok:false, completo:false }; }).then(function(res){
+    try{
+      var claves = [];
+      for(var i = 0; i < localStorage.length; i++){
+        var k = localStorage.key(i);
+        if(k && k.indexOf('lxy_') === 0) claves.push(k);
+      }
+      claves.forEach(function(k){ localStorage.removeItem(k); });
+      sessionStorage.clear();
+    }catch(e){}
+
+    /* Si la baja de la nube quedó a medias, el correo todavía sirve para
+       entrar. Decirlo y dar tiempo a leerlo antes de irnos, en vez de mandar
+       al Onboarding como si no hubiera pasado nada. */
+    if(habiaCuenta && res && res.completo === false){
+      avisoAjustes('Borramos tus datos. Tu acceso queda activo hasta que terminemos de darlo de baja.');
+      setTimeout(function(){ location.replace('Onboarding.html'); }, 3200);
+      return;
+    }
+    location.replace('Onboarding.html');
+  });
+}
+
+var _del = document.getElementById('drawerEliminar');
+var _delLabel = document.getElementById('drawerEliminarLabel');
+if(_del && _delLabel){
+  var _delArmado = false, _delT = null;
+  function _desarmarDel(){
+    _delArmado = false;
+    clearTimeout(_delT);
+    _delLabel.textContent = 'Eliminar cuenta';
+  }
+  _del.addEventListener('click', function(e){
+    e.stopPropagation();
+    if(_delArmado){ _desarmarDel(); eliminarCuenta(); return; }
+    _delArmado = true;
+    _delLabel.textContent = 'Toca otra vez para confirmar';
+    sndUndo();
+    avisoAjustes('Se borra todo: perfil, días y cristales. No se puede deshacer.');
+    _delT = setTimeout(_desarmarDel, 6000);
+  });
+}
+
 // (NAVBAR de Perfil removida — la nav bar la maneja el Home)
 
 setTimeout(function(){ orbitHint.classList.add('hidden'); }, 7000);
 
 // === REACTIVIDAD: Home llama esto tras cada recálculo de grupos (renderGroups) ===
-window.__perfilRefresh = function(){
-  var st = (window.LXY && window.LXY.state) ? window.LXY.state : null;
-  if(!st || !st.groups) return;
-  cardElements.forEach(function(el, i){
-    var g = st.groups[CARDS[i].dim];
-    el.classList.toggle("is-critical", !!(g && g.critical));
-  });
-};
-if(window.__perfilRefresh) window.__perfilRefresh();
+/* Antes esto solo movia la clase de criticidad; el texto de las cards era fijo
+   y no se enteraba de nada. Ahora vuelve a leer la semilla entera. */
+window.__perfilRefresh = pintarCards;
+pintarCards();
 })();
 </script>
 
@@ -10090,6 +11183,7 @@ const LXY_GENOME = [
   {
     gene:'CYP1A2', rsid:'rs762551', genotype:'A;C', provider:'23andMe', group:'ritmo', tier:'A',
     trait:'Metabolismo de cafeína',
+    especie:'El mismo café dura el doble de tiempo en unas personas que en otras. No es costumbre ni tolerancia: una sola letra del gen CYP1A2 decide a qué velocidad lo eliminas.',
     human:'Procesas la cafeína más lento que la mayoría.',
     population:46,
     why:'Tu variante del gen CYP1A2 hace que la cafeína permanezca más horas en tu sangre. Un café a media tarde puede seguir activo cuando intentas dormir.',
@@ -10100,6 +11194,7 @@ const LXY_GENOME = [
   {
     gene:'MCM6/LCT', rsid:'rs4988235', genotype:'A;G', provider:'23andMe', group:'vitalidad', tier:'B',
     trait:'Tolerancia a la lactosa',
+    especie:'Beber leche de adulto es la excepción de nuestra especie, no la regla. Casi todos los mamíferos apagan la lactasa al dejar de mamar; en algunos humanos el interruptor se quedó encendido.',
     human:'Sigues produciendo lactasa de adulto: toleras la lactosa.',
     population:35,
     why:'La variante persistente del gen que regula la lactasa mantiene la enzima activa más allá de la infancia. Solo una parte del mundo la tiene.',
@@ -10110,6 +11205,7 @@ const LXY_GENOME = [
   {
     gene:'ACTN3', rsid:'rs1815739', genotype:'C;T', provider:'23andMe', group:'vitalidad', tier:'B',
     trait:'Tipo de fibra muscular',
+    especie:'Existe una proteína que solo vive en las fibras musculares explosivas. Hay gente que no produce ni una molécula de ella, y entre esa gente hay corredores de fondo de élite.',
     human:'Mezcla de fibra explosiva y de resistencia.',
     population:44,
     why:'ACTN3 define cuánta alfa-actinina-3 produces, la proteína de las fibras rápidas. Tu combinación te da algo de potencia y algo de aguante.',
@@ -10120,6 +11216,7 @@ const LXY_GENOME = [
   {
     gene:'COMT', rsid:'rs4680', genotype:'A;G', provider:'MyHeritage', group:'mente', tier:'B',
     trait:'Manejo del estrés',
+    especie:'La dopamina de la corteza se limpia rápido o despacio según el gen COMT. Quien la limpia lento rinde mejor concentrado y peor bajo presión. A quien la limpia rápido le pasa exactamente lo contrario.',
     human:'Punto medio entre calma bajo presión y foco en concentración.',
     population:49,
     why:'COMT regula cuánto dura la dopamina en tu corteza. Tu variante mixta te da algo de resistencia al estrés y algo de ventaja en tareas de foco sostenido.',
@@ -10130,6 +11227,7 @@ const LXY_GENOME = [
   {
     gene:'CLOCK', rsid:'rs1801260', genotype:'T;C', provider:'23andMe', group:'ritmo', tier:'B',
     trait:'Cronotipo genético',
+    especie:'Madrugar o trasnochar no es del todo una decisión. El gen CLOCK adelanta o atrasa el reloj interno hasta un par de horas, y ese desfase se hereda.',
     human:'Tendencia leve a acostarte y despertarte más tarde.',
     population:30,
     why:'Variantes del gen CLOCK empujan tu reloj interno hacia la noche. Tu mejor hora natural probablemente llega más tarde que el promedio.',
@@ -10140,6 +11238,7 @@ const LXY_GENOME = [
   {
     gene:'OXTR', rsid:'rs53576', genotype:'G;G', provider:'MyHeritage', group:'vinculo', tier:'B',
     trait:'Sensibilidad al vínculo',
+    especie:'El receptor de oxitocina no es igual en todos. Cambia cuánto calma un abrazo y cuánto pesa una ausencia: la misma escena, sentida con otra intensidad.',
     human:'Mayor sensibilidad a las señales sociales y al apoyo cercano.',
     population:50,
     why:'La variante GG del receptor de oxitocina se asocia con más empatía y con sentir más el efecto del contacto cercano — para bien y para mal.',
@@ -10150,6 +11249,7 @@ const LXY_GENOME = [
   {
     gene:'BDNF', rsid:'rs6265', genotype:'C;T', provider:'23andMe', group:'mente', tier:'B',
     trait:'Plasticidad y memoria',
+    especie:'El cerebro fabrica una proteína para aprender cosas nuevas. Una variante bastante común hace que se libere un poco menos, y eso se nota más en lo recién aprendido que en los recuerdos viejos.',
     human:'Tu memoria bajo estrés es un poco más sensible.',
     population:30,
     why:'El gen BDNF ayuda a formar conexiones nuevas. Tu variante reduce un poco su disponibilidad, sobre todo cuando estás estresado o dormiste mal.',
@@ -10160,6 +11260,7 @@ const LXY_GENOME = [
   {
     gene:'ADH1B', rsid:'rs1229984', genotype:'G;G', provider:'MyHeritage', group:'ritmo', tier:'B',
     trait:'Metabolismo del alcohol',
+    especie:'Hay una variante que quema el alcohol tan rápido que el cuerpo se satura y la cara se enrojece. Quien la lleva casi nunca desarrolla dependencia: le resulta desagradable mucho antes.',
     human:'Metabolizas el alcohol de forma lenta, como la mayoría europea.',
     population:88,
     why:'La variante rápida (que causa rubor y malestar temprano) no está en ti. Tu cuerpo no te avisa pronto cuando tomas de más.',
@@ -10170,6 +11271,7 @@ const LXY_GENOME = [
   {
     gene:'TAS2R38', rsid:'rs713598', genotype:'G;C', provider:'23andMe', group:'entorno', tier:'B',
     trait:'Percepción del amargo',
+    especie:'Un mismo brócoli sabe a verdura o a castigo según un gen. Una parte de las personas percibe el amargo con una intensidad enorme, y hay quien no lo percibe en absoluto.',
     human:'Sientes el amargo con intensidad media.',
     population:45,
     why:'TAS2R38 define si el amargo te resulta fuerte o casi neutro. Tu versión intermedia explica tu relación con el café, el brócoli o el tónico.',
@@ -10180,6 +11282,7 @@ const LXY_GENOME = [
   {
     gene:'MC1R', rsid:'rs1805007', genotype:'C;T', provider:'23andMe', group:'entorno', tier:'B',
     trait:'Sensibilidad de la piel al sol',
+    especie:'Las variantes de MC1R que dan pelo rojo y piel muy clara también cambian cómo se repara la piel después del sol. La misma hora de playa deja daños distintos.',
     human:'Tu piel es algo más sensible a la radiación UV.',
     population:25,
     why:'Una variante del gen MC1R reduce la protección natural de tu piel frente al sol. Te quemas un poco más fácil que el promedio.',
@@ -10190,6 +11293,7 @@ const LXY_GENOME = [
   {
     gene:'FTO', rsid:'rs9939609', genotype:'A;T', provider:'MyHeritage', group:'vitalidad', tier:'B',
     trait:'Regulación del apetito',
+    especie:'El gen que más se asoció al peso corporal no controla el metabolismo: controla el hambre. Cambia cuánto tarda en llegar la señal de que ya comiste suficiente.',
     human:'Tu señal de saciedad puede tardar un poco más en llegar.',
     population:40,
     why:'La variante A del gen FTO se asocia con sentir menos rápido el "ya comí suficiente". No define tu peso, pero sí cómo se siente el hambre.',
@@ -10201,6 +11305,7 @@ const LXY_GENOME = [
   {
     gene:'APOE', rsid:'rs429358', genotype:'—', provider:'23andMe', group:'mente', tier:'B', gated:true,
     trait:'Zona neurológica',
+    especie:'El gen APOE tiene tres versiones, y una de ellas es de las señales más estudiadas de la neurología. Es un dato que se lee acompañado, nunca suelto.',
     human:'Hay información sensible en tu gen APOE.',
     seal:'Este dato se abre con tu reporte médico. En LifeXY solo te señalamos que existe — el resultado completo va acompañado, no suelto.',
     ref:'ClinVar · PharmGKB',
@@ -10208,6 +11313,7 @@ const LXY_GENOME = [
   {
     gene:'OPRM1', rsid:'rs1799971', genotype:'—', provider:'23andMe', group:'vitalidad', tier:'B', gated:true,
     trait:'Respuesta al dolor',
+    especie:'El receptor donde actúan los analgésicos opioides no es igual en todos. Cambia cuánto alivio da la misma dosis, y por eso pertenece a una consulta médica.',
     human:'Hay información farmacológica en tu gen OPRM1.',
     seal:'Cómo respondes a ciertos analgésicos es información médica. Se entrega en tu reporte para el profesional, no como dato suelto.',
     ref:'PharmGKB · ClinVar',
@@ -10277,7 +11383,13 @@ function buildAstros(justRevealed){
     const side = astroIdx%2===0 ? 'left' : 'right';  // alterna solo entre cards visibles
     astroIdx++;
     const rare = !v.gated && v.population <= 30;
-    const lockedNoGenome = STATE.genome==='none' && v.tier==='B' && !v.gated;
+    /* Antes esto tapaba solo las variantes tier B, asi que sin archivo el mapa
+       igual afirmaba cosas sobre el usuario en las tier A. Ahora, sin genoma,
+       NINGUNA card habla de el: todas pasan a curiosidad de la especie. Es la
+       misma regla que ya esta escrita arriba del archivo — ante la duda, no
+       hay genoma. */
+    const sinGenoma = STATE.genome === 'none';
+    const lockedNoGenome = sinGenoma && !v.gated;
     if(!v.gated) discovered++;
 
     const row = document.createElement('div');
@@ -10286,7 +11398,16 @@ function buildAstros(justRevealed){
     row.style.setProperty('--gc', g.v);
 
     let cardInner;
-    if(v.gated){
+    if(lockedNoGenome){
+      /* Curiosidad de la especie: verdadera para cualquiera, no dice nada de
+         vos. Sin porcentaje, porque "45% de la humanidad" solo significa algo
+         cuando ya sabemos cual es TU variante. */
+      cardInner = `
+        <div class="astro-gem veiled">${gemSVG()}</div>
+        <div class="astro-trait">${v.trait}</div>
+        <div class="astro-human">${v.especie}</div>
+        <div class="astro-especie">todavía no es tuya</div>`;
+    } else if(v.gated){
       cardInner = `
         <div class="astro-gem breathe">${gemSVG()}</div>
         <div class="astro-trait">${v.trait}</div>
@@ -10359,8 +11480,9 @@ function buildAstros(justRevealed){
   const pf = document.getElementById('progFill'), pc = document.getElementById('progCount');
   if(pf) pf.style.width = (discovered/totalReveal*100)+'%';
   if(pc) pc.textContent = discovered+' de '+totalReveal;
-  document.getElementById('outroCount').innerHTML =
-    `<b>${discovered}</b> reveladas · <b>${pending}</b> por revelar · <b>${LXY_GENOME.filter(v=>v.gated).length}</b> para tu médico`;
+  document.getElementById('outroCount').innerHTML = STATE.genome==='none'
+    ? `<b>${discovered}</b> curiosidades esperando tu archivo · <b>${LXY_GENOME.filter(v=>v.gated).length}</b> para tu médico`
+    : `<b>${discovered}</b> reveladas · <b>${pending}</b> por revelar · <b>${LXY_GENOME.filter(v=>v.gated).length}</b> para tu médico`;
 
   observeAstros();
   computeSections();  // ubicar cada card sobre su tramo de hélice
@@ -10467,7 +11589,7 @@ function openDive(v, locked, cardEl){
         <div class="dive-gem">${gemSVG()}</div>
         <div class="dive-hero-txt">
           <div class="dive-trait">${v.trait}</div>
-          <div class="dive-human">${v.human}</div>
+          <div class="dive-human">${STATE.genome==='none' ? v.especie : v.human}</div>
         </div>
       </div>
       <div class="dive-block">
@@ -10492,8 +11614,12 @@ function openDive(v, locked, cardEl){
         <div class="dive-gem" style="filter:grayscale(1) drop-shadow(0 0 10px rgba(150,160,180,.3))">${gemSVG()}</div>
         <div class="dive-hero-txt">
           <div class="dive-trait">${v.trait}</div>
-          <div class="dive-human">Esta variante necesita tu archivo genético.</div>
+          <div class="dive-human">Una curiosidad de la especie, todavía no tuya.</div>
         </div>
+      </div>
+      <div class="dive-block">
+        <div class="dive-block-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/></svg>Lo que se sabe de esto</div>
+        <div class="dive-block-body">${v.especie}</div>
       </div>
       <div class="dive-paywall">
         <div class="paywall-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2v6M12 8l3-3M12 8L9 5"/><rect x="4" y="10" width="16" height="11" rx="2"/></svg></div>
@@ -10654,10 +11780,14 @@ let W,H,dpr;
 let tm = 0;
 /* Paleta de la hélice del onboarding: hebra azul + hebra violeta + travesaños */
 const S1='90,140,255', S2='160,120,255', BR='140,130,255';
-const GS1='rgba(90,140,255,.5)', GS2='rgba(160,120,255,.5)', GBR='rgba(140,130,255,.35)';
+/* (GS1/GS2/GBR eliminados con el shadowBlur: el halo ahora sale del mismo
+   color de la bolita, no de un color de sombra aparte.) */
 
 function sizeSpine(){
-  dpr = Math.min(window.devicePixelRatio||1, 2.5);
+  /* 2.5 en un iPhone son 6,25x los pixeles de una pantalla logica, para un
+     canvas de bolitas suaves donde la diferencia con 2x no se ve. Bajarlo es
+     el ahorro mas grande por linea de todo el archivo. */
+  dpr = Math.min(window.devicePixelRatio||1, 2);
   W = window.innerWidth; H = window.innerHeight;
   spine.width = W*dpr; spine.height = H*dpr;
   spine.style.width = W+'px'; spine.style.height = H+'px';
@@ -10701,6 +11831,7 @@ function computeSections(){
 }
 
 function drawSpine(){
+  if(!window.__lxyDibuja('mapa')){ window.__lxyLoop(drawSpine, 'mapa'); return; }
   const now = Date.now();
   sctx.clearRect(0,0,W,H);
   const cx = W/2;
@@ -10715,13 +11846,17 @@ function drawSpine(){
   // (sin banda de glow — el realce vive solo en el tinte de las bolitas,
   //  que se desvanece gradualmente y no genera cortes)
 
-  // helper para tramo → sección de card (tinte en su color)
+  /* secAt devuelve por variables sueltas, no por objeto. Se la llama ~140
+     veces por frame: un objeto nuevo en cada una era basura para el GC a
+     60fps, y el recolector saltando es parte de por que el mapa tironeaba. */
+  let secTint = null, secBoost = 0;
   function secAt(y){
-    for(const sec of sections){
+    secTint = null; secBoost = 0;
+    for(let i=0;i<sections.length;i++){
+      const sec = sections[i];
       const d = Math.abs((sec.y - scroll) - y);
-      if(d < 52) return { tint: sec.color, boost: (1 - d/52)*0.9*(sec.faded?.45:1) };
+      if(d < 52){ secTint = sec.color; secBoost = (1 - d/52)*0.9*(sec.faded?.45:1); return; }
     }
-    return { tint:null, boost:0 };
   }
 
   // La hélice se discretiza en "pares de bases": cada bead tiene tamaño y
@@ -10734,18 +11869,17 @@ function drawSpine(){
   // 1) TRAVESAÑOS (detrás) — a altura de PANTALLA fija: al bajar, la torsión de
   //    la hélice hace que cada travesaño lata (se abre y se cierra al cruzarse
   //    las hebras) → la escalera viva que aparece con el scroll.
-  sctx.shadowColor = GBR; sctx.shadowBlur = 5;
   for(let y=-16; y<H+16; y+=44){
     const T = y + scroll - trackTop, phase = T*FREQ, s = Math.sin(phase);
     const x1 = cx + s*A, x2 = cx - s*A;
-    const { tint, boost } = secAt(y);
+    secAt(y);
+    const tint = secTint, boost = secBoost;
     const shimmer = .5 + .5*Math.sin(now*0.0012 + y*0.03);
     for(let k=1;k<5;k++){
       const bx = x1 + (x2-x1)*(k/5);
       dot(bx, y, 1.4, .03 + .05*shimmer + boost*.5, tint||BR);
     }
   }
-  sctx.shadowBlur = 0;
 
   // 2) HEBRAS (delante) — azul + violeta, bolitas de tamaño variado + glow
   for(let n=nStart; n<=nEnd; n++){
@@ -10756,11 +11890,10 @@ function drawSpine(){
     const x2 = cx - s*A;
     const front = (Math.cos(phase)+1)/2;  // qué hebra está al frente
 
-    const { tint, boost } = secAt(y);
+    secAt(y);
+    const tint = secTint, boost = secBoost;
     const twk = .82 + .18*Math.sin(now*0.002 + n*0.3);  // shimmer leve
     const c1 = tint || S1, c2 = tint || S2;
-    const g1 = tint ? 'rgba('+tint+',.5)' : GS1;
-    const g2 = tint ? 'rgba('+tint+',.5)' : GS2;
     // tamaño/opacidad propios de cada bead (rango tipo onboarding 2.2–5.0)
     const rs1 = hpr(n*2),   ro1 = hpr(n*2+7.1);
     const rs2 = hpr(n*2+1), ro2 = hpr(n*2+13.3);
@@ -10768,10 +11901,9 @@ function drawSpine(){
     const sz2 = (2.2 + rs2*2.8) * (0.62 + (1-front)*0.5);
     const op1 = ((0.10 + ro1*0.14) * (0.5 + front*0.85) + boost) * twk;
     const op2 = ((0.10 + ro2*0.14) * (0.5 + (1-front)*0.85) + boost) * twk;
-    dotGlow(x1, y, sz1, op1, c1, g1);
-    dotGlow(x2, y, sz2, op2, c2, g2);
+    dotGlow(x1, y, sz1, op1, c1);
+    dotGlow(x2, y, sz2, op2, c2);
   }
-  sctx.shadowBlur = 0;
 
   window.__lxyLoop(drawSpine, 'mapa');
 }
@@ -10782,9 +11914,17 @@ function dot(x,y,r,op,col){
   sctx.fillStyle='rgba('+col+','+op+')';
   sctx.fill();
 }
-function dotGlow(x,y,r,op,col,glow){
+/* El halo se dibuja como un segundo circulo grande y muy tenue, NO con
+   shadowBlur. Cada fill con shadowBlur obliga al motor a hacer una pasada de
+   desenfoque aparte, y aca habia ~320 por frame: era, de lejos, el motivo por
+   el que el mapa iba lento. A este tamano (2-5px) un circulo al 2,3x con poca
+   alpha se lee igual y cuesta un fill comun. */
+function dotGlow(x,y,r,op,col){
   if(op<.01) return;
-  sctx.shadowColor = glow; sctx.shadowBlur = 8;
+  sctx.beginPath();
+  sctx.arc(x,y,r*2.3,0,Math.PI*2);
+  sctx.fillStyle='rgba('+col+','+(op*0.16)+')';
+  sctx.fill();
   sctx.beginPath();
   sctx.arc(x,y,r,0,Math.PI*2);
   sctx.fillStyle='rgba('+col+','+op+')';
@@ -10847,10 +11987,21 @@ function onScroll(){
     const sy = sec.y - mapScroll.scrollTop;
     if(sy < -240 || sy > vh+240) return;          // fuera de vista: no tocar
     const d = Math.min(1, Math.abs(sy - vc)/vc);  // 0 en el centro → 1 en el borde
-    a.card.style.setProperty('--cs', (1.04 - .09*d).toFixed(4));
+    // 3 decimales y solo si cambio: escribir una custom property invalida el
+    // estilo de la card, y a 4 decimales cambiaba practicamente siempre.
+    const cs = (1.04 - .09*d).toFixed(3);
+    if(a._cs !== cs){ a._cs = cs; a.card.style.setProperty('--cs', cs); }
   });
 }
-mapScroll.addEventListener('scroll', onScroll, {passive:true});
+/* El scroll dispara decenas de eventos por gesto y onScroll toca el DOM de
+   todas las cards. Sin esto se ejecutaba entero en cada evento, no una vez
+   por frame: era la otra mitad de la lentitud del mapa. */
+let mapTicking = false;
+mapScroll.addEventListener('scroll', function(){
+  if(mapTicking) return;
+  mapTicking = true;
+  requestAnimationFrame(function(){ mapTicking = false; onScroll(); });
+}, {passive:true});
 
 /* ============ DEV DOCK ============ */
 function syncDev(){
@@ -10928,8 +12079,14 @@ onScroll();
   };
   var core = document.getElementById('outroCore');
   var key = localStorage.getItem('lxy_avatar') || 'cosmos';
+  var foto = localStorage.getItem('lxy_foto');
   document.getElementById('outroName').textContent = localStorage.getItem('lxy_user_name') || 'León';
-  if(key.indexOf('data:') === 0){
+  // La foto vive en lxy_foto. El "data:" dentro de lxy_avatar es de antes de
+  // separarlas: se sigue aceptando para no romperle el nucleo a quien ya la
+  // tenia guardada ahi.
+  if(foto){
+    core.innerHTML = '<img src="'+foto+'" alt="" />';
+  } else if(key.indexOf('data:') === 0){
     core.innerHTML = '<img src="'+key+'" alt="" />';
   } else {
     var av = AVATARS[key] || AVATARS.cosmos;
@@ -10987,6 +12144,9 @@ window.LXY_MAP = {
     }
     STATE.genome = 'loaded';
     try{ localStorage.setItem('lxy_genome_state', 'loaded'); }catch(e){}
+    /* Avisar al resto de la app. Sin esto cargabas el genoma aca y el Perfil
+       seguia sin observaciones geneticas hasta la proxima recarga. */
+    if(typeof window.__lxyGenomaCambio === 'function'){ try{ window.__lxyGenomaCambio(); }catch(e){} }
     var chipTxt = document.getElementById('genomeChipTxt');
     if(chipTxt && payload.provider){
       chipTxt.textContent = payload.provider + (payload.count != null ? ' · ' + payload.count : '');
