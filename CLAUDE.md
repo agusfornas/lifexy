@@ -76,6 +76,26 @@ Liquid Glass cosmos. Es el único modo. Funciona impecable, **NO tocar sin pedir
 **Stats — colores** (inline en `style="--gc:..."` en cada `.stat-card[data-group]`):
 - vitalidad `rgba(93,202,165,1)` · mente `rgba(170,150,255,1)` · ritmo `rgba(120,180,240,1)` · vinculo `rgba(255,180,90,1)` · entorno `rgba(220,140,180,1)`
 
+**Nombres de los grupos — la clave NO es el nombre visible.** Las claves de arriba son la identidad
+estructural y no se tocan. Lo que ve el usuario son **dos etiquetas** (tabla completa en MOTOR §2.2):
+corta para chips/anillos/tags, y de prosa para meterla en una frase.
+
+| clave | corta | prosa |
+|---|---|---|
+| vitalidad | Energía | Energía |
+| mente | Salud mental | Salud mental |
+| ritmo | Descanso | Descanso |
+| vinculo | Social | **Vida social** |
+| entorno | Entorno | Entorno |
+
+Solo `vinculo` difiere: *"tu Social"* no se dice. Y cambió de género (m → f), así que el copy nuevo
+concuerda con el nombre, no con la clave.
+
+**Dónde se cambian de verdad:** `DIM` (scope del Perfil, con `label` + `prosa`) · `GROUPS` (scope del
+Mapa, solo corta) · los cinco `.ring-label` del markup del Home · y las frases de `PROTO_TITLES`, que
+tienen el nombre escrito a mano. `GROUP_LABELS` la lee además el overlay de grupo (`openGroup`);
+`GROUP_PROSA` está como referencia y todavía no la lee nadie.
+
 **Elementos:** cristal con highlights perlados/glow/refracción · hélice DNA canvas `#helixCanvas` (bolitas azul `rgba(120,150,255)` + violet `rgba(180,140,255)`) · orbe con glow y trofeo SVG · 3 capas de estrellas con parallax (`.stars-far/.stars-mid/.stars-near`) · nebulosas que respiran (`.nebula-1/2/3`) · luz direccional (`--light-direction`, `--light-intensity`, `--glass-highlight-rgb`).
 
 ### Técnico crítico (NO romper — esto costó horas de debug)
@@ -97,8 +117,49 @@ Liquid Glass cosmos. Es el único modo. Funciona impecable, **NO tocar sin pedir
 
 `Pantallas/Home.html` es **el SPA**: contiene Home + Perfil + Mapa + chat, con transiciones POV. El Onboarding quedó **aparte** con redirect (`lxy_visited !== 'true'` → Onboarding.html) — falta decidir si se inlinea.
 
-**localStorage en uso:** `lxy_user_name`, `lxy_user_tier`, `lxy_visited`, `lxy_home_opens`, `lxy_chat_history`, `lxy_trofeos`. sessionStorage: `lxy_from_onboarding`.
-(`lxy_last` está documentada pero **no persiste nada** todavía; `lxy_lastPaywall` se lee y nunca se escribe.)
+### Número de build (mientras no haya build de verdad)
+
+`window.LXY_BUILD` + `window.LXY_BUILD_TS`, arriba de todo en `Home.html`. Se ve
+en la app **manteniendo apretado el botón Hoy** de la barra **6 segundos**. **Sube en CADA
+cambio** (`Alpha 0.0.1.0` → `0.0.1.1` → …) junto con la hora del dev, y el mismo
+número va en `CACHE_VERSION` de `sw.js`: así cada build estrena caché y el
+teléfono no puede servir un HTML viejo. Si el popup muestra un build viejo, lo
+que estás viendo salió del caché, no del deploy.
+
+### Regla de oro de las animaciones de entrada
+
+La entrada va **siempre sobre el elemento que tiene el `backdrop-filter`**, nunca
+sobre un ancestro suyo. Medido con un test aislado (08/09/2026): de todos los
+sospechosos, **el único que apaga el `backdrop-filter` del hijo es
+`opacity < 1` en un ancestro**. `transform`, `perspective`, `preserve-3d` y
+`will-change:transform` NO lo rompen — por eso el stage POV, que lleva
+transforms, no es el problema. Con `opacity<1` la card desenfoca la nada y se ve
+plana hasta que la animación termina. Y toda entrada va scopeada a una clase
+temporal: una animación con `forwards`/`both` permanente le gana en la cascada
+al `:active` y mata el hundido al tocar.
+
+**Segunda regla, de timing (09/09/2026): la animación nace pausada.** El par es
+`«prefijo»-entrada` (estado previo + `animation-play-state:paused`) y
+`«prefijo»-arranca` (la suelta). Puesta al principio del body, la clase empezaba
+a contar tiempo de reloj mientras todavía se parseaban 600 KB y corría el JS de
+arranque: para el primer pintado real la animación ya había terminado y las
+cards salían puestas. Ahora la suelta `__lxyContenidoListo()`, que llama el
+primer render — **el contenido definitivo primero, la cascada después**. Es
+obligatorio en ese orden: `renderGroups()` reordena el carrousel con
+`appendChild`, y mover un nodo reinicia su animación CSS y le cambia el
+`:nth-child` (o sea el `animation-delay`). Siempre hay un `setTimeout` de red de
+seguridad que suelta la clase pase lo que pase — si no, la app se queda invisible.
+
+**Cada pantalla re-entra al llegar.** `snapToPanel` devuelve arriba el scroll de
+la que dejás (a los 460 ms, cuando la transición ya la sacó de vista) y corre la
+cascada de la que entrás: `__lxyEntradaPanel('hoy'|'perfil')` o `__mapaEnter()`.
+
+**localStorage en uso:** `lxy_user_name`, `lxy_user_tier`, `lxy_visited`, `lxy_home_opens`, `lxy_chat_history`, `lxy_trofeos`, `lxy_cristales` (los cristales acuñados; `lxy_trofeos` es derivado de su cantidad), `lxy_protocolos_vistos` (ventana de 7 días, restricción 4 de MOTOR §2.8), `lxy_estado_dia` (los valores que el día movió — provisional, se reemplaza por HealthKit), `lxy_envoltura_dia` (el texto ensamblado del día, para que el protocolo no se re-rollee al recargar), `lxy_last`, `lxy_genome_state`, `lxy_avatar`, `lxy_foto`, `lxy_opens`. sessionStorage: `lxy_from_onboarding`.
+(`lxy_lastPaywall` se lee y nunca se escribe.)
+
+**El dev dock del Mapa (la ruedita ⚙) ya no existe.** Para forzar plan, genoma o
+trofeos hay que escribir `lxy_user_tier` / `lxy_genome_state` / `lxy_trofeos` a
+mano en localStorage.
 
 **Fuente única de tier:** `applyPremiumEverywhere(isPremium)` sincroniza `lxy_user_tier` + `userState.isPlus` (puente `window.__setHomePlus`) + `STATE.tier` del Mapa (`window.setTier`). Cualquier cambio de tier pasa por ahí.
 
@@ -113,7 +174,7 @@ Liquid Glass cosmos. Es el único modo. Funciona impecable, **NO tocar sin pedir
 7. **Recuperar "momento foco"** — detección del momento foco del día con contadores live. Existía y se perdió.
 8. **Stats invertidas** — MOTOR §1.13 lista solo 3, pero el universo tiene ~15-20+. Marcarlas todas **antes** de la ingesta de datos reales.
 9. **Supabase** — auth + data layer.
-10. **Capacitor + HealthKit / Health Connect** (Fase C). Oportunidad fuerte: Dynamic Island con Live Activities (protocolo en curso, Vínculo esperando, stat crítico).
+10. **Capacitor + HealthKit / Health Connect** (Fase C). Oportunidad fuerte: Dynamic Island con Live Activities (protocolo en curso, Social esperando, stat crítico).
 11. **LifeXY_Kit.html** — design system documentado, para prototipar copy-pasteando.
 12. **Motor Anexo 2** — la fórmula de Enlace necesita decay por inactividad + boost por interacción (MOTOR §3.5).
 13. **Motor Anexo 3** — los 9 tipos de acción canónicos + coeficiente de inercia η por stat.

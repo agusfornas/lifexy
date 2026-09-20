@@ -9,7 +9,14 @@
  * Al tocar este archivo, subir CACHE_VERSION para que los clientes viejos
  * tiren su cache.
  */
-var CACHE_VERSION = 'lifexy-v4';
+/* ATADO AL BUILD (window.LXY_BUILD en Home.html). Estaba clavado en 'v4'
+ * desde hacia varios deploys: como el nombre no cambiaba, el cache nunca se
+ * tiraba, y cualquier caida a la red (el sistema recicla la pagina, el
+ * telefono pierde señal medio segundo) devolvia el Home.html guardado, que
+ * podia ser de tres deploys atras. Eso era ver la app "volver a una version
+ * vieja" — con los iconos de la barra viejos incluidos.
+ * SUBIRLO EN CADA BUILD, junto con LXY_BUILD. */
+var CACHE_VERSION = 'lifexy-Alpha-0.0.1.9';
 var SHELL = [
   './',
   './Home.html',

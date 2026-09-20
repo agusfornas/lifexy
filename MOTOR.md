@@ -170,7 +170,7 @@ Ley de retornos decrecientes: las primeras 20-30 variables dan el 70% del valor.
 
 ### 1.13 Stats invertidas (polaridad de fenómeno)
 
-Algunas stats miden la **cantidad inferida de un fenómeno donde más es peor** — estrés, deuda de sueño, carga ambiental, ansiedad nocturna, doomscrolling. Estas son **stats invertidas**. La distinción es estructural, no cosmética: si el motor las trata como las directas, la matemática de la card queda al revés (estrés alto subiría el bienestar de Mente).
+Algunas stats miden la **cantidad inferida de un fenómeno donde más es peor** — estrés, deuda de sueño, carga ambiental, ansiedad nocturna, doomscrolling. Estas son **stats invertidas**. La distinción es estructural, no cosmética: si el motor las trata como las directas, la matemática de la card queda al revés (estrés alto subiría el bienestar de Salud mental).
 
 **Contrato del valor:**
 - `value` (0-100) representa **siempre** la cantidad inferida del fenómeno. Para Estrés, value=78 significa "se infiere mucho estrés".
@@ -184,17 +184,17 @@ Stat_efectiva = invert ? (100 − value) : value
 Card = Σ(Stat_efectiva · I) / Σ I
 ```
 
-La stat invertida aporta su **wellbeing efectivo** al promedio del grupo. Ejemplo con Mente:
+La stat invertida aporta su **wellbeing efectivo** al promedio del grupo. Ejemplo con Salud mental:
 
 ```
 Foco     value=92  I=1.2  no invert  → aporta 92·1.2 = 110.4
 Estrés   value=78  I=1.3  INVERTIDA  → aporta (100−78)·1.3 = 28.6
 Claridad value=88  I=1.0  no invert  → aporta 88·1.0 = 88.0
 
-Mente = (110.4 + 28.6 + 88) / (1.2+1.3+1.0) = 227/3.5 ≈ 65 → "Bien"
+Salud mental = (110.4 + 28.6 + 88) / (1.2+1.3+1.0) = 227/3.5 ≈ 65 → "Bien"
 ```
 
-Mente baja de Pleno a Bien por el estrés alto. Correcto.
+Salud mental baja de Pleno a Bien por el estrés alto. Correcto.
 
 **Criticidad y stat destacada:** la regla de §3.2 ("alguna stat < 30") se evalúa sobre el **valor efectivo**, no el value crudo. Estrés con value=78 tiene efectivo 22 → es crítica, aunque su `value` no esté por debajo de 30.
 
@@ -204,14 +204,14 @@ Mente baja de Pleno a Bien por el estrés alto. Correcto.
 
 Esto evita el equívoco de mostrar "Estrés Alto" en verde porque la stat va alto.
 
-**Inferencia, no medición.** Una stat invertida típica (estrés, ansiedad, deuda) es **Tier 3-4 de la pirámide §1.6** — se triangula desde HRV, uso del teléfono, patrones de sueño, notificaciones. No se "mide" estrés con un sensor. La voz al usuario debe respetar §2.6: para Tier 3, "vemos signos de" / "tu Mente viene con tensión"; para Tier 4, hipótesis suave ("podría haber algo tirando hacia arriba el estrés"), no aserción. El pill "Alto" en sí es válido como abreviatura visual; el copy expandido (overlay de detalle, frases de GoCopilot) sigue el tier.
+**Inferencia, no medición.** Una stat invertida típica (estrés, ansiedad, deuda) es **Tier 3-4 de la pirámide §1.6** — se triangula desde HRV, uso del teléfono, patrones de sueño, notificaciones. No se "mide" estrés con un sensor. La voz al usuario debe respetar §2.6: para Tier 3, "vemos signos de" / "tu Salud mental viene con tensión"; para Tier 4, hipótesis suave ("podría haber algo tirando hacia arriba el estrés"), no aserción. El pill "Alto" en sí es válido como abreviatura visual; el copy expandido (overlay de detalle, frases de GoCopilot) sigue el tier.
 
 **Stats invertidas conocidas (Fase 1):**
 
 | Stat | Grupo | Tier típico | Por qué invertida |
 |------|-------|-------------|--------------------|
-| Estrés (antes "Tensión percibida") | Mente | 3-4 | Más estrés = peor wellbeing mental |
-| Deuda del cuerpo | Ritmo | 2-3 | Más deuda de sueño = peor recuperación |
+| Estrés (antes "Tensión percibida") | Salud mental | 3-4 | Más estrés = peor wellbeing mental |
+| Deuda del cuerpo | Descanso | 2-3 | Más deuda de sueño = peor recuperación |
 | Carga ambiental | Entorno | 3 | Más ruido/contaminación/calor = peor entorno |
 
 Otras candidatas para fases futuras: insomnio inferido, ansiedad nocturna, rumiación, doomscrolling, agitación digital, jetlag social.
@@ -234,7 +234,7 @@ NIVEL 1 · Stats individuales
   ↓
 NIVEL 2 · Cards del home (5 grupos)
   Card = Σ(Stat · I) / Σ I
-  (Vitalidad, Mente, Ritmo, Vínculo, Entorno)
+  (Energía, Salud mental, Descanso, Social, Entorno)
   ↓
 NIVEL 3 · Estado mostrado
   Estado = f(Card) → "Bien", "Alto", etc.
@@ -244,24 +244,52 @@ Las 30+ stats internas se reducen a 5 cards manejables, cada una con un estado c
 
 ### 2.2 Los 5 grupos (con pesos internos I)
 
-Orden visual FIJO: **Vitalidad → Mente → Ritmo → Vínculo → Entorno**. De adentro hacia afuera (cuerpo → mundo). No cambia nunca.
+**Clave canónica ≠ nombre visible.** La clave (`vitalidad`, `mente`, `ritmo`,
+`vinculo`, `entorno`) es la identidad estructural: la usan el motor, los
+`data-group`, los colores y las fórmulas de este documento, y **no cambia
+nunca**. Lo que lee el usuario es otra cosa, y son **dos etiquetas**:
 
-**🌱 Vitalidad** — lo físico, energía, cuerpo en movimiento
+| Clave | Corta (chips, anillos, tags) | En prosa ("tu {x} viene flojo") |
+|---|---|---|
+| `vitalidad` | Energía | Energía |
+| `mente` | Salud mental | Salud mental |
+| `ritmo` | Descanso | Descanso |
+| `vinculo` | Social | Vida social |
+| `entorno` | Entorno | Entorno |
+
+La corta tiene que entrar en el ancho de un chip; la de prosa tiene que poder
+meterse en una frase. Para cuatro grupos son la misma palabra; para `vinculo`
+no: *"tu Social"* no se dice, *"tu Vida social"* sí. En prosa, multipalabra
+lleva mayúscula solo en la primera: *"tu Salud mental"*.
+
+**Género (para concordancia en el copy):** Energía f · Salud mental f ·
+Descanso m · Vida social f · Entorno m. Ojo que `vinculo` cambió de masculino
+("el Vínculo") a femenino ("la Vida social") — cualquier frase nueva tiene que
+concordar con el nombre, no con la clave.
+
+**Colisión a tener presente:** el grupo `vitalidad` ahora se llama *Energía* y
+adentro tiene una stat llamada *Energía vital*. Se leen parecido. Si en algún
+momento molesta, lo que se renombra es la stat, no el grupo.
+
+Orden visual FIJO: **Energía → Salud mental → Descanso → Social → Entorno**. De adentro hacia afuera (cuerpo → mundo). No cambia nunca.
+
+**🌱 Energía** (`vitalidad`) — lo físico, energía, cuerpo en movimiento
 - Energía vital (peso 1.5) · Recuperación (1.0) · Movimiento (0.7)
 
-**🧠 Mente** — estado cognitivo, atención, claridad
+**🧠 Salud mental** (`mente`) — estado cognitivo, atención, claridad
 - Foco (1.2) · Estrés (1.3, *invertida*) · Claridad mental (1.0)
 
-**🌙 Ritmo** — sincronía con ciclos naturales, sueño, tiempos
+**🌙 Descanso** (`ritmo`) — sincronía con ciclos naturales, sueño, tiempos
 - Ritmo circadiano (1.0) · Calidad de sueño (1.5) · Deuda del cuerpo (1.2, *invertida*)
 
-**👥 Vínculo** — conexión con otros, con lo vivo
+**👥 Social** (`vinculo`) — conexión con otros, con lo vivo
 - Vínculo social activo (1.5) · Diversidad social (0.8) · Iniciativa de contacto (0.7)
 
-**🌍 Entorno** — el mundo afuera y cómo impacta
+**🌍 Entorno** (`entorno`) — el mundo afuera y cómo impacta
 - Carga ambiental (1.2, *invertida*) · Exposición solar (1.0) · Resonancia geográfica (0.5)
 
 > *Invertida* = más cantidad del fenómeno = peor wellbeing. Ver §1.13 para la matemática y el contrato de render.
+> Las fórmulas de este documento (`Card_Vitalidad`, etc.) siguen nombradas por la clave canónica, no por el nombre visible.
 
 ### 2.3 Cálculo de cada card (promedio ponderado)
 
@@ -315,14 +343,14 @@ Toma del pool seguro la frase con mayor score (suma ponderada de coincidencias c
 | Clima estándar | Sol, lluvia, nublado actual | 1 |
 | Estado normal de cards | Cards en estado neutral | 1 |
 
-**Ejemplo de selección** (viernes 19:30, llueve en Valencia, volvió tras 3 días, Vínculo en "Bajo", primera vez viernes a esa hora):
+**Ejemplo de selección** (viernes 19:30, llueve en Valencia, volvió tras 3 días, Social en "Bajo", primera vez viernes a esa hora):
 ```
 Frase A: "Buenas tardes."  → hora: 1×2 = 2
 Frase B: "Llueve afuera..." → clima+hora: 1+2 = 3
-Frase C: "Volviste, {nombre}. Hace {dias} días... Llueve y tu Vínculo viene flojo."
+Frase C: "Volviste, {nombre}. Hace {dias} días... Llueve y tu Vida social viene floja."
          → comportamiento+clima+crítico: 5+1+4 = 10 ← ELEGIDA
 ```
-Resultado: "Volviste, Agus. Hace 3 días que no aparecías. Llueve y tu Vínculo viene flojo."
+Resultado: "Volviste, Agus. Hace 3 días que no aparecías. Llueve y tu Vida social viene floja."
 
 **Slots dinámicos:** `{nombre}`, `{dias_ausente}`, `{grupo_bajo}`, `{grupo_alto}`, `{ciudad}`, `{clima_observable}`, `{tiempo_proximo}`.
 
@@ -358,7 +386,7 @@ Regla maestra: **GoCopilot no parece chatbot.** No escupe frases constantemente.
 **3 zonas seguras:**
 - **🟢 Zona 1 — Comportamiento con LifeXY** (certeza absoluta): cuándo abrió, cuántas veces hoy, desafíos completados, cristales, patrón con la app. Ej: "Volviste, Agus. Hace 4 días que no aparecías."
 - **🔵 Zona 2 — Entorno objetivo** (APIs oficiales): hora/día/fecha, clima, sunrise/sunset, calidad del aire, temp/humedad/viento. Ej: "Llueve fuerte en Valencia y va a seguir esta noche."
-- **🟠 Zona 3 — Cards calculadas** (defendibles con la fórmula): estado de cada grupo, tendencias, comparación entre grupos, cambios bruscos. Ej: "Tu Vínculo viene flojo esta semana."
+- **🟠 Zona 3 — Cards calculadas** (defendibles con la fórmula): estado de cada grupo, tendencias, comparación entre grupos, cambios bruscos. Ej: "Tu Vida social viene floja esta semana."
 
 **Filtro de 3 preguntas** — toda frase del pool debe pasarlo para ser aprobada:
 1. ¿Qué dato concreto sustenta esta afirmación?
@@ -371,14 +399,14 @@ Regla maestra: **GoCopilot no parece chatbot.** No escupe frases constantemente.
 - ❌ "Algo en vos viene callado." — no hay forma de saber. Inferencia poética sin sustento.
 - ✅ "Volviste, Agus. Hace 3 días que no aparecías." — Zona 1, dato exacto.
 - ❌ "Hoy te ves cansado." — no hay cámara, no se mide. Asume estado.
-- ✅ "Tu Vitalidad viene baja esta semana." — Zona 3, card calculada.
+- ✅ "Tu Energía viene baja esta semana." — Zona 3, card calculada.
 - ❌ "Estás ansioso por algo." — sin HRV no se puede medir.
 - ✅ "Tu HRV viene bajando, suele pasarte cuando estás tenso." — Zona 3, requiere wearable. Solo Plus.
 
 ### 2.7 Reglas de visualización en el home
 
 - **Sin números al usuario.** Solo palabras (Bajo · Suave · Bien · Alto · Pleno).
-- **Orden fijo.** Vitalidad → Mente → Ritmo → Vínculo → Entorno. Nunca cambia.
+- **Orden fijo.** Energía → Salud mental → Descanso → Social → Entorno. Nunca cambia.
 - **Scroll horizontal** de las 5 cards.
 - **Indicador sutil** cuando un grupo está crítico (puntito, brillo) — no mueve la card de orden.
 - **Tap en card** → expande al Mapa (vista detalle de stats internas).
@@ -409,11 +437,11 @@ Para cada desafío del pool: para cada grupo `g`, multiplicar la prioridad del g
 1. **Variedad de tipos de acción.** No dos desafíos del mismo tipo en el día.
 2. **Balance entre grupos.** Los 6 desafíos cubren al menos 3 grupos distintos.
 3. **Contexto válido.** Si el desafío requiere clima/hora específicos, deben cumplirse.
-4. **Frescura.** No repetir desafíos de los últimos 7 días.
+4. **Frescura.** Penalización decreciente por haberlo propuesto en los últimos 7 días. **Es un desempate, no un filtro:** si una stat viene baja y el gesto que la ataca no se completó, el protocolo tiene que volver a pedirlo — un filtro duro prohibiría justamente esa insistencia, que es la razón de ser del protocolo. La penalización llega a 6,3 puntos; un grupo por debajo de 30 aporta 10 al score y vuelve igual. Lo urgente insiste, lo rutinario rota.
 
 **Los 9 tipos canónicos de acción:** TOMAR · MOVER · MIRAR · CAMBIAR · ESCUCHAR · CONTACTAR · RECONOCER · REPOSAR · ELEGIR.
 
-Cada desafío del pool declara qué tipo es y qué grupos toca + cuánto aporta. La matemática hace el match sin reglas hardcodeadas tipo "si Vínculo bajo, sugerir social".
+Cada desafío del pool declara qué tipo es y qué grupos toca + cuánto aporta. La matemática hace el match sin reglas hardcodeadas tipo "si Social bajo, sugerir contacto".
 
 ### 2.9 Lógica vs IA por tier
 
@@ -507,9 +535,9 @@ Si crítica → muestra crítica. Si no → muestra la fija del grupo.
 | 1 · Crítico | Alguna stat < 30 (Bajo) | La más baja del grupo |
 | 2 · Estable | Ninguna crítica | La stat fija del grupo |
 
-**Stat fija de cada grupo:** Vitalidad → Energía vital · Mente → Foco · Ritmo → Calidad de sueño · Vínculo → Vínculo social activo · Entorno → Exposición solar.
+**Stat fija de cada grupo:** Energía → Energía vital · Salud mental → Foco · Descanso → Calidad de sueño · Social → Vínculo social activo · Entorno → Exposición solar.
 
-**Cuándo cambia:** si Recuperación cae a 25, Vitalidad pasa a destacar Recuperación. Cuando vuelve > 30, vuelve a Energía vital. El cambio es temporal y comunicado (el usuario ve por qué cambió). Resultado: estabilidad la mayor parte del tiempo, cambio solo cuando importa.
+**Cuándo cambia:** si Recuperación cae a 25, Energía pasa a destacar Recuperación. Cuando vuelve > 30, vuelve a Energía vital. El cambio es temporal y comunicado (el usuario ve por qué cambió). Resultado: estabilidad la mayor parte del tiempo, cambio solo cuando importa.
 
 ### 3.3 Fórmula · Estado del orbe del protocolo
 
@@ -526,7 +554,9 @@ Estado = f(completados, tiempo)
 | Completo | completados = 6 | Orbe totalmente iluminado | "Hoy te cuidaste entero. Eso queda en el cuerpo." |
 | Vencido | +24h sin completar | Orbe en gris | "Ayer fue ayer. Hoy arrancamos limpio." |
 
-**Reset diario a las 4am hora local.** Vuelve a Inicial con 6 desafíos nuevos. Los no completados NO se acumulan — se generan nuevos según el estado actual de las cards.
+**Reset diario a las 00:00 hora local.** El protocolo dura 24h exactas, de medianoche a medianoche. Vuelve a Inicial con 6 desafíos nuevos. Los no completados NO se acumulan — se generan nuevos según el estado actual de las cards, y **no haberlos completado es en sí mismo un dato** que alimenta esa nueva selección.
+
+*(Antes esta línea decía "4am". El código siempre usó fecha local — `lxyToday()` — o sea 00:00. Corregido el doc, no el código.)*
 
 **Visualización:** 6 segmentos alrededor de la circunferencia. Cada desafío completado ilumina uno. Sensación visual de avance sin números (coherente con "sin números visibles").
 
@@ -659,13 +689,13 @@ Delta(grupo) = valor_actual_grupo − valor_baseline_grupo
 - Chevrón a nivel **stat** dentro del modo mutado de la card (cuando una stat se muestra grande con su pill).
 - Para stats invertidas (§1.13), el Δ se calcula sobre `value` directo (cantidad del fenómeno), no sobre el efectivo. Es decir, si el estrés sube, sale `↑↑` — la dirección comunica el movimiento real de la métrica, el color del pill ya resuelve la polaridad.
 
-**Tier de comunicación:** el chevrón es **Tier 2-3** (alta confianza, observación). El usuario lee un movimiento real entre dos snapshots, no una predicción. No usar lenguaje de causalidad ("subiste porque..."), sí dirección ("Mente vino hoy un poco más alta").
+**Tier de comunicación:** el chevrón es **Tier 2-3** (alta confianza, observación). El usuario lee un movimiento real entre dos snapshots, no una predicción. No usar lenguaje de causalidad ("subiste porque..."), sí dirección ("Salud mental vino hoy un poco más alta").
 
 **Primera apertura del día:** no hay snapshot previo → no se muestran chevrones. La línea base se establece silenciosamente. Esto es intencional: la primera apertura no debe disparar movimiento inventado.
 
 ### 4.2 Mutación de card (rotación de stats críticas)
 
-Cuando una card tiene problemas internos, el grupo en abstracto ("Vínculo") oculta lo importante. La mutación de card es la solución: la card alterna entre su estado normal (ring + nombre del grupo) y un modo **diagnóstico** (nombre de la stat puntual + pill de estado con color del wellbeing efectivo).
+Cuando una card tiene problemas internos, el grupo en abstracto ("Social") oculta lo importante. La mutación de card es la solución: la card alterna entre su estado normal (ring + nombre del grupo) y un modo **diagnóstico** (nombre de la stat puntual + pill de estado con color del wellbeing efectivo).
 
 **Cuándo muta una card:**
 
