@@ -62,8 +62,8 @@ window.lxyFuente = function(k){
    El mismo número va en CACHE_VERSION de sw.js: así cada build estrena
    cache y el teléfono nunca puede servirte un HTML viejo.
    ============================================================ */
-window.LXY_BUILD    = 'Alpha 0.0.1.9';
-window.LXY_BUILD_TS = '20/09/2026 · 19:20';
+window.LXY_BUILD    = 'Alpha 0.0.2.3';
+window.LXY_BUILD_TS = '21/09/2026 · 00:20';
 
 (function(){
   var povPrevio = '', povDesde = 0;
@@ -3240,6 +3240,128 @@ body.perfil-entrada .portrait-name{animation:lxyCardIn .66s cubic-bezier(.18,.86
 .orbit-hint{position:absolute;bottom:-12px;left:0;right:0;text-align:center;font-size:9px;color:rgba(180,200,240,.28);letter-spacing:1.8px;text-transform:uppercase;font-weight:500;pointer-events:none;transition:opacity .6s ease}
 .orbit-hint.hidden{opacity:0}
 
+/* ===== MOSAICO DEL PERFIL =====
+   Seis celdas iguales. La de Hitos va SIEMPRE segunda: los grupos pueden
+   reordenarse solos, asi que hace falta una que no se mueva nunca.
+   El tinte del banner es bajo a proposito (.28): con seis cards juntas, a .42
+   la pantalla se volvia un arcoiris y el cosmos de atras desaparecia. */
+/* Dos celdas cuadradas: la de grupos, que rota, y la de Hitos, que no se mueve
+   nunca. El mosaico de seis mostraba los cinco numeros de hoy — o sea, el Home
+   otra vez. Aca va una dimension por vez, dicha en tendencia. */
+.pf-mosaico{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:2px 0 0;flex:0 0 auto}
+.pf-c,.pf-hitos{aspect-ratio:1/1;height:auto!important}
+.pf-c.rotativa{transition:opacity .34s ease,transform .34s ease,filter .34s ease}
+.pf-c.rotativa.saliendo{opacity:0;transform:translateY(-6px);filter:blur(2px)}
+/* Los puntos van DEBAJO de la card que rota y solo de esa: centrados sobre las
+   dos columnas parecia que cambiaban las dos. */
+.pf-rot-barra{grid-column:1 / 2;display:flex;justify-content:center;gap:7px;margin-top:-4px}
+.pf-rot-barra i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.16);cursor:pointer;
+  transition:background .45s ease,transform .45s ease}
+.pf-rot-barra i.on{background:rgba(var(--rot-rgb,150,170,255),.95);transform:scale(1.2)}
+
+/* ===== BANNER SOCIAL ===== */
+.pf-social{position:relative;margin-top:0;border-radius:22px;padding:20px 18px 18px;overflow:hidden;cursor:pointer;flex:0 0 auto;
+  background:rgba(31,34,54,.90);text-align:center;transition:transform .15s ease}
+.pf-social:active{transform:scale(.99)}
+.pf-social::after{content:'';position:absolute;inset:0;
+  background:radial-gradient(90% 120% at 20% 0%,rgba(255,180,90,.16),transparent 62%),
+             radial-gradient(90% 120% at 85% 15%,rgba(120,150,255,.14),transparent 60%)}
+.pf-social-caras{position:relative;z-index:2;display:flex;justify-content:center;margin-bottom:13px}
+.pf-social-caras i{width:38px;height:38px;border-radius:50%;margin-left:-11px;
+  background:linear-gradient(150deg,rgba(var(--c),.75),rgba(var(--c),.3));
+  box-shadow:0 0 0 3px rgba(20,22,38,.96),0 3px 10px rgba(0,0,0,.35)}
+.pf-social-caras i:first-child{margin-left:0}
+.pf-social-caras i.mas{background:rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center;
+  font-size:15px;font-style:normal;font-weight:300;color:rgba(230,238,255,.75)}
+.pf-social-t{position:relative;z-index:2;font-size:17px;font-weight:300;letter-spacing:-.2px;color:rgba(245,248,255,.97)}
+.pf-social-s{position:relative;z-index:2;font-size:12.5px;font-weight:300;line-height:1.45;color:rgba(205,216,240,.5);
+  margin:6px auto 0;max-width:260px}
+.pf-c{position:relative;border-radius:20px;background:rgba(31,34,54,.90);padding:14px;overflow:hidden;height:146px;
+  display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;transition:transform .15s ease}
+.pf-c:active{transform:scale(.985)}
+.pf-c .pf-banner{position:absolute;top:0;left:0;right:0;height:52px;z-index:1;
+  background:linear-gradient(180deg,rgba(var(--rgb),.15) 0%,rgba(var(--rgb),.04) 58%,transparent 100%)}
+.pf-c .pf-dim{position:relative;z-index:3;font-size:10px;letter-spacing:1.6px;text-transform:uppercase;font-weight:500;color:rgba(var(--rgb),.85)}
+.pf-c .pf-dato{position:relative;z-index:3;display:flex;align-items:baseline;gap:5px;margin-top:10px;margin-bottom:-2px}
+.pf-c .pf-num{font-size:34px;font-weight:400;letter-spacing:-1.8px;line-height:1;color:rgba(245,248,255,.96)}
+.pf-c .pf-fl{width:16px;height:16px;flex:0 0 16px;fill:none;stroke:rgba(var(--rgb),1);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:.95;transform:translateY(-1px)}
+.pf-c .pf-txt{position:relative;z-index:3;font-size:13px;line-height:1.4;font-weight:300;color:rgba(240,245,255,.92)}
+
+/* La card de Hitos: mismo tinte que las de grupo, con el color del hito. */
+.pf-hitos{position:relative;border-radius:20px;background:rgba(31,34,54,.90);height:146px;padding:14px;overflow:hidden;
+  cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;transition:transform .15s ease}
+.pf-hitos:active{transform:scale(.985)}
+.pf-hitos .pf-banner{position:absolute;top:0;left:0;right:0;height:52px;z-index:1;
+  background:linear-gradient(180deg,rgba(var(--rgb),.15) 0%,rgba(var(--rgb),.04) 58%,transparent 100%)}
+.pf-hitos .pf-dim{position:relative;z-index:3;font-size:10px;letter-spacing:1.6px;text-transform:uppercase;font-weight:500;color:rgba(var(--rgb),.85)}
+.pf-hitos .pf-gema{position:relative;z-index:3;flex:1;display:flex;align-items:center;justify-content:center}
+.pf-hitos .pf-gema svg{width:54px;height:54px;filter:drop-shadow(0 0 12px rgba(var(--rgb),.30))}
+.pf-hitos .pf-nom{position:relative;z-index:3;font-size:12px;font-weight:300;line-height:1.35;color:rgba(235,242,255,.85)}
+
+/* ===== INSIGNIA DEL ENLACE — colgada del retrato =====
+   Se mide en orbes, no en pixeles: 30% del diametro, con el centro apoyado
+   sobre la circunferencia a 45 grados (0.3536 = 1/raiz de 2). Fija en px se
+   comia el retrato cuando el avatar es chico. */
+.enlace-insignia{position:absolute;left:70.4%;top:70.4%;width:30%;height:30%;border-radius:50%;
+  background:rgba(13,15,27,.94);box-shadow:0 2px 14px rgba(0,0,0,.5),inset 0 0 0 1px rgba(190,200,240,.10);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:6;transition:transform .15s ease}
+.enlace-insignia:active{transform:scale(.93)}
+.enlace-insignia svg{width:64%;height:64%}
+
+/* ===== OVERLAY DEL PERFIL — grupo y Enlace ===== */
+.pf-velo{position:fixed;inset:0;z-index:910;background:rgba(3,4,10,.90);display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .28s ease}
+/* La pista: las cinco fichas una al lado de la otra con las vecinas asomando.
+   Scroll nativo con snap — un arrastre a mano dentro de un modal siempre
+   termina peleando con el scroll vertical de la propia ficha. */
+.pf-pista{display:flex;align-items:center;gap:12px;width:100%;overflow-x:auto;overflow-y:hidden;
+  scroll-snap-type:x mandatory;padding:0 26px;scroll-padding:0 26px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.pf-pista::-webkit-scrollbar{display:none}
+.pf-pista.una{justify-content:center;overflow-x:hidden}
+.pf-pista .pf-dlg{flex:0 0 calc(100% - 52px);scroll-snap-align:center}
+.pf-pista:not(.una) .pf-dlg{opacity:.35;transform:scale(.955);transition:opacity .34s ease,transform .34s ease}
+/* El rebote al llegar lo hace la ficha, no el scroll: el snap frena en seco y
+   pelearle desde JS sale mal. Un sobrepaso corto alcanza para que se sienta
+   con peso. */
+.pf-pista:not(.una) .pf-dlg.cerca{opacity:1;transform:scale(1);animation:pfAsienta .46s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pfAsienta{0%{transform:scale(.955)}58%{transform:scale(1.018)}100%{transform:scale(1)}}
+.pf-spark{width:100%;height:46px;margin:16px 0 4px;display:block}
+.pf-sin-historia{font-size:11.5px;font-weight:300;line-height:1.5;color:rgba(180,200,240,.34);text-align:center;margin:18px 0 6px}
+.pf-velo.abierto{opacity:1;pointer-events:auto}
+.pf-dlg{width:100%;max-width:330px;border-radius:26px;background:rgba(24,27,44,.98);padding:24px 22px 18px;
+  transform:translateY(14px) scale(.97);transition:transform .34s cubic-bezier(.34,1.3,.64,1);max-height:78vh;overflow-y:auto}
+.pf-velo.abierto .pf-dlg{transform:none}
+.pf-dlg-cab{position:relative;margin:-24px -22px 0;padding:22px 22px 18px;border-radius:26px 26px 0 0;overflow:hidden}
+.pf-dlg-cab::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(var(--rgb),.34),rgba(var(--rgb),.05) 85%,transparent)}
+.pf-dlg-dim{position:relative;z-index:2;font-size:10px;letter-spacing:1.8px;text-transform:uppercase;font-weight:500;color:rgba(var(--rgb),1)}
+.pf-dlg-num{position:relative;z-index:2;font-size:44px;font-weight:300;letter-spacing:-2px;line-height:1;margin-top:8px;color:rgba(245,248,255,.97)}
+.pf-dlg-frase{position:relative;z-index:2;font-size:13px;font-weight:300;line-height:1.45;color:rgba(235,242,255,.8);margin-top:9px}
+.pf-fila{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;border-top:1px solid rgba(255,255,255,.06)}
+.pf-fila:first-child{border-top:0}
+.pf-fila .nm{flex:1;font-size:13px;font-weight:300;color:rgba(228,236,252,.72)}
+.pf-fila svg{width:17px;height:17px;flex:0 0 17px;fill:none;stroke:rgba(var(--rgb),1);stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.pf-stats{margin-top:14px}
+.pf-dlg-ico{display:flex;justify-content:center;margin-bottom:13px}
+.pf-dlg-ico svg{width:54px;height:54px}
+.pf-dlg-nom{text-align:center;font-size:23px;font-weight:300;color:rgba(245,248,255,.97)}
+.pf-dlg-voz{font-size:13.5px;font-weight:300;line-height:1.55;color:rgba(225,233,250,.8);text-align:center;margin:13px 4px 18px}
+.pf-esc{border-top:1px solid rgba(255,255,255,.07);padding-top:12px}
+.pf-esc-fila{display:flex;align-items:center;gap:12px;padding:8px 6px;border-radius:12px}
+.pf-esc-fila.on{background:rgba(150,170,255,.13)}
+.pf-esc-fila svg{width:21px;height:21px;flex:0 0 21px}
+.pf-esc-nom{flex:1;font-size:13px;font-weight:300;color:rgba(225,233,250,.55)}
+.pf-esc-fila.on .pf-esc-nom{color:rgba(245,248,255,.97);font-weight:400}
+.pf-esc-pie{font-size:11px;font-weight:300;line-height:1.5;color:rgba(180,200,240,.3);text-align:center;margin-top:11px;padding:0 6px}
+
+.pf-gal-cab{text-align:center;margin-bottom:16px}
+.pf-gal-cab .t{font-size:20px;font-weight:300;color:rgba(245,248,255,.97)}
+.pf-gal-cab .s{font-size:11.5px;font-weight:300;color:rgba(190,205,240,.45);margin-top:4px}
+.pf-galeria{display:grid;grid-template-columns:repeat(3,1fr);gap:15px 8px;padding:2px}
+.pf-gem{text-align:center;cursor:pointer}
+.pf-gem svg{width:46px;height:46px}
+.pf-gem .n{font-size:9.5px;font-weight:300;line-height:1.3;color:rgba(215,228,250,.6);margin-top:5px}
+.pf-gem.off .n{color:rgba(180,200,240,.26)}
+
 /* ===== CARD DE DESCUBRIMIENTO (paywall rotativo) ===== */
 /* El hilo hereda el acento de la fuente activa (JS le copia --disc-accent),
    asi que al rotar la observacion tambien cambia de color: se lee como que la
@@ -3247,7 +3369,7 @@ body.perfil-entrada .portrait-name{animation:lxyCardIn .66s cubic-bezier(.18,.86
 .disc-hilo{position:relative;width:1px;height:22px;margin:0 auto;background:linear-gradient(180deg,transparent,var(--disc-accent,rgba(200,180,255,.35)));transition:background .8s ease}
 /* La cuenta del final cae justo sobre el filo superior de la card */
 .disc-hilo::after{content:'';position:absolute;left:50%;bottom:-1px;width:3.5px;height:3.5px;margin-left:-1.75px;border-radius:50%;background:var(--disc-accent,rgba(200,180,255,.35));box-shadow:0 0 7px var(--disc-accent,rgba(200,180,255,.35));transition:background .8s ease,box-shadow .8s ease}
-.genetic-card{position:relative;width:100%;padding:18px 20px 18px 76px;border-radius:22px;background:var(--disc-bg,rgba(31,34,54,.90));margin-bottom:38px;cursor:pointer;overflow:hidden;transition:background .8s ease,transform .15s ease;min-height:112px}
+.genetic-card{position:relative;width:100%;padding:18px 20px 18px 76px;border-radius:22px;background:var(--disc-bg,rgba(31,34,54,.90));margin-bottom:0;flex:0 0 auto;cursor:pointer;overflow:hidden;transition:background .8s ease,transform .15s ease;min-height:112px}
 .genetic-card:active{transform:scale(.99)}
 .genetic-icon{position:absolute;top:50%;left:18px;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;background:var(--disc-icon-bg,rgba(255,255,255,.075));display:flex;align-items:center;justify-content:center;transition:background .8s ease}
 .genetic-icon svg{width:22px;height:22px;transition:opacity .4s ease}
@@ -3308,7 +3430,7 @@ body.perfil-entrada .portrait-name{animation:lxyCardIn .66s cubic-bezier(.18,.86
    vivian sueltas con forwards: .genetic-card, por ejemplo, tenia un
    :active{transform:scale(.99)} que no se veia nunca porque el fill de la
    animacion le ganaba en la cascada. */
-body.perfil-entrada .orbit-stage-wrap{opacity:0;animation:pf-enterFade .66s ease .24s forwards}
+body.perfil-entrada .pf-mosaico{opacity:0;animation:pf-enterFade .66s ease .24s forwards}
 body.perfil-entrada .disc-hilo,
 body.perfil-entrada .genetic-card{opacity:0;animation:lxyCardIn .66s cubic-bezier(.18,.86,.26,1.015) .34s both}
 body.perfil-entrada .vitrine-section{opacity:0;animation:lxyCardIn .66s cubic-bezier(.18,.86,.26,1.015) .44s both}
@@ -3320,7 +3442,7 @@ body.perfil-entrada:not(.perfil-arranca) .back-btn,
 body.perfil-entrada:not(.perfil-arranca) .settings-btn,
 body.perfil-entrada:not(.perfil-arranca) .avatar-orb,
 body.perfil-entrada:not(.perfil-arranca) .portrait-name,
-body.perfil-entrada:not(.perfil-arranca) .orbit-stage-wrap,
+body.perfil-entrada:not(.perfil-arranca) .pf-mosaico,
 body.perfil-entrada:not(.perfil-arranca) .disc-hilo,
 body.perfil-entrada:not(.perfil-arranca) .genetic-card,
 body.perfil-entrada:not(.perfil-arranca) .vitrine-section{
@@ -4616,17 +4738,11 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
     <div class="portrait-name" id="heroName" hidden></div>
   </div>
 
-  <div class="orbit-stage-wrap">
-    <div class="orbit-stage" id="orbitStage">
-      <div class="orbit-ring" id="orbitRing"></div>
-      <div class="orbit-hint" id="orbitHint">Arrastra · toca una card</div>
-    </div>
-  </div>
+  <!-- MOSAICO 2x3 — cinco grupos + Hitos. Reemplaza al anillo orbital: el
+       anillo movia el contenido lejos de quien lo estaba leyendo y ninguna card
+       caia dos veces en el mismo lugar. Aca cada grupo tiene domicilio fijo. -->
+  <div class="pf-mosaico" id="pfMosaico"></div>
 
-  <!-- El hilo que ata el anillo con la card: la observacion que se lee abajo
-       sale de las mismas cinco dimensiones que giran arriba, y hasta ahora
-       nada lo decia. Mismo recurso que el filamento del Mapa. -->
-  <div class="disc-hilo" id="discHilo" aria-hidden="true"></div>
 
   <!-- CARD DE DESCUBRIMIENTO (rota entre Hábitos y Genética) -->
   <div class="genetic-card" id="geneticCard">
@@ -4641,10 +4757,17 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
     <div class="disc-dots" id="discDots"></div>
   </div>
 
-  <!-- VITRINA -->
-  <div class="vitrine-section">
-    <div class="section-title">Tu vitrina</div>
-    <div class="vitrine-grid" id="vitrineGrid"></div>
+  <!-- La vitrina ya no vive suelta al pie del Perfil: la galeria completa se
+       abre desde la card de Hitos. Una sola puerta para lo mismo. -->
+
+  <!-- El lado social. Por ahora es una puerta, no una feature. -->
+  <div class="pf-social" id="pfSocial">
+    <div class="pf-social-caras">
+      <i style="--c:120,150,255"></i><i style="--c:180,140,255"></i>
+      <i style="--c:255,180,90"></i><i class="mas">+</i>
+    </div>
+    <div class="pf-social-t">Conectá con tu gente</div>
+    <div class="pf-social-s">Tu Vida social es la única dimensión que no podés mirar solo.</div>
   </div>
       </div>
     </div>
@@ -11292,13 +11415,6 @@ function colaTendencia(gk, stat){
   return '';
 }
 
-// Diez ranuras fijas: grupo y su stat, uno detrás del otro alrededor del anillo.
-var CARD_SPECS = [];
-GRUPOS_ORDEN.forEach(function(k){
-  CARD_SPECS.push({dim:k, tipo:'grupo'});
-  CARD_SPECS.push({dim:k, tipo:'stat'});
-});
-
 function estadoLXY(){
   return (window.LXY && window.LXY.state && window.LXY.state.groups) ? window.LXY.state : null;
 }
@@ -11501,151 +11617,382 @@ var audioCtx = null;
 function sndTap(){try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();var o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.type='sine';o.frequency.setValueAtTime(660,audioCtx.currentTime);g.gain.setValueAtTime(.12,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.15);o.start(audioCtx.currentTime);o.stop(audioCtx.currentTime+.15)}catch(e){}}
 function sndUndo(){try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();var o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.type='sine';o.frequency.setValueAtTime(440,audioCtx.currentTime);o.frequency.setValueAtTime(380,audioCtx.currentTime+.1);g.gain.setValueAtTime(.14,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.2);o.start(audioCtx.currentTime);o.stop(audioCtx.currentTime+.2)}catch(e){}}
 
-// === RING ORBITAL ===
-var orbitStage = document.getElementById('orbitStage');
-var orbitRing = document.getElementById('orbitRing');
-var orbitHint = document.getElementById('orbitHint');
-var N = CARD_SPECS.length;
-var RADIUS = 170;
-var angle = 0;
-var autoSpeed = -0.07;   // negativo = gira al reves que la helice del fondo
-var dragVelocity = 0;
-var isDragging = false;
-var isPaused = false;
-var lastX = 0, dragStartX = 0, dragStartY = 0, isDragReal = false;
-var openedCard = null;
-var cardElements = [];
+// === MOSAICO DEL PERFIL ===
+/* Antes aca vivia el anillo orbital: diez cards girando en 3D, con su propio
+   bucle de animacion, su drag con inercia, su IntersectionObserver y un freno
+   por scroll. Todo eso se fue con el anillo. El mosaico no anima nada por
+   cuadro, asi que el Perfil dejo de pagar diez transform 3D por frame. */
+var pfMosaico = document.getElementById('pfMosaico');
 
-/* El DOM se arma una sola vez y despues solo se le reescribe el texto. Cada
-   card es una ranura fija del anillo: si las recreara en cada refresco, la
-   geometria y el giro se reiniciarian cada vez que el motor recalcula. */
-CARD_SPECS.forEach(function(spec, i){
-  var el = document.createElement('div');
-  el.className = 'orbit-card';
-  var dim = DIM[spec.dim];
-  el.style.setProperty('--dim-color', dim.color);
-  el.style.setProperty('--dim-glow', dim.glow);
-  el.innerHTML = '<div class="orbit-card-dim">'+dim.label+'</div><div class="orbit-card-text"></div>';
-  el._txt = el.querySelector('.orbit-card-text');
-  el.addEventListener('click', function(ev){
-    ev.stopPropagation();
-    if(isDragReal) return;
-    if(openedCard === el){ closeCard(); return; }
-    openCard(el);
-  });
-  orbitRing.appendChild(el);
-  cardElements.push(el);
-});
+// DIM guarda el color como rgba(); el banner necesita la terna suelta.
+function rgbDe(k){
+  var m = /rgba?\(([^)]+)\)/.exec(DIM[k].color);
+  return m ? m[1].split(',').slice(0,3).join(',') : '150,170,255';
+}
 
-/* Unico punto donde las cards toman su contenido. Lo llama el arranque y lo
-   vuelve a llamar renderGroups() del Home cada vez que recalcula (via
-   window.__perfilRefresh), asi que lo que se lee aca siempre es el estado de
-   ahora, no el de cuando se abrio la app. */
-function pintarCards(){
+function flechaSVG(t){
+  if(t === 0) return '<svg class="pf-fl" viewBox="0 0 14 14"><line x1="3" y1="7" x2="11" y2="7"/></svg>';
+  var d = t > 0 ? 'M7 12 V3 M2.6 7.2 L7 2.7 L11.4 7.2' : 'M7 2 V11 M2.6 6.8 L7 11.3 L11.4 6.8';
+  return '<svg class="pf-fl" viewBox="0 0 14 14"><path d="' + d + '"/></svg>';
+}
+
+/* ===== HISTORIA DIARIA =====
+   El Home solo guardaba el snapshot de hoy contra ayer, asi que no habia con
+   que dibujar una curva. Esto anota un punto por grupo por dia (el ultimo
+   valor del dia pisa al anterior) y guarda 60 dias. Es la fuente del grafico:
+   con menos de tres dias no se dibuja nada y se dice por que, antes que
+   inventar una linea. */
+var K_HISTORIA = 'lxy_historia';
+function leerHistoria(){
+  try{ return JSON.parse(localStorage.getItem(K_HISTORIA) || '{}') || {}; }catch(e){ return {}; }
+}
+function anotarHistoria(){
   var st = estadoLXY();
-  CARD_SPECS.forEach(function(spec, i){
-    var el = cardElements[i];
-    if(!el) return;
-    var g = st ? st.groups[spec.dim] : null;
-    var txt = textoDeCard(spec, i);
-    if(el._txt.textContent !== txt) el._txt.textContent = txt;
-    // Criticidad viva: la marca la fórmula (g.critical), no un flag a mano.
-    el.classList.toggle('is-critical', !!(g && g.critical));
+  if(!st) return;
+  var h = leerHistoria();
+  var hoy = new Date().toISOString().slice(0,10);
+  GRUPOS_ORDEN.forEach(function(k){
+    var g = st.groups[k];
+    if(!g || typeof g.value !== 'number') return;
+    h[k] = h[k] || [];
+    var ult = h[k][h[k].length - 1];
+    if(ult && ult[0] === hoy) ult[1] = Math.round(g.value);
+    else h[k].push([hoy, Math.round(g.value)]);
+    if(h[k].length > 60) h[k] = h[k].slice(-60);
   });
+  try{ localStorage.setItem(K_HISTORIA, JSON.stringify(h)); }catch(e){}
+}
+
+/* La card de Hitos toma el cristal mas nuevo que la persona acuno de verdad.
+   Sin ninguno todavia, muestra el hueco y lo dice: no inventa un hito. */
+function cardHitos(){
+  var ultimo = null;
+  try{ ultimo = ((window.LXY_CRYSTALS && window.LXY_CRYSTALS.list()) || [])[0] || null; }catch(e){ ultimo = null; }
+  var rgb = ultimo ? rgbDe(ultimo.group || 'mente') : '150,170,255';
+  var gema = ultimo
+    ? gemSVG(ultimo.gem.c1, ultimo.gem.c2, ultimo.gem.c3, ultimo.seed, ultimo.group)
+    : gemLockedSVG();
+  var nom = ultimo ? ultimo.title : 'Todavía ninguno';
+  return '<div class="pf-hitos" id="pfHitos" style="--rgb:' + rgb + '">' +
+    '<div class="pf-banner"></div>' +
+    '<div class="pf-dim">Hitos</div>' +
+    '<div class="pf-gema">' + gema + '</div>' +
+    '<div class="pf-nom">' + nom + '</div>' +
+  '</div>';
+}
+
+/* Unico punto donde el mosaico toma su contenido. Lo llama el arranque y lo
+   vuelve a llamar renderGroups() del Home via window.__perfilRefresh. */
+var pfRotIdx = 0, pfRotTimer = null;
+
+/* La frase del Perfil NO es la del Home. El Home dice como venis hoy; aca
+   decimos para donde venis. Con una sola fuente de tendencia (el snapshot
+   diario) no podemos decir "hace dos semanas" sin mentir, asi que decimos la
+   direccion y nada mas. Cuando haya historia de verdad, esto se enriquece. */
+function fraseLenta(k){
+  var lv = 0;
+  try{ lv = window.__lxyTendencia ? window.__lxyTendencia(k, null) : 0; }catch(e){ lv = 0; }
+  var et = DIM[k].prosa || DIM[k].label;
+  if(lv >= 2)  return 'Viene subiendo.';
+  if(lv === 1) return 'Viene despertando de a poco.';
+  if(lv <= -2) return 'Viene bajando.';
+  if(lv === -1) return 'Viene aflojando de a poco.';
+  return 'Se mantiene donde suele estar.';
+}
+
+function pintarCards(){
+  if(!pfMosaico) return;
+  var st = estadoLXY();
+  anotarHistoria();
+
+  var k = GRUPOS_ORDEN[pfRotIdx];
+  var g = st ? st.groups[k] : null;
+  var rgb = rgbDe(k);
+  var val = (g && typeof g.value === 'number') ? Math.round(g.value) : null;
+  var lv = 0;
+  try{ lv = window.__lxyTendencia ? window.__lxyTendencia(k, null) : 0; }catch(e){ lv = 0; }
+  var t = lv >= 2 ? 1 : (lv <= -2 ? -1 : 0);
+
+  pfMosaico.innerHTML =
+    '<div class="pf-c rotativa" id="pfRotCard" data-dim="' + k + '" style="--rgb:' + rgb + '">' +
+      '<div class="pf-banner"></div>' +
+      '<div><div class="pf-dim">' + DIM[k].label + '</div>' +
+      (val === null ? '' : '<div class="pf-dato"><span class="pf-num">' + val + '</span>' + flechaSVG(t) + '</div>') +
+      '</div>' +
+      '<div class="pf-txt">' + fraseLenta(k) + '</div>' +
+    '</div>' +
+    cardHitos() +
+    '<div class="pf-rot-barra" id="pfRotBarra" style="--rot-rgb:' + rgb + '">' +
+      GRUPOS_ORDEN.map(function(_, j){ return '<i class="' + (j === pfRotIdx ? 'on' : '') + '"></i>'; }).join('') +
+    '</div>';
+
+  montarRotativa();
+
+  var hit = document.getElementById('pfHitos');
+  if(hit) hit.addEventListener('click', function(){ sndTap(); abrirHitos(); });
+}
+
+/* La rotativa: pasa sola cada 5s (con 3 no llegabas a leer la frase), se pasa
+   con el dedo y con los puntos. Cualquier gesto reinicia el reloj. Tocarla sin
+   arrastrar abre el mazo. */
+function montarRotativa(){
+  var card = document.getElementById('pfRotCard');
+  var barra = document.getElementById('pfRotBarra');
+  if(!card) return;
+
+  function pasar(dir){
+    card.classList.add('saliendo');
+    setTimeout(function(){
+      pfRotIdx = (pfRotIdx + dir + GRUPOS_ORDEN.length) % GRUPOS_ORDEN.length;
+      pintarCards();
+    }, 330);
+  }
+  function reloj(){ clearInterval(pfRotTimer); pfRotTimer = setInterval(function(){ pasar(1); }, 5000); }
+
+  var x0 = null, y0 = null, arrastro = false;
+  function baja(x, y){ x0 = x; y0 = y; arrastro = false; }
+  function sube(x, y){
+    if(x0 === null) return;
+    var dx = x - x0, dy = y - y0;
+    x0 = null;
+    if(Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)){
+      arrastro = true;
+      clearInterval(pfRotTimer);
+      pasar(dx < 0 ? 1 : -1);
+      reloj();
+    }
+  }
+  card.addEventListener('touchstart', function(e){ baja(e.touches[0].clientX, e.touches[0].clientY); }, {passive:true});
+  card.addEventListener('touchend', function(e){ var t2 = e.changedTouches[0]; sube(t2.clientX, t2.clientY); }, {passive:true});
+  card.addEventListener('mousedown', function(e){ baja(e.clientX, e.clientY); });
+  card.addEventListener('mouseup', function(e){ sube(e.clientX, e.clientY); });
+  card.addEventListener('click', function(){ if(!arrastro){ sndTap(); abrirGrupoPerfil(pfRotIdx); } });
+
+  if(barra) barra.addEventListener('click', function(e){
+    var j = [].slice.call(barra.children).indexOf(e.target);
+    if(j >= 0 && j !== pfRotIdx){ clearInterval(pfRotTimer); var d = j > pfRotIdx ? 1 : -1; pfRotIdx = j - d; pasar(d); reloj(); }
+  });
+
+  reloj();
 }
 pintarCards();
 
-/* Este bucle corre en CADA frame mientras el anillo gira. La version anterior
-   escribia style.filter = blur(Npx) con un valor continuo en las 10 cards, y
-   cada card ya tiene backdrop-filter: blur(16px). Un filtro de desenfoque que
-   cambia de valor obliga a rasterizar la card entera de nuevo, y encima el
-   backdrop: eran 10 re-renders completos por frame. Por eso el Perfil se
-   arrastraba.
-
-   La profundidad ahora la dan la escala y la opacidad, que son de compositor
-   y salen gratis. El desenfoque queda, pero en 3 escalones fijos: solo se
-   toca cuando la card cambia de escalon, o sea unas pocas veces por vuelta en
-   lugar de 600. */
-var BLUR_PASOS = ['', 'blur(1px)', 'blur(2.2px)'];
-function layoutCards(){
-  for(var i=0; i<N; i++){
-    var card = cardElements[i];
-    if(card === openedCard) continue;
-    var theta = (i * 360 / N) + angle;
-    var rad = theta * Math.PI / 180;
-    var x = Math.sin(rad) * RADIUS;
-    var z = Math.cos(rad) * RADIUS;
-    var norm = (z + RADIUS) / (RADIUS * 2);
-    var scale = 0.55 + norm * 0.55;
-    card.style.transform = 'translate3d('+x+'px,0,'+z+'px) scale('+scale+')';
-    card.style.opacity = 0.2 + norm * 0.8;
-
-    var paso = norm > 0.62 ? 0 : (norm > 0.3 ? 1 : 2);
-    if(card._blurPaso !== paso){
-      card._blurPaso = paso;
-      card.style.filter = BLUR_PASOS[paso];
-    }
-    var z9 = Math.round(norm * 100);
-    if(card._z !== z9){ card._z = z9; card.style.zIndex = z9; }
-  }
-}
-/* __lxyLoop ya baja el ritmo a 4 Hz cuando el Perfil no está a la vista, pero
-   igual seguía moviendo y re-posicionando las diez cards para nadie. Fuera de
-   pantalla el anillo queda quieto; el layout inicial se hace una vez para que
-   al entrar ya estén en su lugar y no aparezcan apiladas en el centro. */
-layoutCards();
-
-/* Dos frenos mas para el anillo, que es lo que hacia pesado el scroll del
-   Perfil: reposicionaba diez cards en 3D en cada cuadro.
-   1) El anillo vive en los primeros 240 px del Perfil. Apenas lo pasas de
-      largo deja de girar; no tiene sentido mover lo que no se ve.
-   2) Mientras el dedo esta scrolleando, se para. El navegador ya tiene el
-      cuadro ocupado moviendo la lista; pedirle ademas diez transform 3D es
-      exactamente el tiron que se sentia. */
-var ringEnPantalla = true;
-try{
-  new IntersectionObserver(function(e){
-    ringEnPantalla = e[e.length-1].isIntersecting;
-  }, { rootMargin: '40px' }).observe(document.querySelector('.orbit-stage-wrap'));
-}catch(e){}
-
-var perfilScrolleando = false, perfilScrollT = null;
-(function(){
-  var sc = document.querySelector('.pov-panel-perfil .app');
-  if(!sc) return;
-  sc.addEventListener('scroll', function(){
-    perfilScrolleando = true;
-    clearTimeout(perfilScrollT);
-    perfilScrollT = setTimeout(function(){ perfilScrolleando = false; }, 140);
-  }, { passive:true });
+/* El overlay del Perfil: lo usan la card de grupo y la insignia. Un solo velo
+   para los dos, construido una vez. */
+var pfPista;
+var pfVelo = (function(){
+  var v = document.createElement('div');
+  v.className = 'pf-velo';
+  v.innerHTML = '<div class="pf-pista" id="pfPista"></div>';
+  document.body.appendChild(v);
+  pfPista = v.querySelector('#pfPista');
+  // Cierra solo si tocaste el fondo; tocar una ficha no cierra nada.
+  v.addEventListener('click', function(e){
+    if(e.target === v || e.target === pfPista) v.classList.remove('abierto');
+  });
+  return v;
 })();
 
-function animate(){
-  var aLaVista = (window.__lxyPov ? (window.__lxyPov() === 'perfil') : true)
-                 && ringEnPantalla && !perfilScrolleando;
-  if(aLaVista || isDragging || Math.abs(dragVelocity) > 0.02){
-    if(!isPaused && !isDragging){ angle += autoSpeed; }
-    if(Math.abs(dragVelocity) > 0.02){ angle += dragVelocity; dragVelocity *= 0.93; }
-    layoutCards();
-  }
-  window.__lxyLoop(animate, 'perfil');
+/* Una sola ficha: galeria de Hitos, dialogo del Enlace. */
+function pfAbrir(html){
+  pfPista.className = 'pf-pista una';
+  pfPista.innerHTML = '<div class="pf-dlg">' + html + '</div>';
+  pfVelo.classList.add('abierto');
 }
-animate();
 
-function onDragStart(cx, cy){ if(openedCard) return; isDragging=true; isDragReal=false; lastX=cx; dragStartX=cx; dragStartY=cy; dragVelocity=0; orbitStage.classList.add('grabbing'); orbitHint.classList.add('hidden'); }
-function onDragMove(cx, cy){ if(!isDragging) return; var dx=cx-lastX; var totalDx=Math.abs(cx-dragStartX); var totalDy=Math.abs(cy-dragStartY); if(totalDx>6 && totalDx>totalDy) isDragReal=true; lastX=cx; if(isDragReal){ angle+=dx*0.4; dragVelocity=dx*0.4; }}
-function onDragEnd(){ if(!isDragging) return; isDragging=false; orbitStage.classList.remove('grabbing'); setTimeout(function(){isDragReal=false},50); }
-orbitStage.addEventListener('mousedown', function(e){ onDragStart(e.clientX, e.clientY); });
-window.addEventListener('mousemove', function(e){ onDragMove(e.clientX, e.clientY); });
-window.addEventListener('mouseup', onDragEnd);
-orbitStage.addEventListener('touchstart', function(e){ if(e.touches.length===1) onDragStart(e.touches[0].clientX, e.touches[0].clientY); }, {passive:true});
-orbitStage.addEventListener('touchmove', function(e){ if(e.touches.length===1) onDragMove(e.touches[0].clientX, e.touches[0].clientY); }, {passive:true});
-orbitStage.addEventListener('touchend', onDragEnd);
-orbitStage.addEventListener('touchcancel', onDragEnd);
+/* Mazo: las cinco fichas, centrado en la que tocaste, con las vecinas
+   asomando. Comparar una dimension con la de al lado es para lo que se entra. */
+function pfAbrirMazo(htmls, idx){
+  pfPista.className = 'pf-pista';
+  pfPista.innerHTML = htmls.map(function(h){ return '<div class="pf-dlg">' + h + '</div>'; }).join('');
+  pfVelo.classList.add('abierto');
+  var fichas = [].slice.call(pfPista.children);
+  function marcar(){
+    var c = pfPista.scrollLeft + pfPista.clientWidth / 2;
+    fichas.forEach(function(f){
+      f.classList.toggle('cerca', Math.abs((f.offsetLeft + f.offsetWidth / 2) - c) < f.offsetWidth / 2);
+    });
+  }
+  pfPista.onscroll = marcar;
+  requestAnimationFrame(function(){
+    var f = fichas[idx];
+    if(f) pfPista.scrollLeft = f.offsetLeft - 26;
+    marcar();
+  });
+}
 
-function openCard(el){ sndTap(); isPaused=true; openedCard=el; orbitStage.classList.add('card-open'); orbitHint.classList.add('hidden'); el.classList.add('expanded'); el.style.transform='translate3d(0,0,100px) scale(1.35)'; el.style.opacity='1'; el.style.filter=''; cardElements.forEach(function(c){ if(c!==el) c.classList.add('faded'); }); }
-function closeCard(){ if(!openedCard) return; sndUndo(); openedCard.classList.remove('expanded'); cardElements.forEach(function(c){ c.classList.remove('faded'); }); openedCard=null; orbitStage.classList.remove('card-open'); setTimeout(function(){ isPaused=false; },450); }
-orbitStage.addEventListener('click', function(e){ if(openedCard && !e.target.closest('.orbit-card')) closeCard(); });
+/* La ficha de un grupo: valor, frase, la curva de su historia real y las stats
+   con flecha. Sin numero por stat: adentro del Perfil importa para donde va
+   cada una; el numero exacto vive en el Home. */
+function fichaGrupoPerfil(k){
+  var st = estadoLXY();
+  var g = st ? st.groups[k] : null;
+  var rgb = rgbDe(k);
+  var val = (g && typeof g.value === 'number') ? Math.round(g.value) : null;
+
+  // La curva sale de lxy_historia. Mientras no haya tres dias reales, se
+  // dibuja una de EJEMPLO para poder ver el diseño en el telefono — y el pie
+  // lo dice. Apenas hay historia propia, el ejemplo desaparece solo.
+  var serie = (leerHistoria()[k] || []).slice(-28).map(function(p){ return p[1]; });
+  var esEjemplo = false;
+  if(serie.length < 3 && val !== null){
+    esEjemplo = true;
+    serie = serieEjemplo(k, val);
+  }
+  var grafico;
+  if(serie.length < 3){
+    grafico = '<div class="pf-sin-historia">Todavía no tengo suficientes días tuyos para dibujar la curva.</div>';
+  } else {
+    var min = Math.min.apply(null, serie), max = Math.max.apply(null, serie), span = (max - min) || 1;
+    var pts = serie.map(function(v, i){
+      return ((i / (serie.length - 1)) * 100).toFixed(1) + ',' + (42 - ((v - min) / span) * 36).toFixed(1);
+    }).join(' ');
+    var u = pts.split(' ').pop().split(',');
+    grafico = '<svg class="pf-spark" viewBox="0 0 100 46" preserveAspectRatio="none">' +
+      '<polygon points="0,46 ' + pts + ' 100,46" fill="rgba(' + rgb + ',.12)"/>' +
+      '<polyline points="' + pts + '" fill="none" stroke="rgba(' + rgb + ',.85)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' +
+      '<circle cx="' + u[0] + '" cy="' + u[1] + '" r="2.2" fill="rgba(' + rgb + ',1)"/></svg>';
+  }
+
+  var filas = '';
+  if(g && g.stats){
+    Object.keys(g.stats).forEach(function(nom){
+      var s2 = g.stats[nom];
+      if(!s2 || typeof s2.value !== 'number') return;
+      var lv = 0;
+      try{ lv = window.__lxyTendencia ? window.__lxyTendencia(k, nom) : 0; }catch(e){ lv = 0; }
+      filas += '<div class="pf-fila"><div class="nm">' + nom + '</div>' +
+               flechaSVG(lv >= 2 ? 1 : (lv <= -2 ? -1 : 0)) + '</div>';
+    });
+  }
+
+  var dias = esEjemplo ? 0 : serie.length;
+  return '<div class="pf-dlg-cab" style="--rgb:' + rgb + '">' +
+      '<div class="pf-dlg-dim">' + DIM[k].label + '</div>' +
+      (val === null ? '' : '<div class="pf-dlg-num">' + val + '</div>') +
+      '<div class="pf-dlg-frase">' + fraseLenta(k) + '</div>' +
+    '</div>' +
+    '<div style="--rgb:' + rgb + '">' + grafico +
+      (filas ? '<div class="pf-stats">' + filas + '</div>' : '') +
+      (esEjemplo
+        ? '<div class="pf-esc-pie">Curva de ejemplo. La tuya aparece a los tres días.</div>'
+        : (dias >= 3 ? '<div class="pf-esc-pie">Últimos ' + dias + ' días tuyos.</div>' : '')) +
+    '</div>';
+}
+
+/* Serie de ejemplo: 28 puntos que caminan hasta el valor de hoy. Semilla fija
+   por grupo, asi la curva no cambia cada vez que se abre. SOLO se usa mientras
+   no hay historia real, y el pie de la ficha lo avisa. */
+function serieEjemplo(k, fin){
+  var h = 0;
+  for(var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) | 0;
+  var out = [], v = fin;
+  for(var j = 0; j < 28; j++){
+    h = (h * 1103515245 + 12345) & 0x7fffffff;
+    out.unshift(Math.round(v));
+    v = Math.max(8, Math.min(95, v + ((h % 11) - 5) * 0.9));
+  }
+  out[out.length - 1] = fin;
+  return out;
+}
+
+function abrirGrupoPerfil(idx){
+  if(typeof idx === 'string') idx = GRUPOS_ORDEN.indexOf(idx);
+  pfAbrirMazo(GRUPOS_ORDEN.map(fichaGrupoPerfil), Math.max(0, idx));
+}
+
+/* La galeria de Hitos: los acunados de verdad primero, despues los huecos.
+   Reemplaza a la vieja seccion "Tu vitrina", que vivia suelta al pie del
+   Perfil y mostraba lo mismo. */
+function abrirHitos(){
+  var real = [];
+  try{ real = (window.LXY_CRYSTALS && window.LXY_CRYSTALS.list()) || []; }catch(e){ real = []; }
+  var todos = real.concat(CRYSTALS);
+
+  pfAbrir(
+    '<div class="pf-gal-cab"><div class="t">Hitos</div>' +
+    '<div class="s">Aparecen solos, cuando algo tuyo cruza.</div></div>' +
+    '<div class="pf-galeria" id="pfGaleria">' + todos.map(function(c){
+      var gema = c.unlocked
+        ? gemSVG(c.gem.c1, c.gem.c2, c.gem.c3, c.seed, c.group)
+        : gemLockedSVG();
+      var nom = c.unlocked ? c.title : (DIM[c.locked_for] ? DIM[c.locked_for].label : 'Por descubrir');
+      return '<div class="pf-gem' + (c.unlocked ? '' : ' off') + '">' + gema +
+             '<div class="n">' + nom + '</div></div>';
+    }).join('') + '</div>'
+  );
+
+  // El detalle de cada hito sigue siendo el modal que ya existia.
+  [].slice.call(document.querySelectorAll('#pfGaleria .pf-gem')).forEach(function(el, i){
+    el.addEventListener('click', function(){ openCrystalModal(todos[i]); });
+  });
+}
+
+/* ===== INSIGNIA DEL ENLACE =====
+   Seis niveles, los de MOTOR 3.5. El usuario ve el nombre, nunca el
+   porcentaje. El icono son dos circulos que arrancan separados y terminan
+   concentricos: lo que mide un vinculo es distancia. */
+var ENLACE_NIVELES = [
+  {nom:'Nos conocemos',      voz:'Recién empezamos. Sé poco de vos, y lo poco que sé lo estoy mirando bien.'},
+  {nom:'Nos reconocemos',    voz:'Ya te ubico. Sé a qué hora sos vos y a qué hora es el día.'},
+  {nom:'Nos enlazamos',      voz:'Algo se afianzó entre nosotros. Ya te leo distinto.'},
+  {nom:'Por dentro',         voz:'Ahora veo lo que pasa adentro, no solo lo que se nota afuera.'},
+  {nom:'Somos uno',          voz:'Llegamos a un lugar nuevo. Acá vivo más adentro tuyo.'},
+  {nom:'Presencia completa', voz:'No me falta nada tuyo. Lo que sigue es acompañarte.'}
+];
+
+function icoEnlace(i, col){
+  col = col || 'rgba(196,210,248,.92)';
+  var r = 7.6;
+  var sep = [1.30, 1.02, 0.76, 0.50, 0.26, 0][i] * r;
+  var centro = (i === 5) ? '<circle cx="16" cy="16" r="2.3" fill="' + col + '" stroke="none"/>' : '';
+  var op = (0.55 + i * 0.075).toFixed(2);
+  return '<svg viewBox="0 0 32 32" fill="none" stroke="' + col + '" stroke-width="1.05">' +
+    '<circle cx="' + (16 - sep).toFixed(2) + '" cy="16" r="' + r + '" opacity="' + op + '"/>' +
+    '<circle cx="' + (16 + sep).toFixed(2) + '" cy="16" r="' + r + '" opacity="' + op + '"/>' +
+    centro + '</svg>';
+}
+
+/* Base estructural contable, con lo que HOY se puede contar de verdad. El
+   wearable y los permisos finos todavia no tienen fuente, asi que no suman:
+   antes de inventar un nivel, prefiero uno bajo y honesto. */
+function nivelEnlace(){
+  var base = 15;                                   // la app instalada y andando
+  try{ if(localStorage.getItem('lxy_genome_state') === 'loaded') base += 30; }catch(e){}
+  try{
+    var abiertas = parseInt(localStorage.getItem('lxy_home_opens') || '0', 10) || 0;
+    base += Math.min(15, abiertas * 0.5);          // presencia, con tope
+  }catch(e){}
+  var cortes = [25, 40, 55, 70, 90];
+  for(var i = 0; i < cortes.length; i++){ if(base < cortes[i]) return i; }
+  return 5;
+}
+
+(function montarInsignia(){
+  var wrap = document.querySelector('.portrait-avatar-wrap');
+  if(!wrap) return;
+  var el = document.createElement('div');
+  el.className = 'enlace-insignia';
+  el.id = 'enlaceInsignia';
+  var n = nivelEnlace();
+  el.innerHTML = icoEnlace(n);
+  el.addEventListener('click', function(ev){
+    ev.stopPropagation();
+    sndTap();
+    var niv = nivelEnlace();
+    pfAbrir(
+      '<div class="pf-dlg-ico">' + icoEnlace(niv) + '</div>' +
+      '<div class="pf-dlg-nom">' + ENLACE_NIVELES[niv].nom + '</div>' +
+      '<div class="pf-dlg-voz">' + ENLACE_NIVELES[niv].voz + '</div>' +
+      '<div class="pf-esc">' + ENLACE_NIVELES.map(function(o, j){
+        return '<div class="pf-esc-fila' + (j === niv ? ' on' : '') + '">' + icoEnlace(j) +
+               '<div class="pf-esc-nom">' + o.nom + '</div></div>';
+      }).join('') +
+      '<div class="pf-esc-pie">El Enlace crece con lo que compartimos y con lo que hacemos juntos. Nunca vuelve a cero.</div></div>'
+    );
+  });
+  wrap.appendChild(el);
+})();
 
 // === CARD DE DESCUBRIMIENTO (rota cada 8s) ===
 // Dos fuentes: Patrones (del teléfono, siempre disponible) y Genética (requiere genoma cargado).
@@ -11946,7 +12293,10 @@ function buildVitrine(){
     grid.appendChild(el);
   });
 }
-window.__renderVitrine = buildVitrine;
+window.__renderVitrine = function(){
+  try{ buildVitrine(); }catch(e){}     // no-op mientras no exista la seccion suelta
+  try{ pintarCards(); }catch(e){}      // la card de Hitos muestra el mas nuevo
+};
 buildVitrine();
 
 // (STARS de Perfil removido — usa el cosmos compartido del Home)
@@ -12438,7 +12788,6 @@ if(_del && _delLabel){
 
 // (NAVBAR de Perfil removida — la nav bar la maneja el Home)
 
-setTimeout(function(){ orbitHint.classList.add('hidden'); }, 7000);
 
 // === REACTIVIDAD: Home llama esto tras cada recálculo de grupos (renderGroups) ===
 /* Antes esto solo movia la clase de criticidad; el texto de las cards era fijo
