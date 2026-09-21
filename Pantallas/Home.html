@@ -62,8 +62,8 @@ window.lxyFuente = function(k){
    El mismo número va en CACHE_VERSION de sw.js: así cada build estrena
    cache y el teléfono nunca puede servirte un HTML viejo.
    ============================================================ */
-window.LXY_BUILD    = 'Alpha 0.0.2.3';
-window.LXY_BUILD_TS = '21/09/2026 · 00:20';
+window.LXY_BUILD    = 'Alpha 0.0.2.6';
+window.LXY_BUILD_TS = '21/09/2026 · 15:00';
 
 (function(){
   var povPrevio = '', povDesde = 0;
@@ -3160,15 +3160,10 @@ body.perfil-entrada .aura-avatar{opacity:0; animation:pf-enterFade .8s ease .06s
    un absoluto con z-index 0 se dibuja despues del flujo normal. */
 .top-bar, .portrait{position:relative;z-index:1}
 
-/* Sin animacion en la barra: adentro vive .back-btn, que tiene
-   backdrop-filter. Un ancestro animado le mata el desenfoque hasta que la
-   animacion termina (el mismo bug que la entrada del Home). */
-.top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
-.back-btn{width:34px;height:34px;border-radius:50%;background:rgba(31,34,54,.90);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .12s}
-body.perfil-entrada .back-btn,
+/* Sin boton de volver: al Hoy se va por la barra, como a cualquier panel.
+   La altura minima es la que tenia con el boton, para que el retrato no suba. */
+.top-bar{display:flex;justify-content:flex-end;align-items:center;min-height:34px;margin-bottom:20px}
 body.perfil-entrada .settings-btn{animation:lxyCardIn .56s cubic-bezier(.18,.86,.26,1.015) .06s both}
-.back-btn:active{transform:scale(.9)}
-.back-btn svg{width:13px;height:13px;stroke:rgba(200,215,240,.55);stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .settings-btn{font-size:10px;color:rgba(180,200,240,.35);letter-spacing:1.4px;text-transform:uppercase;font-weight:500;cursor:pointer;padding:6px 2px}
 .settings-btn:active{color:rgba(200,215,240,.7)}
 
@@ -3250,29 +3245,55 @@ body.perfil-entrada .portrait-name{animation:lxyCardIn .66s cubic-bezier(.18,.86
    otra vez. Aca va una dimension por vez, dicha en tendencia. */
 .pf-mosaico{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:2px 0 0;flex:0 0 auto}
 .pf-c,.pf-hitos{aspect-ratio:1/1;height:auto!important}
-.pf-c.rotativa{transition:opacity .34s ease,transform .34s ease,filter .34s ease}
-.pf-c.rotativa.saliendo{opacity:0;transform:translateY(-6px);filter:blur(2px)}
+/* La rotativa no se va nunca: cambia solo lo que cambia. El numero camina
+   hasta el valor nuevo, la flecha gira, el color vira y las palabras se
+   funden. Todo lento a proposito: es una card que se lee de reojo, no un
+   cartel que tiene que llamar la atencion. */
+.pf-c.rotativa .pf-banner{transition:opacity 1.4s ease}
+.pf-c.rotativa .pf-banner.sale{opacity:0}
+/* La etiqueta no vira de color: cambia de golpe mientras esta apagada. Si
+   virara, el nombre nuevo aparecia un instante con el color del anterior. */
+.pf-c.rotativa .pf-dim{transition:opacity .4s ease}
+.pf-c.rotativa .pf-txt,.pf-c.rotativa .pf-dato{transition:opacity .55s ease}
+.pf-c.rotativa .borra{opacity:0}
+.pf-c.rotativa .pf-num{font-variant-numeric:tabular-nums}
+.pf-c.rotativa .pf-fl{transition:stroke 1.2s ease}
+.pf-c.rotativa .flecha{transform-origin:7px 7px;transition:transform 1s cubic-bezier(.34,1.22,.64,1)}
+.pf-c.rotativa .flecha .cabeza{transition:opacity .5s ease}
 /* Los puntos van DEBAJO de la card que rota y solo de esa: centrados sobre las
    dos columnas parecia que cambiaban las dos. */
 .pf-rot-barra{grid-column:1 / 2;display:flex;justify-content:center;gap:7px;margin-top:-4px}
 .pf-rot-barra i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.16);cursor:pointer;
-  transition:background .45s ease,transform .45s ease}
+  transition:background 1.2s ease,transform .7s ease}
 .pf-rot-barra i.on{background:rgba(var(--rot-rgb,150,170,255),.95);transform:scale(1.2)}
 
 /* ===== BANNER SOCIAL ===== */
-.pf-social{position:relative;margin-top:0;border-radius:22px;padding:20px 18px 18px;overflow:hidden;cursor:pointer;flex:0 0 auto;
+.pf-social{position:relative;margin-top:0;border-radius:22px;padding:0 18px 18px;overflow:hidden;cursor:pointer;flex:0 0 auto;
   background:rgba(31,34,54,.90);text-align:center;transition:transform .15s ease}
 .pf-social:active{transform:scale(.99)}
-.pf-social::after{content:'';position:absolute;inset:0;
-  background:radial-gradient(90% 120% at 20% 0%,rgba(255,180,90,.16),transparent 62%),
-             radial-gradient(90% 120% at 85% 15%,rgba(120,150,255,.14),transparent 60%)}
-.pf-social-caras{position:relative;z-index:2;display:flex;justify-content:center;margin-bottom:13px}
-.pf-social-caras i{width:38px;height:38px;border-radius:50%;margin-left:-11px;
-  background:linear-gradient(150deg,rgba(var(--c),.75),rgba(var(--c),.3));
-  box-shadow:0 0 0 3px rgba(20,22,38,.96),0 3px 10px rgba(0,0,0,.35)}
-.pf-social-caras i:first-child{margin-left:0}
-.pf-social-caras i.mas{background:rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center;
-  font-size:15px;font-style:normal;font-weight:300;color:rgba(230,238,255,.75)}
+/* La fila: tu gente de frente, en tres filas que se alejan, sobre un piso
+   que refleja. Adelante tu y alguien mas, que saltan cada tanto. Las
+   posiciones van en % del ancho: la card mide 336 en un 390 y 322 en un 375.
+   Sin blur ni backdrop-filter: la card es opaca y son once orbes por dos. */
+.pf-social-escena{position:relative;height:142px;margin:0 -18px 4px;overflow:hidden}
+.pf-social-escena::before{content:'';position:absolute;left:-10%;right:-10%;top:-45%;height:120%;
+  background:radial-gradient(46% 55% at 50% 30%,rgba(255,190,110,.22),transparent 70%)}
+.pf-social-piso{position:absolute;left:0;right:0;top:98px;bottom:0;
+  background:radial-gradient(60% 90% at 50% 0%,rgba(230,225,255,.10),transparent 70%)}
+.pf-social-reflejo{position:absolute;inset:0;transform:scaleY(-1);transform-origin:50% 98px;opacity:.22;
+  -webkit-mask-image:linear-gradient(180deg,transparent 40%,#000 71%);mask-image:linear-gradient(180deg,transparent 40%,#000 71%)}
+.pfs-orbe{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%);
+  background:radial-gradient(circle at 35% 30%,rgba(var(--t),.34),rgba(var(--t),.12) 70%);
+  box-shadow:0 0 0 1px rgba(var(--t),.38),0 4px 18px rgba(var(--t),.22),inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 10px 3px rgba(255,255,255,.08)}
+.pfs-orbe svg{width:58%;height:58%}
+.pfs-orbe.yo{box-shadow:0 0 0 1.5px rgba(var(--t),.6),0 0 26px rgba(var(--t),.40),inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 12px 4px rgba(255,255,255,.12)}
+/* Solo se mueven las dos filas de adelante: atras el movimiento no se ve y
+   cada orbe animado es una capa mas para el compositor. Va con la propiedad
+   translate para no pisar el transform que centra el orbe. */
+.pfs-orbe.flota{animation:pfsFlota var(--d,4s) ease-in-out infinite alternate;animation-delay:var(--dl,0s)}
+.pfs-orbe.salta{animation:pfsSalta 5.2s ease-in-out infinite;animation-delay:var(--dl,0s)}
+@keyframes pfsFlota{from{translate:0 -1.5px}to{translate:0 1.5px}}
+@keyframes pfsSalta{0%,70%,100%{translate:0 0}76%{translate:0 -9px}82%{translate:0 0}86%{translate:0 -4px}90%{translate:0 0}}
 .pf-social-t{position:relative;z-index:2;font-size:17px;font-weight:300;letter-spacing:-.2px;color:rgba(245,248,255,.97)}
 .pf-social-s{position:relative;z-index:2;font-size:12.5px;font-weight:300;line-height:1.45;color:rgba(205,216,240,.5);
   margin:6px auto 0;max-width:260px}
@@ -3438,7 +3459,6 @@ body.perfil-entrada .vitrine-section{opacity:0;animation:lxyCardIn .66s cubic-be
 /* Igual que en el Home: nace pausada y la suelta .perfil-arranca, en el frame
    siguiente a que el panel este puesto. */
 body.perfil-entrada:not(.perfil-arranca) .aura-avatar,
-body.perfil-entrada:not(.perfil-arranca) .back-btn,
 body.perfil-entrada:not(.perfil-arranca) .settings-btn,
 body.perfil-entrada:not(.perfil-arranca) .avatar-orb,
 body.perfil-entrada:not(.perfil-arranca) .portrait-name,
@@ -3465,7 +3485,7 @@ body.perfil-entrada:not(.perfil-arranca) .vitrine-section{
 .crystal.unlocked:active .crystal-label{color:rgba(245,248,255,1)}
 
 /* Modal del cristal — pantalla completa centrada */
-.crystal-modal{position:fixed;inset:0;z-index:900;display:none;align-items:center;justify-content:center;background:rgba(5,7,15,.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);opacity:0;transition:opacity .35s ease;padding:24px}
+.crystal-modal{position:fixed;inset:0;z-index:920;display:none;align-items:center;justify-content:center;background:rgba(5,7,15,.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);opacity:0;transition:opacity .35s ease;padding:24px}
 .crystal-modal.visible{display:flex;opacity:1}
 .crystal-modal-sheet{width:100%;max-width:360px;padding:32px 26px 28px;border-radius:26px;background:linear-gradient(180deg,rgba(30,28,48,.88),rgba(22,22,38,.95));backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 60px var(--modal-glow,rgba(130,180,255,.15)),inset 0 1px 0 rgba(255,255,255,.12);position:relative;transform:scale(.92);transition:transform .45s cubic-bezier(.34,1.4,.64,1);text-align:center}
 .crystal-modal.visible .crystal-modal-sheet{transform:scale(1)}
@@ -4718,7 +4738,6 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
     <div class="pov-panel pov-panel-perfil" data-panel="perfil">
       <div class="app">
   <div class="top-bar">
-    <div class="back-btn" id="backBtn"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></div>
     <div class="settings-btn" id="settingsBtn">Ajustes</div>
   </div>
 
@@ -4762,12 +4781,12 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
 
   <!-- El lado social. Por ahora es una puerta, no una feature. -->
   <div class="pf-social" id="pfSocial">
-    <div class="pf-social-caras">
-      <i style="--c:120,150,255"></i><i style="--c:180,140,255"></i>
-      <i style="--c:255,180,90"></i><i class="mas">+</i>
+    <div class="pf-social-escena" id="pfSocialEscena" aria-hidden="true">
+      <div class="pf-social-piso"></div>
+      <div class="pf-social-reflejo" id="pfSocialReflejo"></div>
     </div>
-    <div class="pf-social-t">Conectá con tu gente</div>
-    <div class="pf-social-s">Tu Vida social es la única dimensión que no podés mirar solo.</div>
+    <div class="pf-social-t">Conecta con tu gente</div>
+    <div class="pf-social-s">Tu Vida social es la única dimensión que no puedes mirar a solas.</div>
   </div>
       </div>
     </div>
@@ -11635,6 +11654,15 @@ function flechaSVG(t){
   var d = t > 0 ? 'M7 12 V3 M2.6 7.2 L7 2.7 L11.4 7.2' : 'M7 2 V11 M2.6 6.8 L7 11.3 L11.4 6.8';
   return '<svg class="pf-fl" viewBox="0 0 14 14"><path d="' + d + '"/></svg>';
 }
+/* La flecha de la rotativa es una sola y gira: arriba 0°, plana 90° (sin
+   cabeza), abajo 180°. Asi pasar de un grupo a otro la mueve en vez de
+   cambiarla por otra. */
+function giroFlecha(t){ return t > 0 ? 0 : (t < 0 ? 180 : 90); }
+function flechaGira(t){
+  return '<svg class="pf-fl" viewBox="0 0 14 14"><g class="flecha" style="transform:rotate(' + giroFlecha(t) + 'deg)">' +
+    '<line x1="7" y1="12" x2="7" y2="2.7"/>' +
+    '<path class="cabeza" d="M2.6 7.2 L7 2.7 L11.4 7.2" style="opacity:' + (t === 0 ? 0 : 1) + '"/></g></svg>';
+}
 
 /* ===== HISTORIA DIARIA =====
    El Home solo guardaba el snapshot de hoy contra ayer, asi que no habia con
@@ -11700,29 +11728,44 @@ function fraseLenta(k){
   return 'Se mantiene donde suele estar.';
 }
 
+/* Lo que muestra la rotativa para un grupo. */
+function datosRot(k){
+  var st = estadoLXY();
+  var g = st ? st.groups[k] : null;
+  var lv = 0;
+  try{ lv = window.__lxyTendencia ? window.__lxyTendencia(k, null) : 0; }catch(e){ lv = 0; }
+  return {
+    rgb: rgbDe(k),
+    val: (g && typeof g.value === 'number') ? Math.round(g.value) : null,
+    t: lv >= 2 ? 1 : (lv <= -2 ? -1 : 0),
+    nom: DIM[k].label,
+    frase: fraseLenta(k)
+  };
+}
+
+var pfMorfTok = 0;   // cada cambio saca numero; lo que quede de uno cortado no pinta
+
 function pintarCards(){
   if(!pfMosaico) return;
-  var st = estadoLXY();
+  pfMorfTok++;
   anotarHistoria();
 
   var k = GRUPOS_ORDEN[pfRotIdx];
-  var g = st ? st.groups[k] : null;
-  var rgb = rgbDe(k);
-  var val = (g && typeof g.value === 'number') ? Math.round(g.value) : null;
-  var lv = 0;
-  try{ lv = window.__lxyTendencia ? window.__lxyTendencia(k, null) : 0; }catch(e){ lv = 0; }
-  var t = lv >= 2 ? 1 : (lv <= -2 ? -1 : 0);
+  var d = datosRot(k);
 
+  // El dato va siempre en el markup, aunque todavia no haya valor: la
+  // rotativa no se vuelve a dibujar al rotar, asi que la estructura tiene
+  // que estar entera desde el principio.
   pfMosaico.innerHTML =
-    '<div class="pf-c rotativa" id="pfRotCard" data-dim="' + k + '" style="--rgb:' + rgb + '">' +
+    '<div class="pf-c rotativa" id="pfRotCard" data-dim="' + k + '" style="--rgb:' + d.rgb + '">' +
       '<div class="pf-banner"></div>' +
-      '<div><div class="pf-dim">' + DIM[k].label + '</div>' +
-      (val === null ? '' : '<div class="pf-dato"><span class="pf-num">' + val + '</span>' + flechaSVG(t) + '</div>') +
+      '<div><div class="pf-dim">' + d.nom + '</div>' +
+      '<div class="pf-dato' + (d.val === null ? ' borra' : '') + '"><span class="pf-num">' + (d.val === null ? '' : d.val) + '</span>' + flechaGira(d.t) + '</div>' +
       '</div>' +
-      '<div class="pf-txt">' + fraseLenta(k) + '</div>' +
+      '<div class="pf-txt">' + d.frase + '</div>' +
     '</div>' +
     cardHitos() +
-    '<div class="pf-rot-barra" id="pfRotBarra" style="--rot-rgb:' + rgb + '">' +
+    '<div class="pf-rot-barra" id="pfRotBarra" style="--rot-rgb:' + d.rgb + '">' +
       GRUPOS_ORDEN.map(function(_, j){ return '<i class="' + (j === pfRotIdx ? 'on' : '') + '"></i>'; }).join('') +
     '</div>';
 
@@ -11732,22 +11775,107 @@ function pintarCards(){
   if(hit) hit.addEventListener('click', function(){ sndTap(); abrirHitos(); });
 }
 
-/* La rotativa: pasa sola cada 5s (con 3 no llegabas a leer la frase), se pasa
-   con el dedo y con los puntos. Cualquier gesto reinicia el reloj. Tocarla sin
-   arrastrar abre el mazo. */
+/* Pasar a otro grupo sin reemplazar la card. Antes se esfumaba y la nueva
+   aparecia de golpe, y de paso se redibujaba Hitos cada vez. La coreografia:
+   el banner se funde al color nuevo, la etiqueta y la frase se apagan y
+   vuelven con el texto nuevo, el numero camina y la flecha gira. Un gesto a
+   mitad de camino arranca desde donde quedo, no desde el principio. */
+function morfarRotativa(nuevo){
+  var card = document.getElementById('pfRotCard');
+  if(!card) return;
+  var tok = ++pfMorfTok;
+  var k = GRUPOS_ORDEN[nuevo];
+  var d = datosRot(k);
+  pfRotIdx = nuevo;
+  card.setAttribute('data-dim', k);
+
+  // Banner: el nuevo nace transparente encima y el viejo se va con su color.
+  [].slice.call(card.querySelectorAll('.pf-banner.sale')).forEach(function(b){ b.remove(); });
+  var bv = card.querySelector('.pf-banner');
+  var bn = document.createElement('div');
+  bn.className = 'pf-banner sale';
+  bn.style.setProperty('--rgb', d.rgb);
+  if(bv){
+    bv.style.setProperty('--rgb', bv.style.getPropertyValue('--rgb') || card.style.getPropertyValue('--rgb'));
+    card.insertBefore(bn, bv.nextSibling);
+  } else {
+    card.insertBefore(bn, card.firstChild);
+  }
+  bn.offsetWidth;                                   // fija el punto de partida
+  bn.classList.remove('sale');
+  if(bv){ bv.classList.add('sale'); setTimeout(function(){ bv.remove(); }, 1450); }
+
+  var dim = card.querySelector('.pf-dim'), txt = card.querySelector('.pf-txt');
+  var dato = card.querySelector('.pf-dato'), num = card.querySelector('.pf-num');
+  // El color nuevo arranca ya (la flecha y los puntos viran despacio), pero la
+  // etiqueta se queda con el suyo hasta apagarse y recien ahi cambia de nombre
+  // y de color a la vez.
+  if(!dim.style.getPropertyValue('--rgb')) dim.style.setProperty('--rgb', card.style.getPropertyValue('--rgb'));
+  card.style.setProperty('--rgb', d.rgb);
+  dim.classList.add('borra');
+  setTimeout(function(){
+    if(tok !== pfMorfTok) return;
+    dim.textContent = d.nom;
+    dim.style.removeProperty('--rgb');
+    dim.classList.remove('borra');
+  }, 420);
+  // Dos grupos pueden decir lo mismo ("Se mantiene..."): entonces la frase
+  // no parpadea, se queda.
+  if(txt.textContent !== d.frase){
+    txt.classList.add('borra');
+    setTimeout(function(){
+      if(tok !== pfMorfTok) return;
+      txt.textContent = d.frase;
+      txt.classList.remove('borra');
+    }, 620);
+  } else {
+    txt.classList.remove('borra');                // por si un cambio cortado la dejo apagada
+  }
+
+  var fl = card.querySelector('.flecha'), cab = card.querySelector('.cabeza');
+  if(fl) fl.style.transform = 'rotate(' + giroFlecha(d.t) + 'deg)';
+  if(cab) cab.style.opacity = d.t === 0 ? 0 : 1;
+
+  dato.classList.toggle('borra', d.val === null);
+  var desde = parseInt(num.textContent, 10);
+  if(d.val !== null && isNaN(desde)) num.textContent = d.val;
+  else if(d.val !== null){
+    var t0 = performance.now(), dur = 1300;
+    (function paso(ahora){
+      if(tok !== pfMorfTok) return;
+      var p = Math.min(1, (ahora - t0) / dur);
+      var e = p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      num.textContent = Math.round(desde + (d.val - desde) * e);
+      if(p < 1) requestAnimationFrame(paso);
+    })(t0);
+  }
+
+  var barra = document.getElementById('pfRotBarra');
+  if(barra){
+    barra.style.setProperty('--rot-rgb', d.rgb);
+    [].forEach.call(barra.children, function(el, j){ el.className = j === nuevo ? 'on' : ''; });
+  }
+}
+
+/* La rotativa: pasa sola cada 7s (con 3 no llegabas a leer la frase y con 5
+   todavia se sentia apurada), se pasa con el dedo y con los puntos. Cualquier
+   gesto reinicia el reloj. Tocarla sin arrastrar abre el mazo. El reloj no
+   corre si no estas mirando: fuera del Perfil, con la app en segundo plano o
+   con una ficha abierta encima. Asi al volver sigue donde la dejaste. */
 function montarRotativa(){
   var card = document.getElementById('pfRotCard');
   var barra = document.getElementById('pfRotBarra');
   if(!card) return;
 
-  function pasar(dir){
-    card.classList.add('saliendo');
-    setTimeout(function(){
-      pfRotIdx = (pfRotIdx + dir + GRUPOS_ORDEN.length) % GRUPOS_ORDEN.length;
-      pintarCards();
-    }, 330);
+  function pasar(dir){ morfarRotativa((pfRotIdx + dir + GRUPOS_ORDEN.length) % GRUPOS_ORDEN.length); }
+  function reloj(){
+    clearInterval(pfRotTimer);
+    pfRotTimer = setInterval(function(){
+      if(document.hidden || !document.body.classList.contains('pov-perfil')) return;
+      if(pfVelo && pfVelo.classList.contains('abierto')) return;
+      pasar(1);
+    }, 7000);
   }
-  function reloj(){ clearInterval(pfRotTimer); pfRotTimer = setInterval(function(){ pasar(1); }, 5000); }
 
   var x0 = null, y0 = null, arrastro = false;
   function baja(x, y){ x0 = x; y0 = y; arrastro = false; }
@@ -11757,7 +11885,6 @@ function montarRotativa(){
     x0 = null;
     if(Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)){
       arrastro = true;
-      clearInterval(pfRotTimer);
       pasar(dx < 0 ? 1 : -1);
       reloj();
     }
@@ -11770,12 +11897,61 @@ function montarRotativa(){
 
   if(barra) barra.addEventListener('click', function(e){
     var j = [].slice.call(barra.children).indexOf(e.target);
-    if(j >= 0 && j !== pfRotIdx){ clearInterval(pfRotTimer); var d = j > pfRotIdx ? 1 : -1; pfRotIdx = j - d; pasar(d); reloj(); }
+    if(j >= 0 && j !== pfRotIdx){ morfarRotativa(j); reloj(); }
   });
 
   reloj();
 }
 pintarCards();
+
+/* ===== BANNER SOCIAL · LA FILA =====
+   Cada persona es un orbe con su simbolo. Adelante van tu simbolo y otro,
+   los dos que saltan; atras, tres filas que se alejan. Los simbolos son los
+   de AVATARS con mas luz en el trazo: a 13-44 px los del retrato se pierden.
+   Todavia no hay gente real — es la puerta, no la feature. */
+var SIMBOLO_LUZ = {
+  onda:   {t:'40,150,215',  svg:'<svg viewBox="0 0 40 40" fill="none"><path d="M4 20c4-8 8 8 12 0s8 8 12 0s8 8 12 0" stroke="rgba(120,200,250,.95)" stroke-width="2.6" stroke-linecap="round"/><path d="M4 25c4-6 8 6 12 0s8 6 12 0s8 6 12 0" stroke="rgba(120,200,250,.55)" stroke-width="1.6" stroke-linecap="round"/></svg>'},
+  montana:{t:'180,130,80',  svg:'<svg viewBox="0 0 40 40" fill="none"><path d="M4 33L16 10l8 14 4-6 8 15z" fill="rgba(200,150,90,.2)" stroke="rgba(220,170,110,.9)" stroke-width="1.9" stroke-linejoin="round"/><circle cx="31" cy="9" r="3.5" stroke="rgba(230,195,130,.8)" stroke-width="1.3"/></svg>'},
+  arbol:  {t:'80,180,90',   svg:'<svg viewBox="0 0 40 40" fill="none"><line x1="20" y1="38" x2="20" y2="18" stroke="rgba(120,210,120,.85)" stroke-width="2.3" stroke-linecap="round"/><circle cx="20" cy="14" r="10" fill="rgba(90,190,90,.14)" stroke="rgba(120,210,120,.8)" stroke-width="1.9"/><circle cx="20" cy="14" r="5" stroke="rgba(150,230,150,.6)" stroke-width="1.3"/></svg>'},
+  cosmos: {t:'150,100,220', svg:'<svg viewBox="0 0 40 40" fill="none"><g fill="rgba(200,160,255,.9)"><circle cx="10" cy="12" r="2.6"/><circle cx="28" cy="8" r="2"/><circle cx="20" cy="22" r="3.1"/><circle cx="33" cy="28" r="2.1"/><circle cx="12" cy="33" r="2.3"/></g><path d="M10 12L28 8L20 22L33 28M20 22L12 33" stroke="rgba(200,160,255,.45)" stroke-width="1.1"/></svg>'},
+  gota:   {t:'40,170,210',  svg:'<svg viewBox="0 0 40 40" fill="none"><path d="M20 4C20 4 8 18 8 26a12 12 0 0024 0C32 18 20 4 20 4z" fill="rgba(60,190,220,.14)" stroke="rgba(110,210,235,.9)" stroke-width="1.9"/><ellipse cx="20" cy="26" rx="6" ry="4" stroke="rgba(140,220,240,.6)" stroke-width="1.3"/></svg>'},
+  sol:    {t:'225,185,50',  svg:'<svg viewBox="0 0 40 40" fill="none" stroke="rgba(245,210,90,.9)" stroke-width="1.9" stroke-linecap="round"><circle cx="20" cy="20" r="7" fill="rgba(230,190,40,.18)"/><path d="M20 4v5M20 31v5M4 20h5M31 20h5"/></svg>'}
+};
+
+(function montarEscenaSocial(){
+  var escena = document.getElementById('pfSocialEscena');
+  var reflejo = document.getElementById('pfSocialReflejo');
+  if(!escena || !reflejo) return;
+  var mio = claveAvatar();
+  var otro = mio === 'sol' ? 'onda' : 'sol';
+  var PISO = 98;
+  // De atras hacia adelante, para que los de adelante tapen a los de atras.
+  // x en % del ancho, medido desde el centro. Once orbes: con veinticuatro en
+  // cuatro filas, en el telefono se leian como una mancha pegada. Cada uno
+  // tiene su lugar y ninguno tapa a otro.
+  var filas = [
+    {d:15, y:PISO - 42, op:.4,  xs:[-40,-26,0,26,40], sims:['gota','arbol','cosmos','montana','onda']},
+    {d:24, y:PISO - 16, op:.85, xs:[-36,-24,24,36],   sims:['montana','gota','sol','onda'], flota:true},
+    {d:44, y:PISO - 22, op:1,   xs:[-12.5,12.5],      sims:[otro, mio], salta:true}
+  ];
+  function dibujar(dest){
+    filas.forEach(function(f){
+      f.sims.forEach(function(sim, i){
+        var x = f.xs[i];
+        var o = document.createElement('div');
+        o.className = 'pfs-orbe' + (f.salta ? ' salta' : (f.flota ? ' flota' : '')) +
+                      (f.salta && i === 1 ? ' yo' : '');
+        o.style.cssText = '--t:' + SIMBOLO_LUZ[sim].t + ';left:' + (50 + x) + '%;top:' + f.y + 'px;' +
+          'width:' + f.d + 'px;height:' + f.d + 'px;opacity:' + f.op + ';' +
+          '--d:' + (3.5 + (i % 3)) + 's;--dl:' + (f.salta ? i * 2.6 : -i * .6) + 's';
+        o.innerHTML = SIMBOLO_LUZ[sim].svg;
+        dest.appendChild(o);
+      });
+    });
+  }
+  dibujar(escena);
+  dibujar(reflejo);
+})();
 
 /* El overlay del Perfil: lo usan la card de grupo y la insignia. Un solo velo
    para los dos, construido una vez. */
@@ -11933,11 +12109,11 @@ function abrirHitos(){
    porcentaje. El icono son dos circulos que arrancan separados y terminan
    concentricos: lo que mide un vinculo es distancia. */
 var ENLACE_NIVELES = [
-  {nom:'Nos conocemos',      voz:'Recién empezamos. Sé poco de vos, y lo poco que sé lo estoy mirando bien.'},
-  {nom:'Nos reconocemos',    voz:'Ya te ubico. Sé a qué hora sos vos y a qué hora es el día.'},
+  {nom:'Nos conocemos',      voz:'Recién empezamos. Sé poco de ti, y lo poco que sé lo estoy mirando bien.'},
+  {nom:'Nos reconocemos',    voz:'Ya te ubico. Sé a qué hora eres tú y a qué hora es el día.'},
   {nom:'Nos enlazamos',      voz:'Algo se afianzó entre nosotros. Ya te leo distinto.'},
   {nom:'Por dentro',         voz:'Ahora veo lo que pasa adentro, no solo lo que se nota afuera.'},
-  {nom:'Somos uno',          voz:'Llegamos a un lugar nuevo. Acá vivo más adentro tuyo.'},
+  {nom:'Somos uno',          voz:'Llegamos a un lugar nuevo. Ahora vivo más dentro de ti.'},
   {nom:'Presencia completa', voz:'No me falta nada tuyo. Lo que sigue es acompañarte.'}
 ];
 
@@ -11988,7 +12164,7 @@ function nivelEnlace(){
         return '<div class="pf-esc-fila' + (j === niv ? ' on' : '') + '">' + icoEnlace(j) +
                '<div class="pf-esc-nom">' + o.nom + '</div></div>';
       }).join('') +
-      '<div class="pf-esc-pie">El Enlace crece con lo que compartimos y con lo que hacemos juntos. Nunca vuelve a cero.</div></div>'
+      '<div class="pf-esc-pie">El Enlace crece cuando nos cuidamos y cuando hablamos. Si nos descuidamos, vuelve al principio.</div></div>'
     );
   });
   wrap.appendChild(el);
@@ -12300,10 +12476,6 @@ window.__renderVitrine = function(){
 buildVitrine();
 
 // (STARS de Perfil removido — usa el cosmos compartido del Home)
-
-// === NAV (back-btn -> panel HOY del SPA) ===
-var _pfBack = document.getElementById('backBtn');
-if(_pfBack) _pfBack.addEventListener('click', function(){ sndUndo(); if(window.__povSnapTo) window.__povSnapTo(0); });
 
 // === DRAWER DE AJUSTES ===
 var drawer = document.getElementById('drawer');
