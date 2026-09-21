@@ -62,8 +62,8 @@ window.lxyFuente = function(k){
    El mismo número va en CACHE_VERSION de sw.js: así cada build estrena
    cache y el teléfono nunca puede servirte un HTML viejo.
    ============================================================ */
-window.LXY_BUILD    = 'Alpha 0.0.2.6';
-window.LXY_BUILD_TS = '21/09/2026 · 15:00';
+window.LXY_BUILD    = 'Alpha 0.0.2.7';
+window.LXY_BUILD_TS = '21/09/2026 · 15:05';
 
 (function(){
   var povPrevio = '', povDesde = 0;
@@ -3390,7 +3390,11 @@ body.perfil-entrada .portrait-name{animation:lxyCardIn .66s cubic-bezier(.18,.86
 .disc-hilo{position:relative;width:1px;height:22px;margin:0 auto;background:linear-gradient(180deg,transparent,var(--disc-accent,rgba(200,180,255,.35)));transition:background .8s ease}
 /* La cuenta del final cae justo sobre el filo superior de la card */
 .disc-hilo::after{content:'';position:absolute;left:50%;bottom:-1px;width:3.5px;height:3.5px;margin-left:-1.75px;border-radius:50%;background:var(--disc-accent,rgba(200,180,255,.35));box-shadow:0 0 7px var(--disc-accent,rgba(200,180,255,.35));transition:background .8s ease,box-shadow .8s ease}
-.genetic-card{position:relative;width:100%;padding:18px 20px 18px 76px;border-radius:22px;background:var(--disc-bg,rgba(31,34,54,.90));margin-bottom:0;flex:0 0 auto;cursor:pointer;overflow:hidden;transition:background .8s ease,transform .15s ease;min-height:112px}
+/* Alto fijo: con min-height la card crecia y se achicaba en cada rotacion,
+   segun la frase ocupara una, dos o tres lineas, y empujaba todo lo de abajo.
+   140 es lo que pide la mas larga del pool (tres lineas, con genoma); las mas
+   cortas quedan centradas. */
+.genetic-card{position:relative;width:100%;padding:18px 20px 18px 76px;border-radius:22px;background:var(--disc-bg,rgba(31,34,54,.90));margin-bottom:0;flex:0 0 auto;cursor:pointer;overflow:hidden;transition:background .8s ease,transform .15s ease;height:140px;display:flex;flex-direction:column;justify-content:center}
 .genetic-card:active{transform:scale(.99)}
 .genetic-icon{position:absolute;top:50%;left:18px;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;background:var(--disc-icon-bg,rgba(255,255,255,.075));display:flex;align-items:center;justify-content:center;transition:background .8s ease}
 .genetic-icon svg{width:22px;height:22px;transition:opacity .4s ease}
@@ -3432,7 +3436,10 @@ body.perfil-entrada .portrait-name{animation:lxyCardIn .66s cubic-bezier(.18,.86
 
 .genetic-label{font-size:9px;color:var(--disc-label,rgba(200,180,255,.65));letter-spacing:2.2px;text-transform:uppercase;font-weight:500;margin-bottom:6px;display:flex;align-items:center;gap:6px;transition:color .4s ease}
 .genetic-label::before{content:'';width:4px;height:4px;border-radius:50%;background:var(--disc-dot,rgba(200,180,255,.7));box-shadow:0 0 8px var(--disc-dot,rgba(200,180,255,.6));transition:background .4s ease,box-shadow .4s ease}
-.genetic-text{font-size:14px;line-height:1.4;color:rgba(240,235,255,.92);letter-spacing:-.1px;font-weight:300;margin-bottom:10px}
+/* Tope de tres lineas: si algun dia entra una frase mas larga, se corta con
+   puntos suspensivos en vez de desbordar la card. */
+.genetic-text{font-size:14px;line-height:1.4;color:rgba(240,235,255,.92);letter-spacing:-.1px;font-weight:300;margin-bottom:10px;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .genetic-cta{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--disc-cta,rgba(220,200,255,.85));letter-spacing:.5px;font-weight:500;transition:color .4s ease}
 .genetic-cta svg{width:11px;height:11px;stroke:var(--disc-cta-stroke,rgba(220,200,255,.7));stroke-width:2;fill:none;stroke-linecap:round;transition:stroke .4s ease}
 
