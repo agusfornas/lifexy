@@ -1,0 +1,258 @@
+<!doctype html><html lang="es"><meta charset="utf-8">
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Seis patrones — ensayo</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:#06080f;color:#fff;font:14px -apple-system,BlinkMacSystemFont,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+body{min-height:100vh;background-image:
+  radial-gradient(1.1px 1.1px at 34px 70px,rgba(255,255,255,.7),transparent),
+  radial-gradient(1.5px 1.5px at 240px 130px,rgba(190,210,255,.75),transparent),
+  radial-gradient(1px 1px at 120px 300px,rgba(255,255,255,.55),transparent),
+  radial-gradient(1.3px 1.3px at 300px 420px,rgba(255,255,255,.65),transparent),
+  radial-gradient(1px 1px at 60px 520px,rgba(200,215,255,.55),transparent),
+  radial-gradient(circle at 78% 10%,rgba(120,90,220,.18),transparent 58%),
+  radial-gradient(circle at 12% 62%,rgba(70,110,200,.14),transparent 55%),
+  linear-gradient(165deg,hsl(230,30%,7%) 0%,hsl(240,28%,8%) 25%,hsl(250,25%,9%) 50%,hsl(245,28%,7%) 75%,hsl(235,30%,6%) 100%);
+  background-attachment:fixed}
+.app{position:relative;width:100%;max-width:480px;margin:0 auto;padding:26px 7vw 60px}
+
+.cab{text-align:center;margin-bottom:34px}
+.cab h1{font-size:20px;font-weight:300;letter-spacing:-.3px;color:rgba(245,248,255,.96)}
+.cab p{font-size:12px;font-weight:300;color:rgba(200,210,230,.45);margin-top:5px;line-height:1.5}
+
+section{margin-bottom:46px}
+.sec-n{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:rgba(150,170,255,.5);font-weight:600;margin-bottom:4px}
+.sec-t{font-size:17px;font-weight:400;letter-spacing:-.2px;color:rgba(245,248,255,.95)}
+.sec-apps{font-size:11px;font-weight:300;color:rgba(200,210,230,.45);margin:3px 0 3px}
+.sec-nota{font-size:11.5px;font-weight:300;line-height:1.5;color:rgba(200,210,230,.38);margin-bottom:14px}
+.sec-nota b{font-weight:500;color:rgba(220,230,250,.6)}
+
+/* ===== card base — el mismo tratamiento banner+dato que elegiste ===== */
+.c{position:relative;border-radius:18px;background:rgba(31,34,54,.90);padding:11px 11px 11px;overflow:hidden;
+   display:flex;flex-direction:column;justify-content:space-between}
+.c .banner{position:absolute;top:0;left:0;right:0;height:46px;z-index:1;
+  background:linear-gradient(180deg,rgba(var(--rgb),.42) 0%,rgba(var(--rgb),.12) 55%,transparent 100%)}
+.c .dim{position:relative;z-index:3;font-size:8px;letter-spacing:1.6px;text-transform:uppercase;font-weight:500;color:rgba(var(--rgb),1)}
+.c .dato{position:relative;z-index:3;display:flex;align-items:baseline;gap:4px;margin-top:9px;margin-bottom:-2px}
+.c .num{font-size:32px;font-weight:400;letter-spacing:-1.8px;line-height:1;color:rgba(245,248,255,.96)}
+.c .fl{width:15px;height:15px;flex:0 0 15px;fill:none;stroke:rgba(var(--rgb),1);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:.95;transform:translateY(-1px)}
+.c .txt{position:relative;z-index:3;font-size:11px;line-height:1.35;font-weight:300;color:rgba(240,245,255,.92)}
+
+/* 1 · RAIL CON SNAP */
+.rail{display:flex;gap:11px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 0 12px;
+  margin-left:-7vw;margin-right:-7vw;padding-left:7vw;padding-right:7vw;-webkit-overflow-scrolling:touch}
+.rail::-webkit-scrollbar{display:none}
+.rail .c{flex:0 0 146px;height:168px;scroll-snap-align:center}
+.rail .c .txt{font-size:12px}
+
+/* 2 · MOSAICO */
+.mosaico{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mosaico .c{height:132px}
+.mosaico .c:first-child{grid-column:1 / -1;height:108px}
+.mosaico .c:first-child .banner{height:100%;background:linear-gradient(115deg,rgba(var(--rgb),.34) 0%,rgba(var(--rgb),.06) 62%,transparent 100%)}
+
+/* 3 · LISTA CON SPARKLINE */
+.lista{border-radius:20px;background:rgba(31,34,54,.90);overflow:hidden}
+.fila{display:flex;align-items:center;gap:12px;padding:13px 15px;border-bottom:1px solid rgba(255,255,255,.045)}
+.fila:last-child{border-bottom:0}
+.fila .pt{width:7px;height:7px;border-radius:50%;flex:0 0 7px;background:rgba(var(--rgb),1);box-shadow:0 0 8px rgba(var(--rgb),.8)}
+.fila .nm{flex:1;font-size:13px;font-weight:300;color:rgba(240,245,255,.92)}
+.fila svg.sp{width:64px;height:22px;flex:0 0 64px}
+.fila .vl{font-size:17px;font-weight:400;letter-spacing:-.6px;color:rgba(245,248,255,.95);min-width:30px;text-align:right}
+.fila .fl{width:13px;height:13px;flex:0 0 13px;fill:none;stroke:rgba(var(--rgb),1);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* 4 · HERO + SELECTOR */
+.hero{border-radius:24px;background:rgba(31,34,54,.90);padding:20px;position:relative;overflow:hidden;min-height:172px;
+  display:flex;flex-direction:column;justify-content:space-between}
+.hero .banner{position:absolute;inset:0;z-index:1;transition:background .5s ease;
+  background:radial-gradient(120% 90% at 82% 0%,rgba(var(--rgb),.34) 0%,rgba(var(--rgb),.05) 55%,transparent 100%)}
+.hero .dim{position:relative;z-index:3;font-size:9px;letter-spacing:2px;text-transform:uppercase;font-weight:500;color:rgba(var(--rgb),1)}
+.hero .num{position:relative;z-index:3;font-size:58px;font-weight:200;letter-spacing:-3px;line-height:1;margin-top:8px;color:rgba(245,248,255,.97)}
+.hero .txt{position:relative;z-index:3;font-size:14px;font-weight:300;line-height:1.4;color:rgba(235,242,255,.85);margin-top:10px}
+.chips{display:flex;gap:7px;margin-top:11px;overflow-x:auto}
+.chips::-webkit-scrollbar{display:none}
+.chips button{-webkit-appearance:none;border:0;font:inherit;font-size:11px;padding:8px 12px;border-radius:999px;cursor:pointer;
+  background:rgba(255,255,255,.06);color:rgba(215,225,245,.6);white-space:nowrap;transition:background .2s,color .2s}
+.chips button.on{background:rgba(var(--rgb),.26);color:rgba(248,250,255,.98)}
+
+/* 5 · UNA SOLA FORMA */
+.forma{display:flex;justify-content:center;padding:6px 0 2px;position:relative}
+.forma svg{width:236px;height:236px}
+.forma .centro{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none}
+.forma .c-num{font-size:40px;font-weight:200;letter-spacing:-2px;line-height:1;color:rgba(245,248,255,.96)}
+.forma .c-lb{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:rgba(190,205,235,.45);margin-top:5px}
+.leyenda{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;margin-top:10px}
+.leyenda span{font-size:10.5px;font-weight:300;color:rgba(205,215,235,.55);display:flex;align-items:center;gap:5px}
+.leyenda i{width:6px;height:6px;border-radius:50%;background:rgba(var(--rgb),1);box-shadow:0 0 6px rgba(var(--rgb),.8)}
+
+/* 6 · MAZO APILADO */
+.mazo{position:relative;height:200px;cursor:pointer}
+.mazo .c{position:absolute;left:50%;top:0;width:210px;height:176px;margin-left:-105px;padding:15px;
+  transition:transform .5s cubic-bezier(.34,1.2,.64,1),opacity .5s ease;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.mazo .c .num{font-size:40px}
+.mazo .c .txt{font-size:12.5px}
+.mazo-pie{text-align:center;font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(180,200,240,.26);margin-top:6px}
+</style>
+
+<div class="app">
+  <div class="cab">
+    <h1>Seis maneras de mostrar lo mismo</h1>
+    <p>Los cinco grupos, con tus valores y tu paleta. Lo único que cambia es la forma de presentarlos.</p>
+  </div>
+
+  <section>
+    <div class="sec-n">Patrón 1</div>
+    <div class="sec-t">Rail con snap</div>
+    <div class="sec-apps">App Store · Spotify · Fitness+ (tu captura)</div>
+    <div class="sec-nota">Cards grandes, pero <b>el dedo manda</b>: no se mueve solo y cada card se imanta al centro. Es lo que casi todas las apps buenas hacen cuando parece un carrusel.</div>
+    <div class="rail" id="rail"></div>
+  </section>
+
+  <section>
+    <div class="sec-n">Patrón 2</div>
+    <div class="sec-t">Mosaico</div>
+    <div class="sec-apps">Apple Salud · Oura · Whoop</div>
+    <div class="sec-nota">Todo a la vista, quieto. Se lee en dos segundos y construye <b>memoria espacial</b>: Energía siempre está en el mismo lugar.</div>
+    <div class="mosaico" id="mosaico"></div>
+  </section>
+
+  <section>
+    <div class="sec-n">Patrón 3</div>
+    <div class="sec-t">Lista con sparkline</div>
+    <div class="sec-apps">apps de banco · Gyroscope · Google Fit</div>
+    <div class="sec-nota">Una fila por dimensión. Es el que peor se vende en una captura y <b>el que mejor se lee</b> de los seis.</div>
+    <div class="lista" id="lista"></div>
+  </section>
+
+  <section>
+    <div class="sec-n">Patrón 4</div>
+    <div class="sec-t">Hero + selector</div>
+    <div class="sec-apps">el Tiempo de iOS · Apple Wallet · Strava</div>
+    <div class="sec-nota">Una cosa grande de verdad, y las otras cuatro como fichas. <b>Tocá las fichas.</b></div>
+    <div class="hero" id="hero"></div>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <section>
+    <div class="sec-n">Patrón 5</div>
+    <div class="sec-t">Una sola forma</div>
+    <div class="sec-apps">anillos de Apple · Oura readiness · Whoop recovery</div>
+    <div class="sec-nota">Las dimensiones dejan de ser cards: son <b>partes de un mismo objeto</b>. Es lo que LifeXY ya hace en el Home con el orbe.</div>
+    <div class="forma" id="forma"></div>
+    <div class="leyenda" id="leyenda"></div>
+  </section>
+
+  <section>
+    <div class="sec-n">Patrón 6</div>
+    <div class="sec-t">Mazo apilado</div>
+    <div class="sec-apps">Wallet · las pestañas de Arc · Tinder</div>
+    <div class="sec-nota">Una al frente y el resto asomando. <b>Tocá el mazo</b> para pasar a la siguiente.</div>
+    <div class="mazo" id="mazo"></div>
+    <div class="mazo-pie">tocá para pasar</div>
+  </section>
+</div>
+
+<script>
+/* Datos hardcodeados, los mismos cinco grupos del Perfil. */
+var GRUPOS = [
+  {k:'vitalidad', label:'Energía',      rgb:'93,202,165',  valor:38, tend:-1, serie:[54,51,49,45,42,40,38], frase:'Viene sin mucha fuerza.'},
+  {k:'mente',     label:'Salud mental', rgb:'170,150,255', valor:64, tend:0,  serie:[61,63,60,65,62,64,64], frase:'Se viene sosteniendo.'},
+  {k:'ritmo',     label:'Descanso',     rgb:'120,180,240', valor:44, tend:-1, serie:[55,53,52,48,47,45,44], frase:'Por debajo de lo tuyo.'},
+  {k:'vinculo',   label:'Vida social',  rgb:'255,180,90',  valor:81, tend:1,  serie:[62,66,69,72,75,78,81], frase:'Viene con fuerza.'},
+  {k:'entorno',   label:'Entorno',      rgb:'220,140,180', valor:57, tend:0,  serie:[54,58,55,57,59,56,57], frase:'En su lugar de siempre.'}
+];
+
+function flecha(t, cls){
+  cls = cls || 'fl';
+  if(t === 0) return '<svg class="'+cls+'" viewBox="0 0 14 14"><line x1="3" y1="7" x2="11" y2="7"/></svg>';
+  var d = t > 0 ? 'M7 12 V3 M2.6 7.2 L7 2.7 L11.4 7.2' : 'M7 2 V11 M2.6 6.8 L7 11.3 L11.4 6.8';
+  return '<svg class="'+cls+'" viewBox="0 0 14 14"><path d="'+d+'"/></svg>';
+}
+
+function spark(serie, rgb, w, h){
+  var min = Math.min.apply(null,serie), max = Math.max.apply(null,serie), span = (max-min)||1;
+  var pts = serie.map(function(v,i){
+    return ((i/(serie.length-1))*100).toFixed(1)+','+(h-3-((v-min)/span)*(h-8)).toFixed(1);
+  }).join(' ');
+  var u = pts.split(' ').pop().split(',');
+  return '<svg class="sp" viewBox="0 0 100 '+h+'" preserveAspectRatio="none">'+
+    '<polyline points="'+pts+'" fill="none" stroke="rgba('+rgb+',.85)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'+
+    '<circle cx="'+u[0]+'" cy="'+u[1]+'" r="2" fill="rgba('+rgb+',1)"/></svg>';
+}
+
+function cardHTML(g){
+  return '<div class="c" style="--rgb:'+g.rgb+'">'+
+    '<div class="banner"></div>'+
+    '<div><div class="dim">'+g.label+'</div>'+
+    '<div class="dato"><span class="num">'+g.valor+'</span>'+flecha(g.tend)+'</div></div>'+
+    '<div class="txt">'+g.frase+'</div></div>';
+}
+
+// 1 · rail  /  2 · mosaico
+document.getElementById('rail').innerHTML    = GRUPOS.map(cardHTML).join('');
+document.getElementById('mosaico').innerHTML = GRUPOS.map(cardHTML).join('');
+
+// 3 · lista
+document.getElementById('lista').innerHTML = GRUPOS.map(function(g){
+  return '<div class="fila" style="--rgb:'+g.rgb+'">'+
+    '<i class="pt"></i><div class="nm">'+g.label+'</div>'+
+    spark(g.serie, g.rgb, 64, 22)+
+    '<div class="vl">'+g.valor+'</div>'+flecha(g.tend)+'</div>';
+}).join('');
+
+// 4 · hero + selector
+var hero = document.getElementById('hero'), chips = document.getElementById('chips');
+function pintarHero(i){
+  var g = GRUPOS[i];
+  hero.style.setProperty('--rgb', g.rgb);
+  hero.innerHTML = '<div class="banner"></div><div><div class="dim">'+g.label+'</div>'+
+    '<div class="num">'+g.valor+'</div></div><div class="txt">'+g.frase+'</div>';
+  [].slice.call(chips.children).forEach(function(b,j){
+    b.classList.toggle('on', j === i);
+    b.style.setProperty('--rgb', GRUPOS[j].rgb);
+  });
+}
+GRUPOS.forEach(function(g,i){
+  var b = document.createElement('button');
+  b.textContent = g.label;
+  b.addEventListener('click', function(){ pintarHero(i); });
+  chips.appendChild(b);
+});
+pintarHero(0);
+
+/* 5 · una sola forma — un anillo partido en cinco arcos, uno por grupo.
+   Cada arco barre 64 grados (72 de reparto menos 8 de aire) y se llena segun
+   el valor. El numero del centro es el promedio: el objeto entero dice algo
+   que ninguna card sola puede decir. */
+var R = 92, C = 2 * Math.PI * R, ARCO = C * 64 / 360;
+var arcos = GRUPOS.map(function(g,i){
+  var off = -C * ((i * 72 + 4) / 360);
+  return '<circle cx="118" cy="118" r="'+R+'" fill="none" stroke="rgba('+g.rgb+',.13)" stroke-width="13" stroke-linecap="round"'+
+         ' stroke-dasharray="'+ARCO.toFixed(1)+' '+(C-ARCO).toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'"/>'+
+         '<circle cx="118" cy="118" r="'+R+'" fill="none" stroke="rgba('+g.rgb+',.95)" stroke-width="13" stroke-linecap="round"'+
+         ' stroke-dasharray="'+(ARCO*g.valor/100).toFixed(1)+' '+(C-ARCO*g.valor/100).toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'"'+
+         ' style="filter:drop-shadow(0 0 7px rgba('+g.rgb+',.55))"/>';
+}).join('');
+var prom = Math.round(GRUPOS.reduce(function(a,g){return a+g.valor;},0) / GRUPOS.length);
+document.getElementById('forma').innerHTML =
+  '<svg viewBox="0 0 236 236" style="transform:rotate(-90deg)">'+arcos+'</svg>'+
+  '<div class="centro"><div class="c-num">'+prom+'</div><div class="c-lb">hoy</div></div>';
+document.getElementById('leyenda').innerHTML = GRUPOS.map(function(g){
+  return '<span style="--rgb:'+g.rgb+'"><i></i>'+g.label+'</span>';
+}).join('');
+
+// 6 · mazo
+var mazo = document.getElementById('mazo');
+mazo.innerHTML = GRUPOS.map(cardHTML).join('');
+var mazoCards = [].slice.call(mazo.children), frente = 0;
+function pintarMazo(){
+  mazoCards.forEach(function(c,i){
+    var d = (i - frente + mazoCards.length) % mazoCards.length;
+    c.style.transform = 'translateY('+(d*11)+'px) scale('+(1 - d*0.055)+')';
+    c.style.opacity = d > 3 ? 0 : 1 - d*0.16;
+    c.style.zIndex = 50 - d;
+  });
+}
+mazo.addEventListener('click', function(){ frente = (frente + 1) % mazoCards.length; pintarMazo(); });
+pintarMazo();
+</script>

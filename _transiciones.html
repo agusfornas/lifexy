@@ -1,0 +1,254 @@
+<!doctype html><html lang="es"><meta charset="utf-8">
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rotativa del Perfil — transiciones</title>
+<style>
+/* Reset global copiado del Home: sin esto las cards desbordan y la captura miente */
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:#06080f;color:#fff;font:14px -apple-system,BlinkMacSystemFont,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+body{min-height:100vh;background-image:
+  radial-gradient(1.1px 1.1px at 34px 70px,rgba(255,255,255,.75),transparent),
+  radial-gradient(1.5px 1.5px at 240px 130px,rgba(190,210,255,.8),transparent),
+  radial-gradient(1px 1px at 120px 300px,rgba(255,255,255,.6),transparent),
+  radial-gradient(1.3px 1.3px at 300px 420px,rgba(255,255,255,.7),transparent),
+  radial-gradient(1px 1px at 60px 520px,rgba(200,215,255,.6),transparent),
+  radial-gradient(1.4px 1.4px at 200px 640px,rgba(255,255,255,.65),transparent),
+  radial-gradient(circle at 78% 12%,rgba(120,90,220,.20),transparent 58%),
+  radial-gradient(circle at 12% 62%,rgba(70,110,200,.16),transparent 55%),
+  linear-gradient(165deg,hsl(230,30%,7%) 0%,hsl(240,28%,8%) 25%,hsl(250,25%,9%) 50%,hsl(245,28%,7%) 75%,hsl(235,30%,6%) 100%);
+  background-attachment:fixed}
+.app{position:relative;width:100%;max-width:480px;margin:0 auto;padding:26px 7vw 150px}
+
+.titulo{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:rgba(180,200,240,.34);text-align:center;margin-bottom:6px;font-weight:500}
+.intro{text-align:center;font-size:12px;font-weight:300;line-height:1.5;color:rgba(200,210,230,.5);max-width:300px;margin:0 auto 34px}
+.variante{margin-bottom:46px}
+.nombre-variante{text-align:center;font-size:19px;font-weight:300;letter-spacing:-.3px;color:rgba(245,248,255,.95);margin-bottom:3px}
+.nombre-variante b{font-weight:500;color:rgba(170,190,255,.9)}
+.nota-variante{text-align:center;font-size:11.5px;font-weight:300;line-height:1.45;color:rgba(200,210,230,.45);max-width:300px;margin:0 auto 14px}
+
+/* ===== MOSAICO — copiado del Perfil ===== */
+.pf-mosaico{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.pf-c,.pf-hitos{position:relative;aspect-ratio:1/1;border-radius:20px;background:rgba(31,34,54,.90);overflow:hidden;cursor:pointer}
+.pf-hitos{padding:14px;display:flex;flex-direction:column;justify-content:space-between}
+.pf-banner{position:absolute;top:0;left:0;right:0;height:52px;z-index:1;
+  background:linear-gradient(180deg,rgba(var(--rgb),.15) 0%,rgba(var(--rgb),.04) 58%,transparent 100%)}
+.pf-dim{position:relative;z-index:3;font-size:10px;letter-spacing:1.6px;text-transform:uppercase;font-weight:500;color:rgba(var(--rgb),.85)}
+.pf-dato{position:relative;z-index:3;display:flex;align-items:baseline;gap:5px;margin-top:10px;margin-bottom:-2px}
+.pf-num{font-size:34px;font-weight:400;letter-spacing:-1.8px;line-height:1;color:rgba(245,248,255,.96);font-variant-numeric:tabular-nums}
+.pf-fl{width:16px;height:16px;flex:0 0 16px;fill:none;stroke:rgba(var(--rgb),1);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:.95;transform:translateY(-1px)}
+.pf-txt{position:relative;z-index:3;font-size:13px;line-height:1.4;font-weight:300;color:rgba(240,245,255,.92)}
+.pf-hitos .pf-gema{position:relative;z-index:3;flex:1;display:flex;align-items:center;justify-content:center}
+.pf-hitos .pf-gema svg{width:54px;height:54px;filter:drop-shadow(0 0 12px rgba(var(--rgb),.30))}
+.pf-hitos .pf-nom{position:relative;z-index:3;font-size:12px;font-weight:300;line-height:1.35;color:rgba(235,242,255,.85)}
+.pf-rot-barra{grid-column:1 / 2;display:flex;justify-content:center;gap:7px;margin-top:-4px}
+.pf-rot-barra i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.16);cursor:pointer;transition:background .45s ease,transform .45s ease}
+.pf-rot-barra i.on{background:rgba(var(--rot-rgb,150,170,255),.95);transform:scale(1.2)}
+
+/* Una capa = banner + contenido de un grupo. B, C y D apilan dos capas
+   mientras dura el cambio; A reemplaza la card entera, como hoy. */
+.capa{position:absolute;inset:0;padding:14px;display:flex;flex-direction:column;justify-content:space-between}
+
+/* A · como esta hoy */
+.modo-a .pf-c{transition:opacity .34s ease,transform .34s ease,filter .34s ease}
+.modo-a .pf-c.saliendo{opacity:0;transform:translateY(-6px);filter:blur(2px)}
+
+/* B · fundido cruzado, sin movimiento */
+.modo-b .capa{transition:opacity .75s ease}
+.modo-b .capa.entra{opacity:0}
+.modo-b .capa.sale{opacity:0}
+
+/* C · se desliza y se funde, hacia donde fue el dedo */
+.modo-c .capa{transition:opacity .5s ease,transform .5s cubic-bezier(.22,.61,.36,1)}
+.modo-c .capa.entra{opacity:0;transform:translateX(calc(var(--dir) * 30px))}
+.modo-c .capa.sale{opacity:0;transform:translateX(calc(var(--dir) * -30px))}
+
+/* D · la card se queda; cambia solo lo que cambia */
+.modo-d .pf-banner{transition:opacity .8s ease}
+.modo-d .pf-banner.sale{opacity:0}
+.modo-d .pf-dim{transition:opacity .2s ease,color .6s ease}
+.modo-d .pf-txt{transition:opacity .28s ease}
+.modo-d .borra{opacity:0}
+.modo-d .flecha{transition:transform .6s cubic-bezier(.34,1.3,.64,1)}
+.modo-d .flecha .cabeza{transition:opacity .3s ease}
+.modo-d .pf-fl{transition:stroke .6s ease}
+</style>
+
+<div class="app">
+  <div class="titulo">Perfil · card que rota</div>
+  <p class="intro">Las cuatro corren solas cada 5 s, igual que en la app. También se pasan con el dedo o tocando los puntos.</p>
+  <div id="variantes"></div>
+</div>
+
+<script>
+var GRUPOS = [
+  {k:'vitalidad', nom:'Energía',      rgb:'93,202,165',  val:72, t: 1, frase:'Viene subiendo.'},
+  {k:'mente',     nom:'Salud mental', rgb:'170,150,255', val:58, t: 0, frase:'Se mantiene donde suele estar.'},
+  {k:'ritmo',     nom:'Descanso',     rgb:'120,180,240', val:49, t:-1, frase:'Viene bajando.'},
+  {k:'vinculo',   nom:'Social',       rgb:'255,180,90',  val:81, t: 0, frase:'Viene despertando de a poco.'},
+  {k:'entorno',   nom:'Entorno',      rgb:'220,140,180', val:66, t: 1, frase:'Viene subiendo.'}
+];
+
+var VARIANTES = [
+  {modo:'a', nom:'<b>A</b> · Como está hoy', nota:'Se esfuma hacia arriba y la nueva aparece de golpe. En la app además se vuelve a dibujar Hitos en cada cambio.'},
+  {modo:'b', nom:'<b>B</b> · Fundido cruzado', nota:'Una se va mientras la otra llega, en el mismo lugar. Sin movimiento: lo más tranquilo.'},
+  {modo:'c', nom:'<b>C</b> · Desliza y funde', nota:'Corre un poco hacia donde va el dedo. Hace juego con el gesto de pasarla a mano.'},
+  {modo:'d', nom:'<b>D</b> · Cambia solo lo que cambia', nota:'La card no se va nunca. El número camina hasta el nuevo valor, la flecha gira y el color vira.'}
+];
+
+// Flecha fija para A, B y C — la misma que dibuja el Perfil.
+function flechaSVG(t){
+  if(t === 0) return '<svg class="pf-fl" viewBox="0 0 14 14"><line x1="3" y1="7" x2="11" y2="7"/></svg>';
+  var d = t > 0 ? 'M7 12 V3 M2.6 7.2 L7 2.7 L11.4 7.2' : 'M7 2 V11 M2.6 6.8 L7 11.3 L11.4 6.8';
+  return '<svg class="pf-fl" viewBox="0 0 14 14"><path d="' + d + '"/></svg>';
+}
+// Flecha que gira para D: arriba 0°, plana 90° sin cabeza, abajo 180°.
+function flechaGira(t){
+  return '<svg class="pf-fl" viewBox="0 0 14 14"><g class="flecha" style="transform-origin:7px 7px;transform:rotate(' + giro(t) + 'deg)">' +
+    '<line x1="7" y1="12" x2="7" y2="2.7"/><path class="cabeza" d="M2.6 7.2 L7 2.7 L11.4 7.2" style="opacity:' + (t === 0 ? 0 : 1) + '"/></g></svg>';
+}
+function giro(t){ return t > 0 ? 0 : (t < 0 ? 180 : 90); }
+
+function contenido(g, gira){
+  return '<div class="pf-banner"></div>' +
+    '<div><div class="pf-dim">' + g.nom + '</div>' +
+    '<div class="pf-dato"><span class="pf-num">' + g.val + '</span>' + (gira ? flechaGira(g.t) : flechaSVG(g.t)) + '</div></div>' +
+    '<div class="pf-txt">' + g.frase + '</div>';
+}
+
+var GEMA = '<svg viewBox="0 0 60 60"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(200,190,255,.95)"/><stop offset=".55" stop-color="rgba(150,130,255,.8)"/><stop offset="1" stop-color="rgba(90,80,200,.7)"/></linearGradient></defs>' +
+  '<path d="M30 6 L48 22 L30 54 L12 22 Z" fill="url(#gg)"/><path d="M12 22 L48 22 M30 6 L24 22 L30 54 L36 22 Z" fill="none" stroke="rgba(255,255,255,.35)" stroke-width=".8"/></svg>';
+
+function montar(v, n){
+  var sec = document.createElement('div');
+  sec.className = 'variante modo-' + v.modo;
+  sec.innerHTML = '<div class="nombre-variante">' + v.nom + '</div><div class="nota-variante">' + v.nota + '</div>' +
+    '<div class="pf-mosaico"><div class="pf-c"></div>' +
+    '<div class="pf-hitos" style="--rgb:170,150,255"><div class="pf-banner"></div><div class="pf-dim">Hitos</div>' +
+    '<div class="pf-gema">' + GEMA + '</div><div class="pf-nom">La noche que dormiste de corrido</div></div>' +
+    '<div class="pf-rot-barra">' + GRUPOS.map(function(){ return '<i></i>'; }).join('') + '</div></div>';
+  document.getElementById('variantes').appendChild(sec);
+
+  var mosaico = sec.querySelector('.pf-mosaico');
+  var card = sec.querySelector('.pf-c');
+  var barra = sec.querySelector('.pf-rot-barra');
+  var idx = 0, ocupado = false, reloj = null;
+
+  function puntos(){
+    barra.style.setProperty('--rot-rgb', GRUPOS[idx].rgb);
+    [].forEach.call(barra.children, function(el, j){ el.className = j === idx ? 'on' : ''; });
+  }
+
+  // Primer pintado
+  if(v.modo === 'a'){
+    card.style.cssText = '--rgb:' + GRUPOS[0].rgb + ';padding:14px;display:flex;flex-direction:column;justify-content:space-between';
+    card.innerHTML = contenido(GRUPOS[0]);
+  } else if(v.modo === 'd'){
+    card.style.setProperty('--rgb', GRUPOS[0].rgb);
+    card.innerHTML = '<div class="capa">' + contenido(GRUPOS[0], true) + '</div>';
+  } else {
+    card.innerHTML = '<div class="capa" style="--rgb:' + GRUPOS[0].rgb + '">' + contenido(GRUPOS[0]) + '</div>';
+  }
+  puntos();
+
+  function ir(nuevo, dir){
+    if(ocupado || nuevo === idx) return;
+    var viejo = GRUPOS[idx], g = GRUPOS[nuevo];
+    idx = nuevo;
+    puntos();
+
+    if(v.modo === 'a'){
+      ocupado = true;
+      card.classList.add('saliendo');
+      setTimeout(function(){
+        // Igual que pintarCards(): la card se reemplaza entera y nace sin transicion.
+        var nueva = card.cloneNode(false);
+        nueva.classList.remove('saliendo');
+        nueva.style.setProperty('--rgb', g.rgb);
+        nueva.innerHTML = contenido(g);
+        card.parentNode.replaceChild(nueva, card);
+        card = nueva;
+        engancharCard();
+        ocupado = false;
+      }, 330);
+      return;
+    }
+
+    if(v.modo === 'b' || v.modo === 'c'){
+      ocupado = true;
+      card.style.setProperty('--dir', dir);
+      var vieja = card.querySelector('.capa');
+      var capa = document.createElement('div');
+      capa.className = 'capa entra';
+      capa.style.setProperty('--rgb', g.rgb);
+      capa.innerHTML = contenido(g);
+      card.appendChild(capa);
+      capa.offsetWidth;                               // fija el estado de partida
+      capa.classList.remove('entra');
+      vieja.classList.add('sale');
+      setTimeout(function(){ vieja.remove(); ocupado = false; }, v.modo === 'b' ? 780 : 520);
+      return;
+    }
+
+    // D
+    ocupado = true;
+    var capaD = card.querySelector('.capa');
+    var banner = capaD.querySelector('.pf-banner');
+    banner.style.setProperty('--rgb', viejo.rgb);   // se va con su color, no con el nuevo
+    var nb = document.createElement('div');
+    nb.className = 'pf-banner sale';
+    nb.style.setProperty('--rgb', g.rgb);
+    capaD.insertBefore(nb, banner.nextSibling);
+    nb.offsetWidth;
+    nb.classList.remove('sale');
+    banner.classList.add('sale');
+    setTimeout(function(){ banner.remove(); }, 820);
+
+    var dim = capaD.querySelector('.pf-dim'), txt = capaD.querySelector('.pf-txt');
+    dim.classList.add('borra'); txt.classList.add('borra');
+    setTimeout(function(){
+      dim.textContent = g.nom; card.style.setProperty('--rgb', g.rgb);
+      dim.classList.remove('borra');
+    }, 200);
+    setTimeout(function(){ txt.textContent = g.frase; txt.classList.remove('borra'); }, 320);
+
+    capaD.querySelector('.flecha').style.transform = 'rotate(' + giro(g.t) + 'deg)';
+    capaD.querySelector('.cabeza').style.opacity = g.t === 0 ? 0 : 1;
+
+    var num = capaD.querySelector('.pf-num'), t0 = performance.now(), dur = 700;
+    (function paso(ahora){
+      var p = Math.min(1, (ahora - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      num.textContent = Math.round(viejo.val + (g.val - viejo.val) * e);
+      if(p < 1) requestAnimationFrame(paso); else ocupado = false;
+    })(t0);
+  }
+
+  function pasar(dir){ ir((idx + dir + GRUPOS.length) % GRUPOS.length, dir); }
+  function arrancar(){ clearInterval(reloj); reloj = setInterval(function(){ pasar(1); }, 5000); }
+
+  function engancharCard(){
+    var x0 = null, y0 = null;
+    card.addEventListener('touchstart', function(e){ x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive:true});
+    card.addEventListener('touchend', function(e){
+      if(x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+      if(Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)){ pasar(dx < 0 ? 1 : -1); arrancar(); }
+    }, {passive:true});
+    card.addEventListener('mousedown', function(e){ x0 = e.clientX; y0 = e.clientY; });
+    card.addEventListener('mouseup', function(e){
+      if(x0 === null) return;
+      var dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
+      if(Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)){ pasar(dx < 0 ? 1 : -1); arrancar(); }
+    });
+  }
+  engancharCard();
+
+  barra.addEventListener('click', function(e){
+    var j = [].indexOf.call(barra.children, e.target);
+    if(j >= 0 && j !== idx){ ir(j, j > idx ? 1 : -1); arrancar(); }
+  });
+
+  // Desfasadas para que no cambien las cuatro en el mismo instante.
+  setTimeout(arrancar, n * 1250);
+}
+
+VARIANTES.forEach(montar);
+</script>

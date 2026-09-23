@@ -1,0 +1,310 @@
+<!doctype html><html lang="es"><meta charset="utf-8">
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cards del carrousel — ensayo</title>
+<style>
+/* Reset global copiado del Home: sin esto las cards desbordan y la captura miente */
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:#06080f;color:#fff;font:14px -apple-system,BlinkMacSystemFont,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+body{min-height:100vh;background-image:
+  radial-gradient(1.1px 1.1px at 34px 70px,rgba(255,255,255,.75),transparent),
+  radial-gradient(1.5px 1.5px at 240px 130px,rgba(190,210,255,.8),transparent),
+  radial-gradient(1px 1px at 120px 300px,rgba(255,255,255,.6),transparent),
+  radial-gradient(1.3px 1.3px at 300px 420px,rgba(255,255,255,.7),transparent),
+  radial-gradient(1px 1px at 60px 520px,rgba(200,215,255,.6),transparent),
+  radial-gradient(1.4px 1.4px at 200px 640px,rgba(255,255,255,.65),transparent),
+  radial-gradient(circle at 78% 12%,rgba(120,90,220,.20),transparent 58%),
+  radial-gradient(circle at 12% 62%,rgba(70,110,200,.16),transparent 55%),
+  linear-gradient(165deg,hsl(230,30%,7%) 0%,hsl(240,28%,8%) 25%,hsl(250,25%,9%) 50%,hsl(245,28%,7%) 75%,hsl(235,30%,6%) 100%);
+  background-attachment:fixed}
+.app{position:relative;width:100%;max-width:480px;margin:0 auto;padding:26px 7vw 150px}
+
+.titulo{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:rgba(180,200,240,.34);text-align:center;margin-bottom:6px;font-weight:500}
+.nombre-variante{text-align:center;font-size:19px;font-weight:300;letter-spacing:-.3px;color:rgba(245,248,255,.95);margin-bottom:3px}
+.nota-variante{text-align:center;font-size:11.5px;font-weight:300;line-height:1.45;color:rgba(200,210,230,.45);min-height:33px;max-width:300px;margin:0 auto 10px}
+
+/* ===== RING ORBITAL — geometria identica a la del Perfil ===== */
+.orbit-stage-wrap{position:relative;width:100vw;max-width:480px;margin-left:calc(-7vw);margin-right:calc(-7vw);height:240px;flex:0 0 240px;margin-top:8px;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.3) 8%,rgba(0,0,0,.85) 18%,#000 28%,#000 72%,rgba(0,0,0,.85) 82%,rgba(0,0,0,.3) 92%,transparent 100%);
+          mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.3) 8%,rgba(0,0,0,.85) 18%,#000 28%,#000 72%,rgba(0,0,0,.85) 82%,rgba(0,0,0,.3) 92%,transparent 100%)}
+.orbit-stage{position:relative;width:100%;height:100%;perspective:1400px;perspective-origin:50% 50%;cursor:grab;touch-action:pan-y}
+.orbit-stage.grabbing{cursor:grabbing}
+.orbit-ring{position:absolute;top:50%;left:50%;width:1px;height:1px;transform-style:preserve-3d}
+
+.orbit-card{position:absolute;top:0;left:0;width:100px;height:120px;margin-left:-50px;margin-top:-60px;border-radius:18px;
+  background:rgba(31,34,54,.90);padding:11px 10px 10px;display:flex;flex-direction:column;justify-content:space-between;
+  cursor:pointer;transform-style:preserve-3d;overflow:hidden;transition:filter .3s ease,background .3s ease}
+.orbit-card-dim{display:flex;align-items:center;gap:5px;font-size:8px;color:var(--dim-color);letter-spacing:1.5px;text-transform:uppercase;font-weight:500;position:relative;z-index:3}
+.orbit-card-dim::before{content:'';width:4px;height:4px;border-radius:50%;background:var(--dim-color);box-shadow:0 0 6px var(--dim-color);flex:0 0 4px}
+.orbit-card-text{font-size:11px;line-height:1.35;color:rgba(240,245,255,.92);letter-spacing:-.1px;font-weight:300;position:relative;z-index:3}
+
+/* --- piezas nuevas: todas viven en el DOM, el selector decide cual se ve --- */
+.card-banner,.card-glifo,.card-dato,.card-spark,.t-corto{display:none}
+
+/* 2 · BANNER — franja de color arriba, como la portada de un disco */
+.card-banner{position:absolute;top:0;left:0;right:0;height:46px;z-index:1;
+  background:linear-gradient(180deg,rgba(var(--dim-rgb),.42) 0%,rgba(var(--dim-rgb),.12) 55%,transparent 100%)}
+
+/* 1 · DATO — el valor arriba a la derecha, que es lo unico legible girando */
+.card-dato{position:relative;z-index:3;align-items:baseline;gap:3px;margin-top:2px}
+.card-dato .num{font-size:30px;font-weight:200;letter-spacing:-1.5px;line-height:1;color:rgba(245,248,255,.96)}
+.card-dato .flecha{width:13px;height:13px;flex:0 0 13px;fill:none;stroke:var(--dim-color);
+  stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;opacity:.95;transform:translateY(-1px)}
+
+/* 3 · SPARKLINE — los ultimos 7 dias, al pie */
+.card-spark{position:absolute;left:0;right:0;bottom:0;width:100%;height:26px;z-index:2;opacity:.85}
+
+/* 4 · GLIFO — textura, cero informacion nueva */
+.card-glifo{position:absolute;right:-8px;bottom:-14px;font-size:66px;line-height:1;z-index:1;color:var(--dim-color);opacity:.10;pointer-events:none}
+
+.v1 .t-corto{display:block}
+.v1 .card-dato{display:flex}
+.v1 .t-largo{display:none}
+
+.v2 .card-banner{display:block}
+
+.v3 .card-spark{display:block}
+.v3 .t-corto{display:block}
+.v3 .t-largo{display:none}
+
+.v4 .card-glifo{display:block}
+
+/* 5 · el combo: banner + dato. Es la apuesta */
+.v5 .orbit-card-dim::before{display:none}
+.v5 .orbit-card-dim{letter-spacing:1.6px}
+/* El numero se despega del titulo y se acerca a la frase. Antes el bloque de
+   arriba iba pegado y todo el aire caia abajo: la card se leia partida en dos
+   mitades sin relacion. */
+.v5 .card-dato{margin-top:9px;margin-bottom:-2px}
+.v5 .card-dato .num{font-weight:400;font-size:32px;letter-spacing:-1.8px}
+.v5 .card-dato .flecha{width:15px;height:15px;flex:0 0 15px;stroke-width:2.4}
+.v5 .card-banner,.v5 .t-corto{display:block}
+.v5 .card-dato{display:flex}
+.v5 .t-largo{display:none}
+
+.orbit-hint{position:absolute;bottom:-14px;left:0;right:0;text-align:center;font-size:9px;color:rgba(180,200,240,.28);letter-spacing:1.8px;text-transform:uppercase;font-weight:500;pointer-events:none}
+
+/* ===== SELECTOR (solo del ensayo, no va a Home) ===== */
+.selector{position:fixed;left:0;right:0;bottom:0;z-index:50;padding:12px 14px calc(14px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(6,8,15,0),rgba(6,8,15,.92) 26%)}
+.selector .fila{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin-top:7px}
+.selector button{-webkit-appearance:none;border:0;font:inherit;font-size:11px;font-weight:400;letter-spacing:.2px;
+  padding:9px 13px;border-radius:999px;background:rgba(255,255,255,.07);color:rgba(220,228,245,.7);cursor:pointer;transition:background .2s,color .2s}
+.selector button.on{background:rgba(150,170,255,.22);color:rgba(245,248,255,.98)}
+.comparador{padding:30px 0 0;text-align:center;font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(180,200,240,.26)}
+/* La tira fija: las cinco variantes quietas, una al lado de la otra, para
+   comparar sin esperar a que el anillo las traiga al frente. */
+.tira{display:flex;gap:10px;overflow-x:auto;padding:14px 0 6px;-webkit-overflow-scrolling:touch}
+.tira::-webkit-scrollbar{display:none}
+.tira .orbit-card{position:relative;margin:0;flex:0 0 100px;transform:none!important;opacity:1!important;filter:none!important}
+.tira-pie{text-align:center;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(180,200,240,.2);margin-top:2px}
+</style>
+
+<div class="app">
+  <div class="titulo">Ensayo · cards del carrousel</div>
+  <div class="nombre-variante" id="vNombre">—</div>
+  <div class="nota-variante" id="vNota">—</div>
+
+  <div class="orbit-stage-wrap">
+    <div class="orbit-stage" id="orbitStage">
+      <div class="orbit-ring v0" id="orbitRing"></div>
+      <div class="orbit-hint">Arrastra el anillo</div>
+    </div>
+  </div>
+
+  <div class="comparador">Las cinco, quietas</div>
+  <div class="tira v0" id="tira"></div>
+  <div class="tira-pie">deslizá →</div>
+</div>
+
+<div class="selector">
+  <div class="fila" id="selector"></div>
+  <div class="fila" id="selRadio"></div>
+  <div class="fila" id="selVel"></div>
+</div>
+
+<script>
+/* Datos hardcodeados, como toda pantalla standalone. Los valores y las series
+   son plausibles, no reales: lo que se esta probando es la forma. */
+var VARIANTES = [
+  {id:'v0', nombre:'0 · Como está hoy',  nota:'Etiqueta y frase. Diez cards iguales girando.'},
+  {id:'v1', nombre:'1 · Dato arriba',    nota:'El valor grande y la frase recortada a dos líneas. Se lee girando.'},
+  {id:'v2', nombre:'2 · Banner de color',nota:'Franja superior con el color del grupo. Identidad, sin dato nuevo.'},
+  {id:'v3', nombre:'3 · Sparkline',      nota:'Los últimos siete días al pie. Es lo que más vivo se ve en movimiento.'},
+  {id:'v4', nombre:'4 · Glifo de fondo', nota:'Un signo por dimensión al 10%. Textura pura.'},
+  {id:'v5', nombre:'5 · Banner + dato',  nota:'Las dos que más suman, juntas. Mi apuesta.'}
+];
+
+var G = {
+  vitalidad:{label:'Energía',      rgb:'93,202,165',  glifo:'✦'},
+  mente:    {label:'Salud mental', rgb:'170,150,255', glifo:'◈'},
+  ritmo:    {label:'Descanso',     rgb:'120,180,240', glifo:'☾'},
+  vinculo:  {label:'Vida social',  rgb:'255,180,90',  glifo:'❋'},
+  entorno:  {label:'Entorno',      rgb:'220,140,180', glifo:'☀'}
+};
+
+/* Diez ranuras: grupo y su stat destacada, uno detras del otro, igual que en
+   el Perfil. El texto corto es el mismo dato dicho sin el sujeto, porque con
+   el numero al lado el sujeto ya esta escrito arriba. */
+var CARDS = [
+  {g:'vitalidad', valor:38, tend:-1, serie:[54,51,49,45,42,40,38], largo:'Tu Energía viene sin mucha fuerza.',  corto:'Sin mucha fuerza.'},
+  {g:'vitalidad', valor:31, tend:-1, serie:[48,46,41,39,36,33,31], largo:'Hay menos de tu Energía vital.',      corto:'Energía vital baja.'},
+  {g:'mente',     valor:64, tend:0,  serie:[61,63,60,65,62,64,64], largo:'Tu Salud mental se viene sosteniendo.',corto:'Se viene sosteniendo.'},
+  {g:'mente',     valor:72, tend:1,  serie:[58,61,63,66,68,70,72], largo:'Tu Claridad viene por encima.',       corto:'Claridad, por encima.'},
+  {g:'ritmo',     valor:44, tend:-1, serie:[55,53,52,48,47,45,44], largo:'Tu Descanso anda por debajo de lo tuyo.',corto:'Por debajo de lo tuyo.'},
+  {g:'ritmo',     valor:29, tend:-1, serie:[41,38,37,34,32,30,29], largo:'Hay poco de tu Sueño profundo.',      corto:'Sueño profundo, poco.'},
+  {g:'vinculo',   valor:81, tend:1,  serie:[62,66,69,72,75,78,81], largo:'Tu Vida social viene con fuerza.',    corto:'Viene con fuerza.'},
+  {g:'vinculo',   valor:88, tend:1,  serie:[70,74,77,80,83,86,88], largo:'Tus Encuentros, en su punto más alto.',corto:'Encuentros, en lo alto.'},
+  {g:'entorno',   valor:57, tend:0,  serie:[54,58,55,57,59,56,57], largo:'Tu Entorno, en su lugar de siempre.', corto:'En su lugar de siempre.'},
+  {g:'entorno',   valor:76, tend:1,  serie:[60,63,67,70,72,74,76], largo:'Hay bastante de tu Exposición solar.',corto:'Exposición solar alta.'}
+];
+
+/* La sparkline se dibuja sobre 80x26 y se estira al ancho de la card. La
+   escala es relativa a la propia serie, no a 0-100: lo que interesa es la
+   forma del movimiento, no donde cae en el universo. */
+function sparkSVG(serie, rgb){
+  var min = Math.min.apply(null, serie), max = Math.max.apply(null, serie);
+  var span = (max - min) || 1;
+  var pts = serie.map(function(v,i){
+    var x = (i / (serie.length - 1)) * 100;
+    var y = 22 - ((v - min) / span) * 15;
+    return x.toFixed(1) + ',' + y.toFixed(1);
+  }).join(' ');
+  var ultimo = pts.split(' ').pop().split(',');
+  return '<svg class="card-spark" viewBox="0 0 100 26" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">'+
+    '<polygon points="0,26 '+pts+' 100,26" fill="rgba('+rgb+',.13)"/>'+
+    '<polyline points="'+pts+'" fill="none" stroke="rgba('+rgb+',.85)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'+
+    '<circle cx="'+ultimo[0]+'" cy="'+ultimo[1]+'" r="1.8" fill="rgba('+rgb+',1)"/>'+
+  '</svg>';
+}
+
+function flechaDe(t){
+  if(t === 0){
+    return '<svg class="flecha" viewBox="0 0 14 14"><line x1="3" y1="7" x2="11" y2="7"/></svg>';
+  }
+  var d = t > 0
+    ? 'M7 12 V3 M2.6 7.2 L7 2.7 L11.4 7.2'
+    : 'M7 2 V11 M2.6 6.8 L7 11.3 L11.4 6.8';
+  return '<svg class="flecha" viewBox="0 0 14 14"><path d="'+d+'"/></svg>';
+}
+
+function cardHTML(c){
+  var g = G[c.g];
+  return '<div class="orbit-card" style="--dim-rgb:'+g.rgb+';--dim-color:rgba('+g.rgb+',1)">'+
+    '<div class="card-banner"></div>'+
+    '<div class="card-glifo">'+g.glifo+'</div>'+
+    '<div>'+
+      '<div class="orbit-card-dim">'+g.label+'</div>'+
+      '<div class="card-dato"><span class="num">'+c.valor+'</span><span class="flecha">'+flechaDe(c.tend)+'</span></div>'+
+    '</div>'+
+    '<div class="orbit-card-text t-largo">'+c.largo+'</div>'+
+    '<div class="orbit-card-text t-corto">'+c.corto+'</div>'+
+    sparkSVG(c.serie, g.rgb)+
+  '</div>';
+}
+
+var orbitRing = document.getElementById('orbitRing');
+var orbitStage = document.getElementById('orbitStage');
+orbitRing.innerHTML = CARDS.map(cardHTML).join('');
+var cardElements = [].slice.call(orbitRing.children);
+
+// La tira de abajo: la misma card, una por variante, quieta.
+document.getElementById('tira').innerHTML = VARIANTES.map(function(v,i){
+  return '<div class="'+v.id+'">'+cardHTML(CARDS[2])+'</div>';
+}).join('');
+[].slice.call(document.querySelectorAll('#tira > div')).forEach(function(w){ w.style.flex='0 0 100px'; });
+
+// === El anillo, igual que en el Perfil ===
+var N = cardElements.length, RADIUS = 260, angle = 0, autoSpeed = -0.028;
+var dragVelocity = 0, isDragging = false, lastX = 0, dragStartX = 0, dragStartY = 0, isDragReal = false;
+var BLUR_PASOS = ['', 'blur(1px)', 'blur(2.2px)'];
+
+function layoutCards(){
+  for(var i=0;i<N;i++){
+    var card = cardElements[i];
+    var theta = (i * 360 / N) + angle;
+    var rad = theta * Math.PI / 180;
+    var x = Math.sin(rad) * RADIUS, z = Math.cos(rad) * RADIUS;
+    var norm = (z + RADIUS) / (RADIUS * 2);
+    card.style.transform = 'translate3d('+x+'px,0,'+z+'px) scale('+(0.55 + norm * 0.55)+')';
+    card.style.opacity = 0.2 + norm * 0.8;
+    var paso = norm > 0.62 ? 0 : (norm > 0.3 ? 1 : 2);
+    if(card._blurPaso !== paso){ card._blurPaso = paso; card.style.filter = BLUR_PASOS[paso]; }
+    var z9 = Math.round(norm * 100);
+    if(card._z !== z9){ card._z = z9; card.style.zIndex = z9; }
+  }
+}
+layoutCards();
+
+function animate(){
+  if(!isDragging) angle += autoSpeed;
+  if(Math.abs(dragVelocity) > 0.02){ angle += dragVelocity; dragVelocity *= 0.93; }
+  layoutCards();
+  requestAnimationFrame(animate);
+}
+animate();
+
+function onDragStart(cx,cy){ isDragging=true; isDragReal=false; lastX=cx; dragStartX=cx; dragStartY=cy; dragVelocity=0; orbitStage.classList.add('grabbing'); }
+function onDragMove(cx,cy){ if(!isDragging) return; var dx=cx-lastX; var tx=Math.abs(cx-dragStartX), ty=Math.abs(cy-dragStartY); if(tx>6 && tx>ty) isDragReal=true; lastX=cx; if(isDragReal){ angle+=dx*0.4; dragVelocity=dx*0.4; } }
+function onDragEnd(){ isDragging=false; orbitStage.classList.remove('grabbing'); }
+orbitStage.addEventListener('mousedown', function(e){ onDragStart(e.clientX,e.clientY); });
+window.addEventListener('mousemove', function(e){ onDragMove(e.clientX,e.clientY); });
+window.addEventListener('mouseup', onDragEnd);
+orbitStage.addEventListener('touchstart', function(e){ if(e.touches.length===1) onDragStart(e.touches[0].clientX,e.touches[0].clientY); }, {passive:true});
+orbitStage.addEventListener('touchmove', function(e){ if(e.touches.length===1) onDragMove(e.touches[0].clientX,e.touches[0].clientY); }, {passive:true});
+orbitStage.addEventListener('touchend', onDragEnd);
+orbitStage.addEventListener('touchcancel', onDragEnd);
+
+// === Selector ===
+var selector = document.getElementById('selector');
+var selRadio = document.getElementById('selRadio');
+var selVel = document.getElementById('selVel');
+var vNombre = document.getElementById('vNombre'), vNota = document.getElementById('vNota');
+var actual = 0;
+function ponerVariante(i){
+  actual = i;
+  var v = VARIANTES[i];
+  VARIANTES.forEach(function(o){ orbitRing.classList.remove(o.id); });
+  orbitRing.classList.add(v.id);
+  vNombre.textContent = v.nombre;
+  vNota.textContent = v.nota;
+  [].slice.call(selector.children).forEach(function(b,j){ b.classList.toggle('on', j === i); });
+}
+VARIANTES.forEach(function(v,i){
+  var b = document.createElement('button');
+  b.textContent = i;
+  b.title = v.nombre;
+  b.addEventListener('click', function(){ ponerVariante(i); });
+  selector.appendChild(b);
+});
+ponerVariante(5);
+
+/* Segunda fila: el radio del anillo. Es lo unico que separa las cards, porque
+   el ancho de la card no se toca. */
+var RADIOS = [{r:170,t:'pegadas'},{r:215,t:'sueltas'},{r:260,t:'muy sueltas'},{r:310,t:'una sola'}];
+RADIOS.forEach(function(o,i){
+  var b = document.createElement('button');
+  b.textContent = o.t;
+  b.addEventListener('click', function(){
+    RADIUS = o.r;
+    [].slice.call(selRadio.children).forEach(function(x,j){ x.classList.toggle('on', j === i); });
+    layoutCards();
+  });
+  if(o.r === RADIUS) b.classList.add('on');
+  selRadio.appendChild(b);
+});
+
+/* Tercera fila: cuanto gira. El numero es grados por cuadro a 60fps; al lado,
+   lo que tarda una card en cruzar el frente, que es el dato que importa —
+   tiene que alcanzar para leer la frase sin apuro. */
+var VELS = [{v:0.070,t:'como hoy'},{v:0.045,t:'lento'},{v:0.028,t:'muy lento'},{v:0.014,t:'apenas'},{v:0,t:'quieto'}];
+VELS.forEach(function(o,i){
+  var b = document.createElement('button');
+  b.textContent = o.t;
+  b.addEventListener('click', function(){
+    autoSpeed = -o.v;
+    [].slice.call(selVel.children).forEach(function(x,j){ x.classList.toggle('on', j === i); });
+  });
+  if(Math.abs(autoSpeed) === o.v) b.classList.add('on');
+  selVel.appendChild(b);
+});
+</script>

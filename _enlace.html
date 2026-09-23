@@ -1,0 +1,733 @@
+<!doctype html><html lang="es"><meta charset="utf-8">
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Enlace — ensayo</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:#06080f;color:#fff;font:14px -apple-system,BlinkMacSystemFont,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+body{min-height:100vh;background-image:
+  radial-gradient(1.1px 1.1px at 34px 70px,rgba(255,255,255,.7),transparent),
+  radial-gradient(1.5px 1.5px at 240px 130px,rgba(190,210,255,.75),transparent),
+  radial-gradient(1px 1px at 120px 300px,rgba(255,255,255,.55),transparent),
+  radial-gradient(1.3px 1.3px at 300px 420px,rgba(255,255,255,.65),transparent),
+  radial-gradient(1px 1px at 60px 520px,rgba(200,215,255,.55),transparent),
+  radial-gradient(circle at 78% 10%,rgba(120,90,220,.18),transparent 58%),
+  radial-gradient(circle at 12% 62%,rgba(70,110,200,.14),transparent 55%),
+  linear-gradient(165deg,hsl(230,30%,7%) 0%,hsl(240,28%,8%) 25%,hsl(250,25%,9%) 50%,hsl(245,28%,7%) 75%,hsl(235,30%,6%) 100%);
+  background-attachment:fixed}
+.app{position:relative;width:100%;max-width:480px;margin:0 auto;padding:18px 7vw 130px}
+
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.tb-t{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(180,200,240,.35);font-weight:500}
+
+/* ===== RETRATO — queda donde siempre estuvo ===== */
+.retrato{text-align:center;margin-bottom:26px}
+.orbe-wrap{position:relative;width:var(--orbe,92px);height:var(--orbe,92px);margin:0 auto 15px}
+/* La insignia muerde el borde del orbe abajo a la derecha, a 45 grados. El
+   circulo oscuro atras no es decoracion: sin el, las lineas finas del icono se
+   pierden contra el glow del orbe. */
+/* La insignia se mide EN ORBES, no en pixeles: 30% del diametro, con el centro
+   apoyado sobre la circunferencia a 45 grados (0.3536 = 1/raiz(2)). Fija en
+   38px se comia el 41% del orbe chico; asi muerde siempre lo mismo, mida lo
+   que mida el retrato. */
+.insignia{position:absolute;left:70.4%;top:70.4%;width:30%;height:30%;border-radius:50%;
+  background:rgba(13,15,27,.94);box-shadow:0 2px 14px rgba(0,0,0,.5),inset 0 0 0 1px rgba(190,200,240,.10);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .15s ease}
+.insignia:active{transform:scale(.93)}
+.insignia svg{width:64%;height:64%}
+.orbe{position:relative;width:var(--orbe,92px);height:var(--orbe,92px);border-radius:50%;
+  background:radial-gradient(circle at 38% 32%,rgba(190,170,255,.5),rgba(120,100,220,.3) 45%,rgba(60,50,120,.18) 72%,transparent 100%);
+  box-shadow:0 0 60px rgba(140,110,255,.22),inset 0 0 40px rgba(180,160,255,.12)}
+.orbe::after{content:'';position:absolute;inset:0;border-radius:50%;border:1px solid rgba(190,180,255,.14)}
+.orbe i{position:absolute;width:4px;height:4px;border-radius:50%;background:rgba(235,230,255,.75);box-shadow:0 0 8px rgba(210,190,255,.9)}
+.nombre{font-size:28px;font-weight:300;letter-spacing:-.8px;line-height:1;
+  background:linear-gradient(135deg,rgba(245,248,255,1),rgba(180,200,255,.9));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+
+
+/* ===== MOSAICO ===== */
+.mosaico{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:22px}
+.c{position:relative;border-radius:20px;background:rgba(31,34,54,.90);padding:14px;overflow:hidden;height:146px;
+   display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;transition:transform .15s ease}
+.c:active{transform:scale(.985)}
+.c .banner{position:absolute;top:0;left:0;right:0;height:52px;z-index:1;
+  background:linear-gradient(180deg,rgba(var(--rgb),.15) 0%,rgba(var(--rgb),.04) 58%,transparent 100%)}
+.c .dim{position:relative;z-index:3;font-size:10px;letter-spacing:1.6px;text-transform:uppercase;font-weight:500;color:rgba(var(--rgb),.85)}
+.c .dato{position:relative;z-index:3;display:flex;align-items:baseline;gap:5px;margin-top:10px;margin-bottom:-2px}
+.c .num{font-size:34px;font-weight:400;letter-spacing:-1.8px;line-height:1;color:rgba(245,248,255,.96)}
+.c .fl{width:16px;height:16px;flex:0 0 16px;fill:none;stroke:rgba(var(--rgb),1);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:.95;transform:translateY(-1px)}
+.c .txt{position:relative;z-index:3;font-size:13px;line-height:1.4;font-weight:300;color:rgba(240,245,255,.92)}
+
+/* ===== VITRINA — la card de cristales, ancho completo al pie del mosaico.
+   No es un sexto grupo, asi que no lleva banner de color: fondo propio y las
+   gemas hacen el trabajo. */
+.vitrina{position:relative;border-radius:20px;background:rgba(31,34,54,.90);height:146px;
+  padding:14px;overflow:hidden;cursor:pointer;transition:transform .15s ease;
+  display:flex;flex-direction:column;justify-content:space-between}
+.vitrina:active{transform:scale(.99)}
+/* Se tiñe del color del hito, igual que las cards de grupo: apagada al lado de
+   cinco cards con color se leia como deshabilitada. */
+.vitrina .banner{position:absolute;top:0;left:0;right:0;height:52px;z-index:1;
+  background:linear-gradient(180deg,rgba(var(--rgb),.15) 0%,rgba(var(--rgb),.04) 58%,transparent 100%)}
+.vitrina::after{content:'';position:absolute;inset:0;background:radial-gradient(85% 70% at 50% 62%,rgba(var(--rgb),.09),transparent 70%)}
+.vit-top{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.vit-k{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;font-weight:500;color:rgba(var(--rgb),.85)}
+.vit-cuenta{font-size:11px;font-weight:300;color:rgba(190,205,240,.42)}
+.vit-gemas{position:relative;z-index:2;display:flex;justify-content:center;align-items:center;flex:1}
+.vit-gemas svg{width:54px;height:54px;flex:0 0 54px;filter:drop-shadow(0 0 13px rgba(var(--rgb),.38))}
+.vit-nom{position:relative;z-index:2;font-size:12px;font-weight:300;line-height:1.35;color:rgba(235,242,255,.85)}
+
+/* ===== OVERLAY DE GRUPO — lo que pasa al tocar una card ===== */
+.grp-cab{position:relative;margin:-24px -22px 0;padding:22px 22px 18px;border-radius:26px 26px 0 0;overflow:hidden}
+.grp-cab::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(var(--rgb),.40),rgba(var(--rgb),.05) 85%,transparent)}
+.grp-dim{position:relative;z-index:2;font-size:10px;letter-spacing:1.8px;text-transform:uppercase;font-weight:500;color:rgba(var(--rgb),1)}
+.grp-num{position:relative;z-index:2;display:flex;align-items:baseline;gap:7px;margin-top:8px}
+.grp-num span{font-size:44px;font-weight:300;letter-spacing:-2px;line-height:1;color:rgba(245,248,255,.97)}
+.grp-num svg{width:19px;height:19px;fill:none;stroke:rgba(var(--rgb),1);stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.grp-frase{position:relative;z-index:2;font-size:13px;font-weight:300;color:rgba(235,242,255,.8);margin-top:9px}
+.grp-spark{width:100%;height:46px;margin:16px 0 4px;display:block}
+.grp-stats{border-top:1px solid rgba(255,255,255,.07);padding-top:6px}
+.grp-fila{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px}
+.grp-fila .nm{flex:1;font-size:13px;font-weight:300;color:rgba(228,236,252,.72)}
+.grp-fila .vl{font-size:15px;font-weight:400;color:rgba(245,248,255,.95)}
+.grp-fila svg{width:17px;height:17px;flex:0 0 17px;fill:none;stroke:rgba(var(--rgb),1);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* La galeria: las doce, en tres columnas. Las que faltan no son candados, son
+   huecos — pero cada una dice de que grupo va a salir, que es lo unico honesto
+   que se puede decir de algo que todavia no paso. */
+.gal-cab{text-align:center;margin-bottom:16px}
+.gal-cab .t{font-size:20px;font-weight:300;color:rgba(245,248,255,.97)}
+.gal-cab .s{font-size:11.5px;font-weight:300;color:rgba(190,205,240,.45);margin-top:4px}
+.galeria{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px;max-height:46vh;overflow-y:auto;padding:2px}
+.gem{text-align:center}
+.gem svg{width:46px;height:46px}
+.gem .n{font-size:9.5px;font-weight:300;line-height:1.3;color:rgba(215,228,250,.6);margin-top:5px}
+.gem.off .n{color:rgba(180,200,240,.26)}
+.grp-pie{font-size:11px;font-weight:300;line-height:1.5;color:rgba(180,200,240,.34);text-align:center;margin-top:10px}
+
+/* D · una sola card, al lado de Hitos. Las dos cuadradas. La de grupos rota
+   sola cada 3s y tambien se pasa con el dedo. Es la que menos duplica al Home:
+   una dimension por vez, dicha en semanas. */
+body.m-una .mosaico{grid-template-columns:1fr 1fr}
+body.m-una .c,
+body.m-una .vitrina{height:auto;aspect-ratio:1/1}
+body.m-una .c .txt{font-size:12.5px}
+body.m-una .rot-barra{grid-column:1 / 2;display:flex;justify-content:center;gap:7px;padding:1px 0 0;margin-top:-4px}
+body.m-una .rot-barra i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.16);cursor:pointer;transition:background .45s ease,transform .45s ease}
+body.m-una .rot-barra i.on{background:rgba(var(--rot-rgb,150,170,255),.95);transform:scale(1.2)}
+body.m-una .c.rotativa{transition:opacity .34s ease,transform .34s ease,filter .34s ease}
+body.m-una .c.rotativa.saliendo{opacity:0;transform:translateY(-6px);filter:blur(2px)}
+
+/* ===== TRES MANERAS DE ARMAR EL MOSAICO =====
+   A · sin frase: la card queda con etiqueta y numero. La frase se lee al abrir
+       el grupo. Se barre en dos segundos.
+   B · protagonista: el grupo que mas pide atencion ocupa la fila entera con su
+       frase; los otros cuatro quedan chicos y mudos. */
+body.m-sinfrase .c .txt{display:none}
+body.m-sinfrase .c,
+body.m-sinfrase .vitrina{height:104px}
+body.m-sinfrase .c .dato{margin-top:8px}
+body.m-sinfrase .vit-gemas svg{width:44px;height:44px;flex:0 0 44px}
+
+body.m-hero .c.es-hero{grid-column:1 / -1;height:132px}
+body.m-hero .c.es-hero .banner{height:100%;background:linear-gradient(115deg,rgba(var(--rgb),.20) 0%,rgba(var(--rgb),.04) 62%,transparent 100%)}
+body.m-hero .c.es-hero .num{font-size:44px}
+body.m-hero .c.es-hero .txt{font-size:14px}
+body.m-hero .c:not(.es-hero) .txt{display:none}
+body.m-hero .c:not(.es-hero){height:100px}
+body.m-hero .c:not(.es-hero) .dato{margin-top:8px}
+body.m-hero .vitrina{grid-column:1 / -1;height:112px;flex-direction:row;align-items:center;gap:14px}
+body.m-hero .vitrina .vit-top{flex-direction:column;align-items:flex-start;gap:4px;order:2;flex:1}
+body.m-hero .vit-gemas{flex:0 0 52px;order:1}
+body.m-hero .vit-nom{order:3;flex:0 0 auto;display:none}
+
+.curio{position:relative;border-radius:22px;background:rgba(31,34,54,.90);padding:17px 18px;overflow:hidden;cursor:pointer}
+.curio::after{content:'';position:absolute;inset:0;background:radial-gradient(120% 100% at 100% 0%,var(--acc-bg,rgba(150,130,255,.16)),transparent 60%);transition:background .8s ease}
+.curio .k{position:relative;z-index:2;font-size:9.5px;letter-spacing:2px;text-transform:uppercase;color:var(--acc,rgba(180,165,255,.7));font-weight:600}
+.curio .t{position:relative;z-index:2;font-size:14.5px;font-weight:300;line-height:1.45;color:rgba(240,245,255,.93);margin-top:7px}
+.curio .cta{font-size:12.5px;font-weight:400;color:var(--acc,rgba(190,180,255,.85));transition:color .8s ease}
+.curio-pie{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.puntos{display:flex;gap:7px;flex:0 0 auto;padding:6px 0}
+.puntos i{width:5px;height:5px;cursor:pointer;border-radius:50%;background:rgba(255,255,255,.16);transition:background .5s ease,transform .5s ease}
+.puntos i.on{background:var(--acc,rgba(190,180,255,.9));transform:scale(1.15)}
+/* El relevo: la frase que se va sube y se desenfoca, la que llega entra desde
+   abajo. Es el mismo gesto que ya usa la card de descubrimiento del Perfil. */
+.curio .t{min-height:62px;transition:opacity .42s ease,transform .42s ease,filter .42s ease}
+.curio.saliendo .t{opacity:0;transform:translateY(-7px);filter:blur(2px)}
+.curio .k{transition:color .8s ease}
+.social{position:relative;margin-top:14px;border-radius:22px;padding:20px 18px 18px;overflow:hidden;cursor:pointer;
+  background:rgba(31,34,54,.90);text-align:center;transition:transform .15s ease}
+.social:active{transform:scale(.99)}
+.social::after{content:'';position:absolute;inset:0;
+  background:radial-gradient(90% 120% at 20% 0%,rgba(255,180,90,.16),transparent 62%),
+             radial-gradient(90% 120% at 85% 15%,rgba(120,150,255,.14),transparent 60%)}
+.social-caras{position:relative;z-index:2;display:flex;justify-content:center;margin-bottom:13px}
+.social-caras i{width:38px;height:38px;border-radius:50%;margin-left:-11px;
+  background:linear-gradient(150deg,rgba(var(--c),.75),rgba(var(--c),.3));
+  box-shadow:0 0 0 3px rgba(20,22,38,.96),0 3px 10px rgba(0,0,0,.35)}
+.social-caras i:first-child{margin-left:0}
+.social-caras i.mas{background:rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center;
+  font-size:15px;font-style:normal;font-weight:300;color:rgba(230,238,255,.75)}
+.social-t{position:relative;z-index:2;font-size:17px;font-weight:300;letter-spacing:-.2px;color:rgba(245,248,255,.97)}
+.social-s{position:relative;z-index:2;font-size:12.5px;font-weight:300;line-height:1.45;color:rgba(205,216,240,.5);margin-top:6px;max-width:260px;margin-left:auto;margin-right:auto}
+
+/* ===== DIALOGO ===== */
+.velo{position:fixed;inset:0;z-index:90;background:rgba(3,4,10,.90);display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .28s ease}
+/* La pista: las cinco fichas una al lado de la otra, con las vecinas asomando.
+   El deslizamiento es scroll nativo con snap — sin JS de arrastre, que en un
+   modal siempre pelea con el scroll vertical de adentro de la ficha. */
+.pista{display:flex;align-items:center;gap:12px;width:100%;overflow-x:auto;overflow-y:hidden;
+  scroll-snap-type:x mandatory;padding:0 26px;scroll-padding:0 26px;-webkit-overflow-scrolling:touch}
+.pista::-webkit-scrollbar{display:none}
+.pista.una{justify-content:center;overflow-x:hidden}
+.pista .dlg{flex:0 0 calc(100% - 52px);max-width:330px;scroll-snap-align:center}
+/* Las vecinas quedan atenuadas y un poco mas chicas: la que esta en el centro
+   se lee como la que manda sin necesidad de un marco. */
+.pista:not(.una) .dlg{opacity:.35;transform:scale(.955);transition:opacity .34s ease,transform .34s ease}
+/* El rebote al llegar. El scroll con snap frena en seco, asi que el asentado no
+   lo hace el scroll: lo hace la ficha, con un sobrepaso corto al volverse la
+   del centro. Sin esto se siente como una diapositiva, no como algo que tiene
+   peso. */
+.pista:not(.una) .dlg.cerca{opacity:1;transform:scale(1);animation:fichaAsienta .46s cubic-bezier(.34,1.56,.64,1)}
+@keyframes fichaAsienta{
+  0%{transform:scale(.955)}
+  58%{transform:scale(1.018)}
+  100%{transform:scale(1)}
+}
+/* En las puntas, que el gesto tenga a donde estirarse. */
+.pista{overscroll-behavior-x:contain}
+.velo.abierto{opacity:1;pointer-events:auto}
+.dlg{width:100%;max-width:330px;border-radius:26px;background:rgba(24,27,44,.98);padding:24px 22px 18px;
+  transform:translateY(14px) scale(.97);transition:transform .34s cubic-bezier(.34,1.3,.64,1)}
+.velo.abierto .dlg{transform:none}
+.dlg-ico{display:flex;justify-content:center;margin-bottom:13px}
+.dlg-ico svg{width:54px;height:54px}
+.dlg-nom{text-align:center;font-size:23px;font-weight:300;letter-spacing:-.3px;color:rgba(245,248,255,.97)}
+.dlg-voz{font-size:13.5px;font-weight:300;line-height:1.55;color:rgba(225,233,250,.8);text-align:center;margin:13px 4px 18px}
+.escala{border-top:1px solid rgba(255,255,255,.07);padding-top:12px}
+.esc-fila{display:flex;align-items:center;gap:12px;padding:8px 6px;border-radius:12px}
+.esc-fila.on{background:rgba(150,170,255,.13)}
+.esc-fila svg{width:21px;height:21px;flex:0 0 21px}
+.esc-nom{flex:1;font-size:13px;font-weight:300;color:rgba(225,233,250,.55)}
+.esc-fila.on .esc-nom{color:rgba(245,248,255,.97);font-weight:400}
+.esc-pie{font-size:11px;font-weight:300;line-height:1.5;color:rgba(180,200,240,.3);text-align:center;margin-top:11px;padding:0 6px}
+
+/* ===== CONTROLES DEL ENSAYO (no van a la app) ===== */
+.dial{position:fixed;left:0;right:0;bottom:0;z-index:60;padding:12px 20px calc(14px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(6,8,15,0),rgba(6,8,15,.94) 26%)}
+.dial label{display:block;font-size:9.5px;letter-spacing:1.8px;text-transform:uppercase;color:rgba(180,200,240,.4);text-align:center;margin-bottom:8px}
+.dial input[type=range]{-webkit-appearance:none;width:100%;height:3px;border-radius:2px;background:rgba(255,255,255,.14);outline:0}
+.dial input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:rgba(235,240,255,.95);box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.switch{display:flex;justify-content:center;gap:6px;margin-top:11px}
+.switch button svg{width:22px;height:22px;display:block}
+.switch button{-webkit-appearance:none;border:0;font:inherit;font-size:11px;padding:7px 9px;border-radius:999px;cursor:pointer;line-height:0;
+  background:rgba(255,255,255,.07);color:rgba(215,225,245,.62);transition:background .2s,color .2s}
+.switch button.on{background:rgba(150,170,255,.22);color:rgba(248,250,255,.98)}
+</style>
+
+<div class="app">
+  <div class="topbar"><div class="tb-t">Perfil</div><div class="tb-t">Ajustes</div></div>
+
+  <div class="retrato">
+    <div class="orbe-wrap">
+      <div class="orbe" id="orbe"></div>
+      <div class="insignia" id="insignia"></div>
+    </div>
+    <div class="nombre">Agustín</div>
+  </div>
+
+  <div class="mosaico" id="mosaico"></div>
+
+  <div class="curio" id="curio">
+    <div class="k">Un patrón tuyo</div>
+    <div class="t" id="curioT"></div>
+    <div class="curio-pie">
+      <div class="cta">Ver los patrones que encontramos →</div>
+      <div class="puntos" id="curioPuntos"></div>
+    </div>
+  </div>
+
+  <!-- El lado social: la unica dimension que no se puede mirar solo. Por ahora
+       es una puerta, no una feature. -->
+  <div class="social" id="social">
+    <div class="social-caras">
+      <i style="--c:120,150,255"></i><i style="--c:180,140,255"></i>
+      <i style="--c:255,180,90"></i><i class="mas">+</i>
+    </div>
+    <div class="social-t">Conectá con tu gente</div>
+    <div class="social-s">Tu Vida social es la única dimensión que no podés mirar solo.</div>
+  </div>
+</div>
+
+<div class="velo" id="velo"><div class="pista" id="pista"></div></div>
+
+<div class="dial">
+  <label>Dial del ensayo · valores de los grupos</label>
+  <input type="range" id="dial" min="8" max="97" value="57">
+  <div class="switch" id="switchModo"></div>
+  <div class="switch" id="switchNivel"></div>
+  <div class="switch" id="switchOrbe"></div>
+</div>
+
+<script>
+/* ===== ENLACE =====
+   Los seis niveles salen de MOTOR 3.5, con sus nombres tal cual. El usuario ve
+   el nombre y nunca el porcentaje, que es como ya estaba especificado. */
+var NIVELES = [
+  {nom:'Nos conocemos',
+   voz:'Recién empezamos. Sé poco de vos, y lo poco que sé lo estoy mirando bien.'},
+  {nom:'Nos reconocemos',
+   voz:'Ya te ubico. Sé a qué hora sos vos y a qué hora es el día.'},
+  {nom:'Nos enlazamos',
+   voz:'Algo se afianzó entre nosotros. Ya te leo distinto.'},
+  {nom:'Por dentro',
+   voz:'Ahora veo lo que pasa adentro, no solo lo que se nota afuera.'},
+  {nom:'Somos uno',
+   voz:'Llegamos a un lugar nuevo. Acá vivo más adentro tuyo.'},
+  {nom:'Presencia completa',
+   voz:'No me falta nada tuyo. Lo que sigue es acompañarte.'}
+];
+var nivel = 2;
+var MODO = 'm-una';
+
+
+/* La frase corta es la de hoy (la que usa el Home). La lenta es la del Perfil:
+   habla en semanas, que es lo unico que justifica que esta pantalla exista
+   ademas del Home. Misma dimension, otra pregunta. */
+var GRUPOS = [
+  {label:'Energía',      rgb:'93,202,165',  base:38, frase:'Viene sin mucha fuerza.',
+   lento:'Viene cayendo hace dos semanas.'},
+  {label:'Salud mental', rgb:'170,150,255', base:64, frase:'Se viene sosteniendo.',
+   lento:'Estable desde hace más de un mes.'},
+  {label:'Descanso',     rgb:'120,180,240', base:44, frase:'Por debajo de lo tuyo.',
+   lento:'Bajando de a poco desde agosto.'},
+  {label:'Vida social',  rgb:'255,180,90',  base:81, frase:'Viene con fuerza.',
+   lento:'En su mejor momento del año.'},
+  {label:'Entorno',      rgb:'220,140,180', base:57, frase:'En su lugar de siempre.',
+   lento:'Sin cambios desde la mudanza.'}
+];
+/* Tres stats por grupo, tomadas del inventario de triangulaciones de MOTOR 1.7.
+   Son las que aparecen al abrir la card: el grupo es la suma, esto es el detalle. */
+var STATS = {
+  'Energía':      [['Energía vital',31,-1],['Movimiento',45,-1],['Exposición solar',76,1]],
+  'Salud mental': [['Claridad',72,1],['Estrés',58,0],['Foco sostenido',61,0]],
+  'Descanso':     [['Sueño profundo',29,-1],['Consistencia horaria',52,0],['Deuda de sueño',48,-1]],
+  'Vida social':  [['Encuentros',88,1],['Iniciativa social',74,1],['Vínculos fuertes',80,1]],
+  'Entorno':      [['Calidad del aire',62,0],['Tiempo afuera',51,-1],['Carga ambiental',57,0]]
+};
+var SERIES = {
+  'Energía':[54,51,49,45,42,40,38], 'Salud mental':[61,63,60,65,62,64,64],
+  'Descanso':[55,53,52,48,47,45,44], 'Vida social':[62,66,69,72,75,78,81],
+  'Entorno':[54,58,55,57,59,56,57]
+};
+
+/* Varios patrones rotando. El acento cambia con el grupo del que habla, asi que
+   al rotar tambien cambia de color: se lee como que el patron viene de una
+   dimension, no como un banner suelto. El tier decide el tono de la frase
+   (MOTOR 1.6): tier 1-2 como hecho, tier 3 como observacion. */
+var PATRONES = [
+  {acc:'170,150,255', t:'Los días que descansás de más, tu Salud mental sube al día siguiente. Pasó nueve de las últimas doce veces.'},
+  {acc:'255,180,90',  t:'Tus mejores jueves siempre tienen gente adentro. Los que no, se parecen más a un lunes.'},
+  {acc:'93,202,165',  t:'Tu Energía cae fuerte los días que no ves sol antes del mediodía.'},
+  {acc:'120,180,240', t:'Cuando te acostás a la misma hora tres noches seguidas, tu Sueño profundo sube casi un tercio.'},
+  {acc:'220,140,180', t:'Los días de aire cargado te movés un 20% menos, aunque no lo notes.'}
+];
+
+/* Doce hitos, uno encontrado. Cada uno lleva la semilla con la que se dibuja
+   su gema: la stat que lo abrio y el dia. */
+var HITOS = [
+  {ok:true,  nom:'Noche entera', de:'Descanso',     rgb:'120,180,240', sem:'sueno-profundo-2026-09-15'},
+  {ok:false, de:'Descanso',     rgb:'120,180,240', sem:'consistencia-horaria'},
+  {ok:false, de:'Descanso',     rgb:'120,180,240', sem:'deuda-de-sueno'},
+  {ok:false, de:'Energía',      rgb:'93,202,165',  sem:'energia-vital'},
+  {ok:false, de:'Energía',      rgb:'93,202,165',  sem:'movimiento'},
+  {ok:false, de:'Energía',      rgb:'93,202,165',  sem:'exposicion-solar'},
+  {ok:false, de:'Salud mental', rgb:'170,150,255', sem:'claridad'},
+  {ok:false, de:'Salud mental', rgb:'170,150,255', sem:'foco-sostenido'},
+  {ok:false, de:'Vida social',  rgb:'255,180,90',  sem:'encuentros'},
+  {ok:false, de:'Vida social',  rgb:'255,180,90',  sem:'iniciativa-social'},
+  {ok:false, de:'Entorno',      rgb:'220,140,180', sem:'tiempo-afuera'},
+  {ok:false, de:'Entorno',      rgb:'220,140,180', sem:'calidad-del-aire'}
+];
+
+var BASE_PROM = Math.round(GRUPOS.reduce(function(a,g){return a+g.base;},0)/GRUPOS.length);
+var valores = GRUPOS.map(function(g){ return g.base; });
+function moverA(obj){
+  var d = obj - BASE_PROM;
+  valores = GRUPOS.map(function(g){ return Math.max(2, Math.min(99, Math.round(g.base + d))); });
+}
+function ecoActual(){ return Math.round(valores.reduce(function(a,v){return a+v;},0)/valores.length); }
+function tendDe(v){ return v > 66 ? 1 : (v < 42 ? -1 : 0); }
+function flecha(t){
+  if(t === 0) return '<svg class="fl" viewBox="0 0 14 14"><line x1="3" y1="7" x2="11" y2="7"/></svg>';
+  var d = t > 0 ? 'M7 12 V3 M2.6 7.2 L7 2.7 L11.4 7.2' : 'M7 2 V11 M2.6 6.8 L7 11.3 L11.4 6.8';
+  return '<svg class="fl" viewBox="0 0 14 14"><path d="'+d+'"/></svg>';
+}
+
+var velo = document.getElementById('velo');
+var pista = document.getElementById('pista');
+
+/* Una sola ficha (galeria, Enlace): la pista no desliza. */
+function abrirUna(html){
+  pista.className = 'pista una';
+  pista.innerHTML = '<div class="dlg">' + html + '</div>';
+  velo.classList.add('abierto');
+}
+
+/* Mazo: todas las fichas, y arranca centrada en la que tocaste. */
+function abrirMazo(htmls, idx){
+  pista.className = 'pista';
+  pista.innerHTML = htmls.map(function(h){ return '<div class="dlg">' + h + '</div>'; }).join('');
+  velo.classList.add('abierto');
+  var fichas = [].slice.call(pista.children);
+  function marcar(){
+    var c = pista.scrollLeft + pista.clientWidth / 2;
+    fichas.forEach(function(f){
+      f.classList.toggle('cerca', Math.abs((f.offsetLeft + f.offsetWidth / 2) - c) < f.offsetWidth / 2);
+    });
+  }
+  pista.onscroll = marcar;
+  // Sin animacion: si la primera aparicion viniera deslizandose, se leeria
+  // como que el mazo se movio solo.
+  requestAnimationFrame(function(){
+    var f = fichas[idx];
+    if(f) pista.scrollLeft = f.offsetLeft - 26;
+    marcar();
+  });
+}
+
+// Puntitos del orbe, fijos: el retrato no cambia con el Enlace.
+document.getElementById('orbe').innerHTML = [[46,38],[70,52],[58,74],[80,80],[38,62]]
+  .map(function(p){ return '<i style="left:'+p[0]+'%;top:'+p[1]+'%"></i>'; }).join('');
+
+/* El icono ya no es un eco: son DOS, que es de lo que habla el Enlace. Dos
+   circulos que empiezan separados y se van metiendo uno en el otro hasta
+   quedar concentricos. En el ultimo nivel el centro se enciende. No hay metal,
+   no hay estrellas, no hay rango: hay distancia, que es lo unico que mide un
+   vinculo. */
+/* ===== LA GEMA SE GENERA SOLA =====
+   Nada de dibujar doce gemas a mano. De la semilla (el nombre de la stat que lo
+   abrio + la fecha) sale un numero, y de ese numero salen los lados del
+   poligono, el giro, que facetas se encienden y cuanto se corre el tono. Mismo
+   hito, misma gema, siempre; dos hitos distintos no pueden salir iguales.
+   El hueco de los que faltan usa la MISMA silueta: la forma de lo que viene ya
+   esta ahi, punteada. */
+function semillaNum(str){
+  var h = 0;
+  for(var i=0; i<str.length; i++){ h = (h * 31 + str.charCodeAt(i)) | 0; }
+  return Math.abs(h);
+}
+function gemaSVG(sem, rgb, abierta){
+  var h = semillaNum(sem || 'x');
+  var lados = 5 + (h % 5);                  // de 5 a 9 caras
+  var giro  = (h >> 3) % 40 - 20;           // inclinacion propia
+  var tono  = ((h >> 7) % 30) - 15;         // corrimiento de luminosidad
+  rgb = rgb || '150,170,255';
+
+  var pts = [], R = 26;
+  for(var i=0; i<lados; i++){
+    var a = (i / lados) * Math.PI * 2 - Math.PI / 2;
+    // El radio late un poco por cara: ninguna gema sale perfectamente regular.
+    // El radio late fuerte por cara: con poco rango salian todas redondas y
+    // las doce se veian iguales. 0.70 a 1.00 las hace inconfundibles.
+    var r = R * (0.70 + (((h >> (i + 2)) % 31) / 100));
+    pts.push([(30 + Math.cos(a) * r).toFixed(1), (30 + Math.sin(a) * r).toFixed(1)]);
+  }
+  var poly = pts.map(function(p){ return p.join(','); }).join(' ');
+
+  if(!abierta){
+    return '<svg viewBox="0 0 60 60" fill="none" style="transform:rotate('+giro+'deg)">'+
+      '<polygon points="'+poly+'" stroke="rgba(180,200,240,.24)" stroke-width="1.1" stroke-dasharray="3 4"/></svg>';
+  }
+
+  var claro = 'rgba('+rgb+','+(0.30 + tono/100).toFixed(2)+')';
+  var vivo  = 'rgba('+rgb+',.95)';
+  var caras = '';
+  for(var k=0; k<lados; k++){
+    if(((h >> k) & 1) === 0) continue;       // solo algunas caras se encienden
+    var q = pts[k], w = pts[(k + 1) % lados];
+    caras += '<polygon points="30,30 '+q.join(',')+' '+w.join(',')+'" fill="#fff" fill-opacity="'+(0.05 + ((h >> (k+4)) % 9) / 100).toFixed(2)+'"/>';
+  }
+  return '<svg viewBox="0 0 60 60" style="transform:rotate('+giro+'deg)">'+
+    '<polygon points="'+poly+'" fill="'+claro+'" stroke="'+vivo+'" stroke-width="1.1"/>'+
+    caras +
+    '<ellipse cx="'+pts[0][0]+'" cy="'+pts[0][1]+'" rx="2.4" ry="3.6" fill="#fff" fill-opacity=".42"/>'+
+  '</svg>';
+}
+
+function icoNivel(i, col){
+  col = col || 'rgba(196,210,248,.92)';
+  var r = 7.6;
+  var sep = [1.30, 1.02, 0.76, 0.50, 0.26, 0][i] * r;
+  var centro = (i === 5) ? '<circle cx="16" cy="16" r="2.3" fill="'+col+'" stroke="none"/>' : '';
+  return '<svg viewBox="0 0 32 32" fill="none" stroke="'+col+'" stroke-width="1.05">'+
+    '<circle cx="'+(16-sep).toFixed(2)+'" cy="16" r="'+r+'" opacity="'+(0.55 + i*0.075).toFixed(2)+'"/>'+
+    '<circle cx="'+(16+sep).toFixed(2)+'" cy="16" r="'+r+'" opacity="'+(0.55 + i*0.075).toFixed(2)+'"/>'+
+    centro + '</svg>';
+}
+
+function pintar(){
+  document.getElementById('insignia').innerHTML = icoNivel(nivel);
+
+  var ultimo = HITOS.filter(function(c){ return c.ok; }).pop();
+  var vitrina =
+    '<div class="vitrina" id="vitrina" style="--rgb:'+ultimo.rgb+'">'+
+      '<div class="banner"></div>'+
+      '<div class="vit-top"><div class="vit-k">Hitos</div></div>'+
+      '<div class="vit-gemas">'+gemaSVG(ultimo.sem, ultimo.rgb, true)+'</div>'+
+      '<div class="vit-nom">'+ultimo.nom+'</div>'+
+    '</div>';
+
+  var tarjeta = function(g, v, hero){
+    return '<div class="c'+(hero?' es-hero':'')+'" data-g="'+g.label+'" style="--rgb:'+g.rgb+'">'+
+      '<div class="banner"></div>'+
+      '<div><div class="dim">'+g.label+'</div>'+
+      '<div class="dato"><span class="num">'+v+'</span>'+flecha(tendDe(v))+'</div></div>'+
+      '<div class="txt">'+g.frase+'</div></div>';
+  };
+
+  var celdas;
+  if(MODO === 'm-una'){
+    /* Una sola card de grupo, cuadrada, al lado de Hitos. El indice vive en
+       rotIdx para que la rotacion sobreviva a los repintados. */
+    var g = GRUPOS[rotIdx];
+    celdas = [
+      '<div class="c rotativa" id="rotCard" data-g="'+g.label+'" style="--rgb:'+g.rgb+'">'+
+        '<div class="banner"></div>'+
+        '<div><div class="dim">'+g.label+'</div>'+
+        '<div class="dato"><span class="num">'+valores[rotIdx]+'</span>'+flecha(tendDe(valores[rotIdx]))+'</div></div>'+
+        '<div class="txt">'+g.lento+'</div></div>',
+      vitrina,
+      '<div class="rot-barra" id="rotBarra" style="--rot-rgb:'+g.rgb+'">'+
+        GRUPOS.map(function(x,j){ return '<i class="'+(j===rotIdx?'on':'')+'"></i>'; }).join('')+
+      '</div>'
+    ];
+    document.getElementById('mosaico').innerHTML = celdas.join('');
+    montarRotativa();
+    document.getElementById('vitrina').addEventListener('click', abrirGaleria);
+    return;
+  }
+  if(MODO === 'm-hero'){
+    /* El protagonista es el que mas pide atencion: el de valor mas bajo. Ojo
+       con esto — el orden cambia dia a dia, y ahi se pierde la memoria
+       espacial que el mosaico venia a dar. Es el costo de B. */
+    var peor = valores.indexOf(Math.min.apply(null, valores));
+    celdas = [tarjeta(GRUPOS[peor], valores[peor], true)];
+    GRUPOS.forEach(function(g,i){ if(i !== peor) celdas.push(tarjeta(g, valores[i], false)); });
+    celdas.push(vitrina);
+  } else {
+    celdas = [tarjeta(GRUPOS[0], valores[0], false), vitrina];
+    for(var i=1; i<GRUPOS.length; i++) celdas.push(tarjeta(GRUPOS[i], valores[i], false));
+  }
+  document.getElementById('mosaico').innerHTML = celdas.join('');
+
+  document.getElementById('vitrina').addEventListener('click', abrirGaleria);
+  [].slice.call(document.querySelectorAll('#mosaico .c')).forEach(function(el){
+    var g = el.getAttribute('data-g');
+    el.addEventListener('click', function(){
+      abrirGrupo(GRUPOS.map(function(x){ return x.label; }).indexOf(g));
+    });
+  });
+}
+
+var rotIdx = 0, rotTimer = null;
+
+/* La rotativa: pasa sola cada 3s, se deja pasar con el dedo y con los puntos.
+   Cualquier gesto reinicia el reloj — si alguien esta leyendo, no se le va de
+   abajo del dedo. Al tocar la card (sin arrastrar) abre el grupo. */
+function montarRotativa(){
+  var card = document.getElementById('rotCard');
+  var barra = document.getElementById('rotBarra');
+  if(!card) return;
+
+  function pasar(dir){
+    card.classList.add('saliendo');
+    setTimeout(function(){
+      rotIdx = (rotIdx + dir + GRUPOS.length) % GRUPOS.length;
+      pintar();
+    }, 330);
+  }
+  // 5s, no 3: con dos lineas de frase, tres segundos no alcanzaban para leerla.
+  function reloj(){ clearInterval(rotTimer); rotTimer = setInterval(function(){ pasar(1); }, 5000); }
+
+  var x0 = null, y0 = null, arrastro = false;
+  function baja(x, y){ x0 = x; y0 = y; arrastro = false; }
+  function sube(x, y){
+    if(x0 === null) return;
+    var dx = x - x0, dy = y - y0;
+    x0 = null;
+    if(Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)){
+      arrastro = true;
+      clearInterval(rotTimer);
+      pasar(dx < 0 ? 1 : -1);
+      reloj();
+    }
+  }
+  card.addEventListener('touchstart', function(e){ baja(e.touches[0].clientX, e.touches[0].clientY); }, {passive:true});
+  card.addEventListener('touchend', function(e){ var t = e.changedTouches[0]; sube(t.clientX, t.clientY); }, {passive:true});
+  card.addEventListener('mousedown', function(e){ baja(e.clientX, e.clientY); });
+  card.addEventListener('mouseup', function(e){ sube(e.clientX, e.clientY); });
+  card.addEventListener('click', function(){ if(!arrastro) abrirGrupo(rotIdx); });
+
+  if(barra) barra.addEventListener('click', function(e){
+    var j = [].slice.call(barra.children).indexOf(e.target);
+    if(j >= 0 && j !== rotIdx){ clearInterval(rotTimer); var d = j > rotIdx ? 1 : -1; rotIdx = j - d; pasar(d); reloj(); }
+  });
+
+  reloj();
+}
+
+function abrirGaleria(){
+  abrirUna(
+    '<div class="gal-cab"><div class="t">Hitos</div>'+
+    '<div class="s">Aparecen solos, cuando algo tuyo cruza.</div></div>'+
+    '<div class="galeria">'+HITOS.map(function(c){
+      return '<div class="gem'+(c.ok?'':' off')+'">'+gemaSVG(c.sem, c.rgb, c.ok)+
+        '<div class="n">'+(c.ok ? c.nom : c.de)+'</div></div>';
+    }).join('')+'</div>');
+}
+
+/* Tocar una card abre el grupo: el mismo dato, un escalon mas adentro. En el
+   Home esto ya existe y se llama openGroup(); aca es una maqueta de lo que
+   tendria que mostrar. */
+function fichaGrupo(i){
+  var g = GRUPOS[i], v = valores[i], st = STATS[g.label] || [];
+  var serie = SERIES[g.label] || [];
+  var min = Math.min.apply(null,serie), max = Math.max.apply(null,serie), span = (max-min)||1;
+  var pts = serie.map(function(x,k){ return ((k/(serie.length-1))*100).toFixed(1)+','+(42-((x-min)/span)*36).toFixed(1); }).join(' ');
+  var u = pts.split(' ').pop().split(',');
+
+  return ''+
+    '<div class="grp-cab" style="--rgb:'+g.rgb+'">'+
+      '<div class="grp-dim">'+g.label+'</div>'+
+      '<div class="grp-num"><span>'+v+'</span>'+flecha(tendDe(v))+'</div>'+
+      '<div class="grp-frase">'+g.frase+'</div>'+
+    '</div>'+
+    '<div style="--rgb:'+g.rgb+'">'+
+      '<svg class="grp-spark" viewBox="0 0 100 46" preserveAspectRatio="none">'+
+        '<polygon points="0,46 '+pts+' 100,46" fill="rgba('+g.rgb+',.12)"/>'+
+        '<polyline points="'+pts+'" fill="none" stroke="rgba('+g.rgb+',.85)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'+
+        '<circle cx="'+u[0]+'" cy="'+u[1]+'" r="2.2" fill="rgba('+g.rgb+',1)"/>'+
+      '</svg>'+
+      /* Sin numeros por stat: adentro del Perfil lo que importa es para donde
+         va cada una, no cuanto mide. El numero exacto vive en el Home. */
+      '<div class="grp-stats">'+st.map(function(o){
+        return '<div class="grp-fila"><div class="nm">'+o[0]+'</div>'+flecha(o[2])+'</div>';
+      }).join('')+'</div>'+
+      '<div class="grp-pie">Últimas cuatro semanas. Tocá una stat para ver de dónde sale.</div>'+
+    '</div>';
+}
+
+/* Abrir un grupo abre el mazo entero, centrado en ese. Comparar una dimension
+   con la de al lado es justo para lo que se entra al Perfil. */
+function abrirGrupo(i){
+  abrirMazo(GRUPOS.map(function(_, j){ return fichaGrupo(j); }), i);
+}
+
+document.getElementById('insignia').addEventListener('click', function(){
+  var n = NIVELES[nivel];
+  abrirUna(
+    '<div class="dlg-ico">'+icoNivel(nivel)+'</div>'+
+    '<div class="dlg-nom">'+n.nom+'</div>'+
+    '<div class="dlg-voz">'+n.voz+'</div>'+
+    '<div class="escala">'+NIVELES.map(function(o,j){
+      return '<div class="esc-fila'+(j===nivel?' on':'')+'">'+icoNivel(j)+'<div class="esc-nom">'+o.nom+'</div></div>';
+    }).join('')+
+    '<div class="esc-pie">El Enlace crece con lo que compartimos y con lo que hacemos juntos. Nunca vuelve a cero.</div></div>');
+});
+velo.addEventListener('click', function(e){ if(e.target === velo || e.target === pista) velo.classList.remove('abierto'); });
+
+document.getElementById('dial').addEventListener('input', function(e){
+  moverA(parseInt(e.target.value, 10)); pintar();
+});
+
+/* Los seis niveles, para verlos todos sin tener que vivir un año de app. */
+NIVELES.forEach(function(o, i){
+  var b = document.createElement('button');
+  b.innerHTML = icoNivel(i, 'rgba(225,233,250,.85)');
+  b.className = i === nivel ? 'on' : '';
+  b.addEventListener('click', function(){
+    nivel = i;
+    [].slice.call(this.parentNode.children).forEach(function(x,j){ x.classList.toggle('on', j === i); });
+    pintar();
+  });
+  document.getElementById('switchNivel').appendChild(b);
+});
+
+document.body.classList.add(MODO);
+pintar();
+
+/* La comparacion: como esta hoy, sin frase, o con protagonista. */
+[['una card','m-una'],['como está','m-actual'],['sin frase','m-sinfrase'],['protagonista','m-hero']].forEach(function(o, i){
+  var b = document.createElement('button');
+  b.textContent = o[0];
+  b.className = i === 0 ? 'on' : '';
+  b.style.lineHeight = '1';
+  b.addEventListener('click', function(){
+    document.body.classList.remove('m-actual','m-sinfrase','m-hero');
+    document.body.classList.add(o[1]);
+    MODO = o[1];
+    pintar();
+    [].slice.call(this.parentNode.children).forEach(function(x,j){ x.classList.toggle('on', j === i); });
+  });
+  document.getElementById('switchModo').appendChild(b);
+});
+
+/* Duda del ensayo: cuanto tiene que medir el retrato. */
+[['grande',128],['medio',108],['chico',92]].forEach(function(o, i){
+  var b = document.createElement('button');
+  b.textContent = o[0];
+  b.className = o[1] === 92 ? 'on' : '';
+  b.style.lineHeight = '1';
+  b.addEventListener('click', function(){
+    document.querySelector('.app').style.setProperty('--orbe', o[1]+'px');
+    [].slice.call(this.parentNode.children).forEach(function(x,j){ x.classList.toggle('on', j === i); });
+  });
+  document.getElementById('switchOrbe').appendChild(b);
+});
+
+/* Los patrones rotan cada 5.2s y se pueden pasar con el dedo. Cualquier gesto
+   reinicia el reloj: mientras alguien maneja, la rotacion automatica no le
+   mueve la frase de abajo del dedo. */
+(function(){
+  var curio = document.getElementById('curio');
+  var txt = document.getElementById('curioT');
+  var puntos = document.getElementById('curioPuntos');
+  var i = 0, timer = null;
+
+  puntos.innerHTML = PATRONES.map(function(){ return '<i></i>'; }).join('');
+
+  function poner(n){
+    i = (n + PATRONES.length) % PATRONES.length;
+    var p = PATRONES[i];
+    txt.textContent = p.t;
+    curio.style.setProperty('--acc', 'rgba('+p.acc+',.9)');
+    curio.style.setProperty('--acc-bg', 'rgba('+p.acc+',.16)');
+    [].slice.call(puntos.children).forEach(function(d,j){ d.classList.toggle('on', j === i); });
+  }
+  function pasar(dir){
+    curio.classList.add('saliendo');
+    setTimeout(function(){ poner(i + dir); curio.classList.remove('saliendo'); }, 380);
+  }
+  function reloj(){ clearInterval(timer); timer = setInterval(function(){ pasar(1); }, 5200); }
+
+  var x0 = null, y0 = null;
+  function arranca(x, y){ x0 = x; y0 = y; }
+  function suelta(x, y){
+    if(x0 === null) return;
+    var dx = x - x0, dy = y - y0;
+    x0 = null;
+    if(Math.abs(dx) > 34 && Math.abs(dx) > Math.abs(dy)){ pasar(dx < 0 ? 1 : -1); reloj(); }
+  }
+  curio.addEventListener('touchstart', function(e){ arranca(e.touches[0].clientX, e.touches[0].clientY); }, {passive:true});
+  curio.addEventListener('touchend',   function(e){ var t = e.changedTouches[0]; suelta(t.clientX, t.clientY); }, {passive:true});
+  curio.addEventListener('mousedown',  function(e){ arranca(e.clientX, e.clientY); });
+  curio.addEventListener('mouseup',    function(e){ suelta(e.clientX, e.clientY); });
+  // Tocar un punto lleva a ese patron.
+  puntos.addEventListener('click', function(e){
+    var j = [].slice.call(puntos.children).indexOf(e.target);
+    if(j >= 0 && j !== i){ pasar(j > i ? 1 : -1); poner(j); reloj(); }
+  });
+
+  poner(0);
+  reloj();
+})();
+</script>
