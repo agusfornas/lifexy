@@ -62,8 +62,8 @@ window.lxyFuente = function(k){
    El mismo número va en CACHE_VERSION de sw.js: así cada build estrena
    cache y el teléfono nunca puede servirte un HTML viejo.
    ============================================================ */
-window.LXY_BUILD    = 'Alpha 0.0.2.9';
-window.LXY_BUILD_TS = '24/09/2026 · 00:35';
+window.LXY_BUILD    = 'Alpha 0.0.3.0';
+window.LXY_BUILD_TS = '24/09/2026 · 01:20';
 
 (function(){
   var povPrevio = '', povDesde = 0;
@@ -1283,6 +1283,22 @@ body.goco-bubble-open .goco-bubble{
   filter: none !important;
   opacity: 1 !important;
 }
+
+.goco-flash{
+  position:fixed;
+  right:24px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 92px);
+  width: min(300px, calc(100vw - 48px));
+  z-index: 9997;                      /* debajo de la burbuja del chat, encima de todo lo demas */
+  border-radius:20px; border-bottom-right-radius:6px;
+  background:rgba(44,48,68,.96);
+  padding:13px 15px;
+  font-size:13.5px; line-height:1.45; color:rgba(240,245,255,.92); letter-spacing:-.1px;
+  opacity:0; transform:translateY(12px) scale(.94); transform-origin:100% 100%;
+  pointer-events:none;
+  transition:opacity .35s ease, transform .42s cubic-bezier(.34,1.4,.64,1);
+}
+.goco-flash.show{ opacity:1; transform:none }
 
 .goco-bubble{
   position:fixed;
@@ -4015,6 +4031,11 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
 <canvas id="shootingStarsCanvas"></canvas>
 </div>
 <!-- Burbuja flotante de GoCopilot (sustituye la card del home) -->
+<!-- Burbuja LIVIANA: reacciones cortas de GoCopilot (al completar un gesto).
+     No apaga el fondo, no bloquea el scroll, no se fija y no entra al historial
+     del chat. La pesada de abajo (#gocoBubble) sigue siendo la conversacion. -->
+<div class="goco-flash" id="gocoFlash" aria-hidden="true"></div>
+
 <div class="goco-bubble" id="gocoBubble" aria-hidden="true">
   <div class="goco-bubble-text" id="gocoBubbleText">Aquí estamos.</div>
   <div class="goco-bubble-suggest" id="gocoBubbleSuggest" role="button" tabindex="0">¿qué puedo hacer?</div>
@@ -5525,7 +5546,11 @@ function celebrate(){
 
   function lista(){
     var arr = cardsB.slice();
-    if(CHALLENGES.every(function(c){ return c.done; })) arr.push(cardCierre);
+    /* Estado VIVO (tChallengeDone), no la copia de CHALLENGES: c.done solo se
+       refresca en buildChallenges(), o sea en el proximo render. Mirando la
+       copia, al marcar el sexto la card del cierre no aparecia — habia que
+       recargar la app para verla, justo en el momento en que importa. */
+    if(CHALLENGES.every(function(c){ return hecha(c.idx); })) arr.push(cardCierre);
     return arr;
   }
   function hecha(idx){ return !!tChallengeDone[idx]; }
@@ -5593,6 +5618,51 @@ function celebrate(){
     return el;
   }
 
+  /* ============ LO QUE DICE AL COMPLETAR ============
+   * Registro mezclado: calido con un toque de festejo. Celebra el gesto sin
+   * calificar a la persona — "me alegra que lo hayas hecho" y no "que bien lo
+   * hiciste". Sale de la burbuja liviana de abajo, donde vive su voz, y se va
+   * sola a los 2,4 s: no se fija ni entra al historial.
+   * Las dos ultimas hablan de lo que queda, que es dato, no puntaje. */
+  var AREA_DE = {
+    vitalidad:'tu energía', mente:'tu cabeza', ritmo:'tu descanso',
+    vinculo:'tu conexión con la gente', entorno:'lo que te rodea'
+  };
+  var DICHOS = [
+    'Listo, ese ya está.',
+    'Bien, ese nos hacía falta.',
+    'Me alegra que lo hayas hecho.',
+    'Ese va directo a {area}.',
+    'Qué bueno. Ese mueve de verdad.',
+    'Ese suma donde hacía falta.'
+  ];
+  /* El verbo va adentro del slot: con '{n}' suelto salia "¡Quedan uno!". */
+  var DICHOS_CERCA = [
+    'Vamos bien. {quedan}.',
+    '¡{quedan}!',
+    'Ese también. {quedan}.'
+  ];
+  var DICHO_CIERRE = '¡Los seis! Me gustó acompañarte hoy.';
+  var ultimoDicho = -1;
+
+  function decirAlCompletar(g){
+    var hechos = CHALLENGES.filter(function(c){ return hecha(c.idx); }).length;
+    var quedan = CHALLENGES.length - hechos;
+    var txt;
+    if(quedan === 0){
+      txt = DICHO_CIERRE;
+    } else if(quedan <= 2){
+      txt = DICHOS_CERCA[Math.floor(Math.random() * DICHOS_CERCA.length)]
+              .replace('{quedan}', quedan === 1 ? 'Queda uno' : 'Quedan dos');
+    } else {
+      var i = Math.floor(Math.random() * DICHOS.length);
+      if(i === ultimoDicho) i = (i + 1) % DICHOS.length;   // nunca dos veces seguidas la misma
+      ultimoDicho = i;
+      txt = DICHOS[i].replace('{area}', AREA_DE[g.group] || 'lo que hoy pesa');
+    }
+    if(window.__gocoFlash) window.__gocoFlash(txt, quedan === 0 ? 3600 : 2400);
+  }
+
   // Todo lo que hace una card cuando le toca estar al frente
   function armar(el){
     var check = el.querySelector('.b-check');
@@ -5627,6 +5697,7 @@ function celebrate(){
       el.classList.add('hecha');
       check.innerHTML = DESHACER;
       el.querySelector('.b-meta').textContent = 'Hecho';
+      decirAlCompletar(g);
       el._salida = setTimeout(function(){
         el.style.height = '';
         idxB = lista().indexOf(el) + 1;
@@ -6321,6 +6392,25 @@ window.addEventListener('deviceorientation',function(e){
     }
     if(bubbleHideTimer){ clearTimeout(bubbleHideTimer); bubbleHideTimer = null; }
   }
+
+  /* La burbuja liviana: aparece, se queda unos segundos y se va. Si la pesada
+     esta abierta no interrumpe — una voz a la vez. */
+  window.__gocoFlash = (function(){
+    var flashTimer = null;
+    return function(txt, ms){
+      var el = document.getElementById('gocoFlash');
+      if(!el || !txt) return;
+      if(bubbleOpen) return;
+      clearTimeout(flashTimer);
+      el.textContent = txt;
+      el.setAttribute('aria-hidden', 'false');
+      requestAnimationFrame(function(){ el.classList.add('show'); });
+      flashTimer = setTimeout(function(){
+        el.classList.remove('show');
+        el.setAttribute('aria-hidden', 'true');
+      }, ms || 2400);
+    };
+  })();
 
   // Exponer funciones para el tap del trigger (sin menú radial ahora)
   window.__showGocoBubble = showBubble;
