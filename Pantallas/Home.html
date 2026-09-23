@@ -62,8 +62,8 @@ window.lxyFuente = function(k){
    El mismo número va en CACHE_VERSION de sw.js: así cada build estrena
    cache y el teléfono nunca puede servirte un HTML viejo.
    ============================================================ */
-window.LXY_BUILD    = 'Alpha 0.0.2.8';
-window.LXY_BUILD_TS = '23/09/2026 · 12:09';
+window.LXY_BUILD    = 'Alpha 0.0.2.9';
+window.LXY_BUILD_TS = '24/09/2026 · 00:35';
 
 (function(){
   var povPrevio = '', povDesde = 0;
@@ -397,6 +397,9 @@ html,body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font
   /* Radios canónicos — 3 valores únicos */
   --r-sm: 16px;
   --r-md: 24px;
+  /* Superficie sin filo: el color del cosmos un escalon arriba, casi opaca.
+     Sin borde, sin rim y sin backdrop-filter — ver el Perfil y el mazo. */
+  --sf: rgba(31,34,54,.90);
 
   /* ============================================================
      SISTEMA DE LUZ DIRECCIONAL — Liquid Glass real
@@ -544,7 +547,6 @@ input, textarea, [contenteditable="true"]{
 
 /* ===== MODO ÉXTASIS (día completo) ===== */
 body.ecstasy{transition:background 2s ease}
-body.ecstasy .proto-card{border-color:rgba(200,220,255,.22);box-shadow:0 12px 48px rgba(0,0,0,.2),0 0 28px rgba(160,180,255,.12),0 0 60px rgba(130,200,255,.06),inset 0 1px 0 rgba(255,255,255,.2);transition:all 2.5s ease}
 body.ecstasy .msg-card{border-color:rgba(200,220,255,.22);box-shadow:0 12px 48px rgba(0,0,0,.22),0 0 24px rgba(160,180,255,.1),inset 0 1px 0 rgba(255,255,255,.22);transition:all 2.5s ease}
 body.ecstasy .reveal-card{border-color:rgba(200,220,255,.2);box-shadow:0 12px 48px rgba(0,0,0,.2),0 0 20px rgba(160,180,255,.08),inset 0 1px 0 rgba(255,255,255,.18);transition:all 2.5s ease}
 body.ecstasy .greeting-name{background:linear-gradient(135deg,rgba(245,248,255,1),rgba(180,220,255,.98),rgba(200,180,255,.95));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 8px rgba(180,210,255,.3))}
@@ -756,7 +758,7 @@ body.lxy-entrada .app-header{
    renderGroups() reordena el carrousel con appendChild y eso reinicia
    cualquier animacion CSS del nodo movido: si la regla fuera permanente, una
    card podia re-entrar sola a mitad del dia. */
-body.lxy-entrada .proto-card,
+body.lxy-entrada .proto-wrap,
 body.lxy-entrada .reveal-card{
   opacity:0; animation:lxyCardIn .82s cubic-bezier(.18,.86,.26,1.015) both;
 }
@@ -781,7 +783,7 @@ body.lxy-entrada .ring-item .stat-card{
    agrega igual y la app nunca se queda invisible.
    ============================================================ */
 body.lxy-entrada:not(.lxy-arranca) .app-header,
-body.lxy-entrada:not(.lxy-arranca) .proto-card,
+body.lxy-entrada:not(.lxy-arranca) .proto-wrap,
 body.lxy-entrada:not(.lxy-arranca) .reveal-card,
 body.lxy-entrada:not(.lxy-arranca) .ring-item .stat-card{
   animation-play-state:paused;
@@ -866,108 +868,23 @@ body.chat-open .menu-trigger,body.chat-open .menu-item,body.chat-open .menu-over
 .msg-easter-fish{font-size:36px;margin-bottom:8px;animation:fishSwim 2s ease-in-out infinite}
 .msg-easter-text{font-size:14px;font-weight:500;color:rgba(235,240,250,.9)}
 
-.proto-wrap{width:100%}   /* la entrada la hace .proto-card */
-/* ===== PROTOCOLO — ORBE v15 ===== */
-.proto-card{padding:20px 22px 18px;border-radius:var(--r-md);
-  /* Variable de refracción — color dominante. JS la actualiza con el orbe. */
-  --card-refract-color: rgba(255, 180, 100, .05);
+/* ===== EL HERO DEL DIA — texto sobre el cielo, sin superficie =====
+   Aca vivia .proto-card: 90 lineas de cristal con luz direccional, borde por
+   mascara, refraccion de color y estrellas adentro. Se fue entera junto con el
+   orbe: el bloque tiene UNA sola superficie y es la card del gesto. */
+.proto-wrap{width:100%}   /* la entrada la hace .proto-wrap entero */
+.proto-title{font-family:var(--f-display);font-size:23px;font-weight:var(--w-medium);color:var(--tx-primary);letter-spacing:-.4px;line-height:1.18;margin-bottom:7px;transition:color .8s}
+.proto-cabecera{display:flex;align-items:flex-end;gap:6px;margin-bottom:12px}
+.proto-overview{flex:1;font-family:var(--f-body);font-size:12.5px;color:rgba(200,210,230,.5);line-height:1.45;letter-spacing:.1px;font-weight:var(--w-regular)}
 
-  /* SISTEMA LUZ DIRECCIONAL — 4 linear-gradients en ángulos específicos
-     simulan luz cayendo desde --light-direction (135° = arriba-izquierda) */
-  background:
-    /* Capa 1: refracción del contenido (color del orbe) */
-    radial-gradient(ellipse 100% 70% at 50% 65%,
-      var(--card-refract-color) 0%,
-      transparent 80%),
-    /* Capa 2: highlight principal en dirección de luz */
-    linear-gradient(var(--light-direction),
-      rgba(var(--glass-highlight-rgb), calc(.28 * var(--light-intensity))) 0%,
-      transparent 40%),
-    /* Capa 3: highlight secundario perpendicular */
-    linear-gradient(calc(var(--light-direction) + 90deg),
-      rgba(var(--glass-highlight-rgb), calc(.12 * var(--light-intensity))) 0%,
-      transparent 35%),
-    /* Capa 4: gradient diagonal con sombra interior */
-    linear-gradient(calc(var(--light-direction) + 135deg),
-      rgba(var(--glass-highlight-rgb), calc(.20 * var(--light-intensity))) 0%,
-      rgba(var(--glass-highlight-rgb), .04) 50%,
-      rgba(0, 0, 0, .08) 100%);
-  backdrop-filter: blur(var(--light-blur)) saturate(160%);
-  -webkit-backdrop-filter: blur(var(--light-blur)) saturate(160%);
-  border: 1px solid transparent;
-  box-shadow:
-    0 16px 40px rgba(0, 0, 0, .42),
-    0 6px 12px rgba(0, 0, 0, .22),
-    inset 0 0 0 1px rgba(var(--glass-highlight-rgb), .09),
-    inset 0 1px 1px rgba(var(--glass-highlight-rgb), calc(.4 * var(--light-intensity))),
-    inset 0 -3px 3px -1px rgba(0, 0, 0, .14),
-    0 0 8px var(--card-refract-color);
-  position:relative;overflow:hidden;
-  transition: background .8s ease, box-shadow .8s ease;
-}
-.proto-card > *{ position: relative; z-index: 1; }
-
-/* OVERLAY de borde direccional — luz en un lado, sombra en otro
-   Esta es la técnica de Framer: gradient con mask-composite que crea
-   un borde con highlight de un lado y sombra del otro */
-.proto-card::before{
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: var(--r-md);
-  padding: 1px;
-  background: linear-gradient(var(--light-direction),
-    rgba(var(--glass-highlight-rgb), calc(.5 * var(--light-intensity))) 0%,
-    transparent 30%,
-    transparent 70%,
-    rgba(0, 0, 0, .15) 100%);
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
-  z-index: 2;
-}
-.proto-card.complete{
-  background:
-    radial-gradient(ellipse 100% 70% at 50% 65%,
-      var(--card-refract-color) 0%,
-      transparent 80%),
-    rgba(var(--glass-highlight-rgb), .06);
-  box-shadow:
-    inset 0 1px 0 rgba(var(--glass-highlight-rgb), .18),
-    inset 0 -1px 0 rgba(0, 0, 0, .1),
-    inset 0 0 16px 8px rgba(var(--glass-highlight-rgb), .03),
-    0 18px 44px rgba(0, 0, 0, .42),
-    0 6px 12px rgba(0, 0, 0, .22),
-    0 0 10px var(--card-refract-color);
-  border-color: rgba(var(--glass-highlight-rgb), .12);
-}
-.card-stars{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden;border-radius:var(--r-md)}
-.card-star{position:absolute;width:1px;height:1px;border-radius:50%;background:rgba(220,230,255,.35);box-shadow:0 0 2px rgba(220,230,255,.25);opacity:.10}
-/* Titilaban (cardStarTwinkle). Veintidos opacidades cambiando dentro de la
-   card que estas leyendo: el ojo las persigue. Quedan, quietas. */
-.card-star.bigger{width:1.5px;height:1.5px}
-
-.proto-card > *:not(.card-stars):not(.glare){position:relative;z-index:1}
-
-.proto-eyebrow{font-size:10px;color:var(--tx-secondary);letter-spacing:1.6px;text-transform:uppercase;font-weight:var(--w-medium);text-align:center;margin-bottom:10px;opacity:.7}
-.proto-title{font-family:var(--f-display);font-size:23px;font-weight:var(--w-medium);color:var(--tx-primary);letter-spacing:-.4px;line-height:1.18;text-align:center;margin-bottom:8px;transition:color .8s}
-.proto-overview{font-family:var(--f-body);font-size:11.5px;color:rgba(200,210,230,.5);line-height:1.45;text-align:center;max-width:90%;margin:0 auto 7px;letter-spacing:.1px;font-weight:var(--w-regular)}
-.proto-desc{font-family:var(--f-body);font-size:13.5px;color:rgba(225,232,248,.78);line-height:1.5;letter-spacing:0;text-align:center;max-width:92%;margin:0 auto;transition:color .8s;font-weight:var(--w-regular)}
-
-.proto-divider{position:relative;display:flex;align-items:center;justify-content:center;margin:16px 0 4px;height:24px}
-.proto-divider::before,.proto-divider::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.10),transparent)}
-.proto-divider::before{margin-right:10px}
-.proto-divider::after{margin-left:10px}
-.proto-expand{width:24px;height:24px;border-radius:50%;background:transparent;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:transform .22s cubic-bezier(.33,0,.2,1),opacity .2s;-webkit-tap-highlight-color:transparent;opacity:.7}
+.proto-expand{width:22px;height:22px;margin-bottom:-2px;border-radius:50%;background:transparent;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 22px;transition:transform .22s cubic-bezier(.33,0,.2,1),opacity .2s;-webkit-tap-highlight-color:transparent;opacity:.7}
 .proto-expand:active{opacity:1;transform:scale(.92)}
 @keyframes chevronBreathe{0%,100%{opacity:.6}50%{opacity:.9}}
 .proto-expand.open{transform:rotate(180deg);animation:none;opacity:.85}
-.proto-expand svg{width:15px;height:15px;stroke:rgba(230,235,250,.85);stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.proto-expand svg{width:14px;height:14px;stroke:rgba(210,220,245,.7);stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
 
 .proto-detail-outer{height:0;overflow:hidden;transition:height .45s cubic-bezier(.4,0,.2,1),opacity .35s ease,margin .35s ease;opacity:0}
-.proto-detail-outer.open{opacity:1;margin:8px 0 4px}
+.proto-detail-outer.open{opacity:1;margin:0 0 14px}
 .proto-detail-inner{padding:8px 12px;border-left:1px solid rgba(170,150,255,.2)}
 .proto-detail-text{font-size:var(--t-body);color:var(--tx-secondary);line-height:1.55}
 
@@ -1034,67 +951,20 @@ body.chat-open .menu-trigger,body.chat-open .menu-item,body.chat-open .menu-over
 .b-cierre .txt b{display:block;font-weight:500;color:rgba(245,248,255,.96);margin-bottom:3px}
 
 .reveal-wrap{width:100%}   /* la entrada la hace .reveal-card */
-.reveal-card{padding:18px;border-radius:var(--r-md);
-  /* Color de refracción: azul sutil (genética) */
-  --card-refract-color: rgba(140, 200, 240, .05);
-
-  /* Mismo sistema luz direccional que proto-card */
-  background:
-    radial-gradient(ellipse 100% 70% at 50% 65%,
-      var(--card-refract-color) 0%,
-      transparent 80%),
-    linear-gradient(var(--light-direction),
-      rgba(var(--glass-highlight-rgb), calc(.28 * var(--light-intensity))) 0%,
-      transparent 40%),
-    linear-gradient(calc(var(--light-direction) + 90deg),
-      rgba(var(--glass-highlight-rgb), calc(.12 * var(--light-intensity))) 0%,
-      transparent 35%),
-    linear-gradient(calc(var(--light-direction) + 135deg),
-      rgba(var(--glass-highlight-rgb), calc(.20 * var(--light-intensity))) 0%,
-      rgba(var(--glass-highlight-rgb), .04) 50%,
-      rgba(0, 0, 0, .08) 100%);
-  backdrop-filter: blur(var(--light-blur)) saturate(160%);
-  -webkit-backdrop-filter: blur(var(--light-blur)) saturate(160%);
-  border: 1px solid transparent;
-  box-shadow:
-    0 16px 40px rgba(0, 0, 0, .42),
-    0 6px 12px rgba(0, 0, 0, .22),
-    inset 0 0 0 1px rgba(var(--glass-highlight-rgb), .09),
-    inset 0 1px 1px rgba(var(--glass-highlight-rgb), calc(.4 * var(--light-intensity))),
-    inset 0 -3px 3px -1px rgba(0, 0, 0, .14),
-    0 0 8px var(--card-refract-color);
+.reveal-card{padding:18px;border-radius:20px;background:var(--sf);
   position:relative;overflow:hidden;cursor:pointer;
-  transition:transform .15s;-webkit-tap-highlight-color:transparent;
-  min-height:100px;
+  transition: background .8s ease;
 }
 .reveal-card > *{ position: relative; z-index: 1; }
-.reveal-card::before{
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: var(--r-md);
-  padding: 1px;
-  background: linear-gradient(var(--light-direction),
-    rgba(var(--glass-highlight-rgb), calc(.5 * var(--light-intensity))) 0%,
-    transparent 30%,
-    transparent 70%,
-    rgba(0, 0, 0, .15) 100%);
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
-  z-index: 2;
-}
 .reveal-wrap:active .reveal-card{transform:scale(.985)}
-.reveal-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent)}
-.reveal-card::after{content:'';position:absolute;top:0;left:0;width:1px;height:100%;background:linear-gradient(180deg,rgba(255,255,255,.3),transparent,rgba(255,255,255,.1));pointer-events:none}
+/* Sin rim ni filo: misma superficie sin filo que los anillos y el mazo. */
+.reveal-card::before,.reveal-card::after{display:none}
 
 /* Cascada de arriba hacia abajo. Los tiempos son cortos a proposito: la
    entrada anterior terminaba recien a los 1.7 s y se sentia lenta. */
 /* En el orden real del Home: cabecera, protocolo, los anillos uno tras otro,
    y la card de revelacion cerrando. */
-body.lxy-entrada .proto-card                          { animation-delay:.12s }
+body.lxy-entrada .proto-wrap                          { animation-delay:.12s }
 body.lxy-entrada .ring-item:nth-child(1) .stat-card   { animation-delay:.34s }
 body.lxy-entrada .ring-item:nth-child(2) .stat-card   { animation-delay:.42s }
 body.lxy-entrada .ring-item:nth-child(3) .stat-card   { animation-delay:.50s }
@@ -1103,8 +973,8 @@ body.lxy-entrada .ring-item:nth-child(n+5) .stat-card { animation-delay:.66s }
 body.lxy-entrada .reveal-card                         { animation-delay:.62s }
 
 /* ===== GLARE EN LOS BORDES (sigue al cursor) ===== */
-.msg-card,.proto-card,.reveal-card{--mx:50%;--my:50%;--glare-op:0}
-.msg-card > .glare,.proto-card > .glare,.reveal-card > .glare{position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;padding:1px;background:radial-gradient(circle 200px at var(--mx) var(--my),rgba(255,255,255,.5),rgba(255,255,255,0) 60%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;opacity:var(--glare-op);transition:opacity .5s ease;z-index:3}
+.msg-card{--mx:50%;--my:50%;--glare-op:0}
+.msg-card > .glare{position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;padding:1px;background:radial-gradient(circle 200px at var(--mx) var(--my),rgba(255,255,255,.5),rgba(255,255,255,0) 60%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;opacity:var(--glare-op);transition:opacity .5s ease;z-index:3}
 
 /* ===== STATS CARROUSEL ===== */
 .stats-wrap{width:100%;position:relative;margin:-10px 0 -10px;contain:layout style}   /* la entrada la hace cada .stat-card */
@@ -1129,12 +999,10 @@ body.lxy-entrada .reveal-card                         { animation-delay:.62s }
   width:100%;
   padding:14px 8px 12px;
   min-height:min(calc(23.5vw + 28px), 138px);
-  background:var(--surface-2);
-  backdrop-filter:blur(14px);
-  -webkit-backdrop-filter:blur(14px);
-  border:1px solid var(--surface-2-border);
-  border-radius:var(--r-sm);
-  box-shadow:var(--shadow-soft),inset 0 1px 0 rgba(255,255,255,.06),inset var(--rim-x,0px) var(--rim-y,0px) 6px 0 rgba(255,255,255,.04);
+  background:var(--sf);
+  border:none;
+  border-radius:20px;
+  box-shadow:none;
   display:flex;
   flex-direction:column;
   align-items:center;
@@ -1142,18 +1010,14 @@ body.lxy-entrada .reveal-card                         { animation-delay:.62s }
   position:relative;
   overflow:hidden;
 }
-.stat-card.group-ring::before{
-  content:'';position:absolute;top:0;left:0;right:0;height:1px;
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);
-  pointer-events:none;
-}
+.stat-card.group-ring::before{display:none}
 .stat-card.group-ring::after{display:none}
 /* Wrapper cuadrado del anillo (contiene el SVG absolute + ícono) */
 .ring-circle{position:relative;width:82%;aspect-ratio:1;display:flex;align-items:center;justify-content:center}
-.stat-card{padding:14px 16px;border-radius:var(--r-sm);background:var(--surface-2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--surface-2-border);box-shadow:var(--shadow-soft),inset 0 1px 0 rgba(255,255,255,.05);position:relative;overflow:hidden;cursor:pointer;transition:transform .15s;-webkit-tap-highlight-color:transparent;min-height:118px;display:flex;flex-direction:column;justify-content:space-between}
+.stat-card{padding:14px 16px;border-radius:20px;background:var(--sf);border:none;box-shadow:none;position:relative;overflow:hidden;cursor:pointer;transition:transform .15s;-webkit-tap-highlight-color:transparent;min-height:118px;display:flex;flex-direction:column;justify-content:space-between}
 .stat-card:active{transform:scale(.985)}
-.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent)}
-.stat-card::after{content:'';position:absolute;top:0;left:0;width:1px;height:100%;background:linear-gradient(180deg,rgba(255,255,255,.3),transparent,rgba(255,255,255,.1));pointer-events:none}
+/* Sin rim ni filo de luz: la card se separa del fondo por su propio color. */
+.stat-card::before,.stat-card::after{display:none}
 .stat-head{display:flex;align-items:center;gap:6px;font-size:9.5px;color:rgba(200,215,240,.55);letter-spacing:.6px;text-transform:uppercase;font-weight:500}
 .stat-head svg{width:12px;height:12px;stroke:rgba(200,215,240,.55);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .stat-value{font-size:20px;font-weight:500;color:rgba(245,248,255,.98);line-height:1.15;font-variant-numeric:tabular-nums;margin-top:8px}
@@ -4381,29 +4245,29 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
   </div>
 
   <!-- Card del Copilot eliminada — ahora es burbuja flotante (ver #gocoBurbuja al final del body) -->
+  <!-- EL HERO DEL DIA VA SOBRE EL CIELO, SIN CARD.
+       Titulo, bajada y —colgando de ella— la ciencia del foco. La unica
+       superficie del bloque es la card del gesto.
+       El tercer texto que vivia aca (.proto-desc) se fue: buildProtoDesc()
+       armaba observacion + accion + efecto de la mision actual, que son los
+       mismos tres slots que la envoltura ya parte en frame (la linea del pie,
+       al lado de la carita) y why (el globo). El hero repetia la card entera. -->
   <div class="proto-wrap">
-    <div class="proto-card" id="protoCard">
-      <div class="glare"></div>
-      <div class="card-stars" id="cardStars"></div>
-
-      <div class="proto-title" id="protoTitle">Recuperemos la energía de ayer</div>
+    <div class="proto-title" id="protoTitle">Recuperemos la energía de ayer</div>
+    <div class="proto-cabecera">
       <div class="proto-overview" id="protoOverview">Hoy vamos por seis gestos chicos.</div>
-      <div class="proto-desc" id="protoDesc">Anoche fue intensa y tu cuerpo todavía está recuperándose.</div>
-
-      <div class="proto-divider">
-        <div class="proto-expand" id="protoExpand">
-          <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
-        </div>
+      <div class="proto-expand" id="protoExpand">
+        <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
       </div>
-
-      <div class="proto-detail-outer" id="protoDetailOuter">
-        <div class="proto-detail-inner" id="protoDetailInner">
-          <div class="proto-detail-text" id="protoExplain">Hoy vamos suave. Hidratación, caminatas cortas, y bloques de foco de 40 minutos.</div>
-        </div>
-      </div>
-
-      <div class="b-stage" id="stageB"></div>
     </div>
+
+    <div class="proto-detail-outer" id="protoDetailOuter">
+      <div class="proto-detail-inner" id="protoDetailInner">
+        <div class="proto-detail-text" id="protoExplain">Hoy vamos suave. Hidratación, caminatas cortas, y bloques de foco de 40 minutos.</div>
+      </div>
+    </div>
+
+    <div class="b-stage" id="stageB"></div>
   </div>
 
   <!-- STATS CARROUSEL -->
@@ -5508,10 +5372,9 @@ function celebrate(){
     }, i*90);
   });
 
-  var pc=document.querySelector('.proto-card');
-  pc.style.transition='box-shadow .45s, border-color .45s';
-  pc.style.boxShadow='0 16px 60px rgba(0,0,0,.25), 0 0 50px rgba(130,220,170,.25), inset 0 1px 0 rgba(255,255,255,.35)';
-  pc.style.borderColor='rgba(130,220,170,.3)';
+  /* Aca la celebracion encendia el borde de .proto-card. Esa card se fue con el
+     orbe: el hero es texto sobre el cielo y la unica superficie es la del gesto,
+     que en ese momento ya esta tenida con el color de su grupo. */
 
   setTimeout(function(){
     torusSpeedBoost=.04;
@@ -5520,8 +5383,6 @@ function celebrate(){
       c.style.transform=''; c.style.filter='';
       setTimeout(function(){ c.style.transition=''; }, 500);
     });
-    pc.style.boxShadow=''; pc.style.borderColor='';
-    setTimeout(function(){ pc.style.transition=''; }, 450);
     // Activar modo éxtasis persistente
     document.body.classList.add('ecstasy');
     startShootingStars();
@@ -5688,7 +5549,7 @@ function celebrate(){
   function altoStage(){
     requestAnimationFrame(function(){
       var frente = stageB.querySelector('.b-card.frente');
-      stageB.style.height = (frente ? frente.offsetHeight + 36 : 194) + 'px';
+      stageB.style.height = (frente ? frente.offsetHeight + 20 : 178) + 'px';
     });
   }
   function animarAlto(f){
@@ -5831,42 +5692,22 @@ function celebrate(){
     } else {
       CHALLENGES.forEach(function(g, i){ pintarCard(cardsB[i], g); });
     }
-    // Color de refracción de la card, con la del gesto actual (o el primero si ya esta todo hecho)
+    // El gesto actual es el que el copy usa como sujeto del hero
     var actual = CHALLENGES[firstNotDone === -1 ? 0 : firstNotDone];
     if(actual && window.LXY){ try{ window.LXY.currentIdx = actual.idx; }catch(e){} }
-    var protoCard = document.querySelector('.proto-card');
-    if(protoCard){
-      protoCard.classList.toggle('complete', firstNotDone === -1);
-      if(actual) protoCard.style.setProperty('--card-refract-color', 'rgba(' + (GC[actual.group] || GC.vitalidad) + ',.05)');
-    }
     colocar();
   }
 
   window.LXY_proto.refresh = render;
 
-  // Estrellas quietas de fondo de la card (no titilan — ver comentario junto a .card-star)
-  function buildCardStars(){
-    var cs = document.getElementById('cardStars');
-    if(!cs) return;
-    cs.innerHTML = '';
-    for(var i = 0; i < 22; i++){
-      var s = document.createElement('div');
-      s.className = 'card-star' + (Math.random() < 0.15 ? ' bigger' : '');
-      s.style.left = (Math.random()*100) + '%';
-      s.style.top = (Math.random()*100) + '%';
-      cs.appendChild(s);
-    }
-  }
-
   // ===== Init =====
-  buildCardStars();
   render();
   // Si el dia ya estaba completo al abrir (caso comun: se completo antes y
   // se reabre la app), el titulo lo dice sin repetir la ceremonia.
   if(CHALLENGES.every(function(c){ return c.done; })){
-    var protoTitle = document.getElementById('protoTitle'), protoDesc = document.getElementById('protoDesc');
+    var protoTitle = document.getElementById('protoTitle'), protoOver = document.getElementById('protoOverview');
     if(protoTitle) protoTitle.textContent = '¡Día completo!';
-    if(protoDesc) protoDesc.textContent = 'Hoy te honraste. Quédate con esa sensación.';
+    if(protoOver) protoOver.textContent = 'Hoy te honraste. Quédate con esa sensación.';
   }
 })();
 // ============================================================================
@@ -6025,7 +5866,7 @@ function startDemoStars(){
 })();
 
 // ===== GLARE (brillo que sigue al cursor) =====
-var glareCards=document.querySelectorAll('.msg-card,.proto-card,.reveal-card');
+var glareCards=document.querySelectorAll('.msg-card');
 function updateGlare(e){
   var x=e.clientX,y=e.clientY;
   glareCards.forEach(function(c){
@@ -8814,9 +8655,8 @@ window.addEventListener('deviceorientation',function(e){
 
   function updateProtocolNarrative(){
     var titleEl = document.getElementById('protoTitle');
-    var descEl = document.getElementById('protoDesc');
     var explainEl = document.getElementById('protoExplain');
-    if(!titleEl || !descEl) return;
+    if(!titleEl) return;
     // Con el dia ya cerrado la card no vuelve al titulo de la mision.
     try{ if(window.__lxyDayComplete && window.__lxyDayComplete()) return; }catch(e){}
 
@@ -8830,10 +8670,8 @@ window.addEventListener('deviceorientation',function(e){
     var newTitle = titles ? titles[tierLabel(focusG.value)] : 'Hoy nos cuidamos';
     titleEl.textContent = newTitle;
 
-    // Descripción
-    var secondaryKey = sel.secondary ? sel.secondary.key : null;
-    var secondaryG = secondaryKey ? userState.groups[secondaryKey] : null;
-    descEl.textContent = buildProtoDesc();
+    // La descripcion del hero se fue: buildProtoDesc() arma los mismos tres
+    // slots que la card ya muestra partidos en linea del pie + globo.
 
     // Visión general del día (línea fija de orientación, arriba del hero)
     var overviewEl = document.getElementById('protoOverview');
