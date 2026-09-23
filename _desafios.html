@@ -128,10 +128,10 @@ body{min-height:100vh;background-image:
 .b-card.hecha .b-check{background:rgba(var(--gc),.22)}
 .b-card.hecha .b-meta{color:rgba(var(--gc),.95)}
 
-/* El globo: sale de la carita, con la esquina mordida arriba a la derecha */
+/* El globo: sale de la carita, con la esquina cerrada arriba a la izquierda */
 .b-globo{display:none}
 .b-card.abierta .b-globo{display:block;margin-top:8px}
-.b-globo .txt{position:relative;background:rgba(44,48,68,.95);border-radius:18px;border-top-right-radius:2px;
+.b-globo .txt{position:relative;background:rgba(44,48,68,.95);border-radius:18px;border-top-left-radius:2px;
   padding:13px 15px;font-size:12.5px;line-height:1.5;color:rgba(240,245,255,.9);letter-spacing:-.1px;
   transform-origin:100% 0;animation:globoIn .36s cubic-bezier(.34,1.5,.64,1) both}
 /* La punta sale de la esquina de arriba a la izquierda —que por eso no lleva
@@ -344,7 +344,14 @@ var CARA = '<svg viewBox="0 0 24 24">' +
   '<circle cx="9.2" cy="12.3" r="1.2" fill="currentColor" stroke="none"/>' +
   '<circle cx="14.8" cy="12.3" r="1.2" fill="currentColor" stroke="none"/>' +
   '<path d="M9.6 16.2h4.8"/></svg>';
-var PUNTA = '<svg class="punta" viewBox="0 0 20 9"><path d="M0 9 C 1 4.5, 6 1.2, 16.6 .4 C 15.4 3, 13.6 6, 13 9 Z"/></svg>';
+/* La cola clasica de mensajeria (iMessage/WhatsApp): base gruesa, curva en S
+   y remate redondeado en vez de punta afilada — el pedido de referencia. */
+var PUNTA = '<svg class="punta" viewBox="0 0 20 9"><path d="M0 9 C 0.4 6, 1.8 3, 4.4 1.7 C 6.9 .5, 10.2 .1, 13.4 .5 A 1.6 1.6 0 0 1 15.4 2.6 C 14 4.6, 12.5 6.7, 10.7 9 Z"/></svg>';
+/* Variantes de forma para comparar — mismo anclaje (esquina sup. izq. del globo,
+   toca la carita), distinta geometria de la cola */
+var PUNTA_RECTA = '<svg class="punta" viewBox="0 0 20 9"><path d="M0 9 L14 .5 L11 9 Z"/></svg>';
+var PUNTA_FINA  = '<svg class="punta" viewBox="0 0 20 9"><path d="M0 9 C 2 5.5, 6 2, 12.5 .3 C 11.5 3.5, 10 6.5, 7.5 9 Z"/></svg>';
+var PUNTA_GOTA  = '<svg class="punta" viewBox="0 0 20 9"><path d="M0 9 C 1 5, 5 1.5, 11.5 .5 A 2 2 0 0 1 15.5 2.3 C 14 4.5, 12 7, 9.5 9 Z"/></svg>';
 var GEMA = '<svg viewBox="0 0 24 24"><path d="M6 6.6 12 3.2 18 6.6 20.6 11.6 12 21.2 3.4 11.6Z"/>' +
   '<path d="M6 6.6 9 11.6 15 11.6 18 6.6"/><path d="M3.4 11.6h17.2"/><path d="M9 11.6 12 21.2 15 11.6"/></svg>';
 
@@ -507,10 +514,16 @@ function etiqueta(g){
 /* ---------- el globo: tres formas ---------- */
 var VAR_G = GESTOS[0];   // siempre la caminata, para comparar lo mismo
 var VARIANTES = [
-  {clase:'g-curva',   nombre:'1 · Punta curva',
-   nota:'La punta nace de la esquina con una curva. Se lee como globo de chat sin parecer pegada.'},
-  {clase:'g-chat',    nombre:'2 · Esquina del chat',
-   nota:'Sin punta: la esquina de ese lado se cierra. Es lo que ya hace el chat del Home con sus mensajes.'}
+  {clase:'g-curva',   nombre:'1 · Clasica (la de ahora)', punta:PUNTA,
+   nota:'Base gruesa, curva en S y remate redondeado — la cola de iMessage/WhatsApp. Es la que esta hoy en el mazo.'},
+  {clase:'g-recta',   nombre:'2 · Recta', punta:PUNTA_RECTA,
+   nota:'Vertice afilado y lados rectos — el globo de mensajeria clasico, sin curva.'},
+  {clase:'g-fina',    nombre:'3 · Fina', punta:PUNTA_FINA,
+   nota:'La misma curva pero mas angosta y vertical: pesa menos sobre el globo.'},
+  {clase:'g-gota',    nombre:'4 · Gota', punta:PUNTA_GOTA,
+   nota:'Termina redondeada en vez de en punta, como una gota.'},
+  {clase:'g-chat',    nombre:'5 · Sin punta', punta:PUNTA,
+   nota:'La esquina de ese lado se cierra y no hay cola. Es lo que ya hace el chat del Home.'}
 ];
 
 var cont = document.getElementById('variantes');
@@ -527,7 +540,7 @@ VARIANTES.forEach(function(v){
       '</div><div class="b-check">' + CHECK + '</div></div>' +
       '<div class="b-pie"><div class="b-goco">' + CARA + '</div>' +
         '<div class="b-linea">' + VAR_G.linea + '</div></div>' +
-      '<div class="b-globo">' + PUNTA + '<div class="txt">' + VAR_G.detalle + '</div></div>' +
+      '<div class="b-globo">' + v.punta + '<div class="txt">' + VAR_G.detalle + '</div></div>' +
     '</div>' +
     '<div class="v-nota">' + v.nota + '</div>';
   cont.appendChild(bloque);

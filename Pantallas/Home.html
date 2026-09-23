@@ -62,8 +62,8 @@ window.lxyFuente = function(k){
    El mismo número va en CACHE_VERSION de sw.js: así cada build estrena
    cache y el teléfono nunca puede servirte un HTML viejo.
    ============================================================ */
-window.LXY_BUILD    = 'Alpha 0.0.2.7';
-window.LXY_BUILD_TS = '21/09/2026 · 15:05';
+window.LXY_BUILD    = 'Alpha 0.0.2.8';
+window.LXY_BUILD_TS = '23/09/2026 · 12:09';
 
 (function(){
   var povPrevio = '', povDesde = 0;
@@ -943,36 +943,6 @@ body.chat-open .menu-trigger,body.chat-open .menu-item,body.chat-open .menu-over
     0 0 10px var(--card-refract-color);
   border-color: rgba(var(--glass-highlight-rgb), .12);
 }
-/* Cuando el día está completo, el about-challenge se colapsa con las pills */
-.proto-card.complete .about-challenge{
-  max-height:0 !important;
-  opacity:0 !important;
-  margin-top:0 !important;
-  padding:0 !important;
-  border-color:transparent !important;
-  background:transparent !important;
-  pointer-events:none !important;
-}
-/* Si el usuario expande las pills aun estando complete, el about se libera */
-.proto-card.complete.pills-expanded .about-challenge{
-  max-height:300px !important;
-  opacity:1 !important;
-  margin-top:14px !important;
-  padding:14px 16px !important;
-  border-color:rgba(255,255,255,.06) !important;
-  background:rgba(255,255,255,.03) !important;
-  pointer-events:auto !important;
-}
-.proto-card.complete.pills-expanded .about-challenge:not(.open){
-  max-height:0 !important;
-  opacity:0 !important;
-  margin-top:0 !important;
-  padding:0 !important;
-  border-color:transparent !important;
-  background:transparent !important;
-  pointer-events:none !important;
-}
-
 .card-stars{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden;border-radius:var(--r-md)}
 .card-star{position:absolute;width:1px;height:1px;border-radius:50%;background:rgba(220,230,255,.35);box-shadow:0 0 2px rgba(220,230,255,.25);opacity:.10}
 /* Titilaban (cardStarTwinkle). Veintidos opacidades cambiando dentro de la
@@ -1001,218 +971,67 @@ body.chat-open .menu-trigger,body.chat-open .menu-item,body.chat-open .menu-over
 .proto-detail-inner{padding:8px 12px;border-left:1px solid rgba(170,150,255,.2)}
 .proto-detail-text{font-size:var(--t-body);color:var(--tx-secondary);line-height:1.55}
 
-.aura-wrap{display:flex;flex-direction:column;align-items:center;position:relative;margin:16px 0 10px;min-height:260px;justify-content:center}
+/* ============================================================
+   MAZO — un gesto a la vez, apilado hacia los costados
+   Reemplaza el orbe v15 + satelites + pills + about-challenge.
+   El mazo no se apila hacia atras sino a los lados: al empezar
+   las seis estan a la derecha y, a medida que avanzas, se van
+   juntando a la izquierda. Realizado es el unico movimiento
+   vertical: esa card se va a la pila de la izquierda con su
+   tinte de grupo puesto — eso es el registro del dia, sin barra
+   de progreso aparte.
+   ============================================================ */
+.b-stage{position:relative;height:194px;margin:16px -17px 10px;transition:height .45s cubic-bezier(.33,0,.2,1)}
+.b-card{position:absolute;left:17px;right:17px;top:0;min-height:158px;border-radius:20px;background:rgba(31,34,54,.90);
+  padding:16px 18px 18px;display:flex;flex-direction:column;overflow:hidden;
+  transition:transform .42s cubic-bezier(.33,0,.2,1),opacity .42s ease,background .5s ease,height .4s cubic-bezier(.33,0,.2,1)}
+.b-card.frente{cursor:pointer;touch-action:pan-y}
+.b-stage .b-card:not(.frente){pointer-events:none}
+.b-stage .b-card:not(.frente) > *{visibility:hidden}
 
-/* ===== SATÉLITES ===== */
-.satellites{position:absolute;top:50%;left:50%;width:0;height:0;pointer-events:none;z-index:4}
+.b-top{display:flex;align-items:flex-start;justify-content:space-between}
+.b-card .b-ico{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:rgba(var(--gc),.14);transition:background .5s ease}
+.b-card .b-ico svg{width:22px;height:22px;fill:none;stroke:rgba(var(--gc),.95);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 
-.satellite-orbit{
-  position:absolute;
-  top:0;left:0;
-  width:0;height:0;
-  animation:satOrbit 26s linear infinite;
-  animation-fill-mode:both
-}
-@keyframes satOrbit{
-  from{transform:rotate(var(--start,0deg)) translateX(100px)}
-  to  {transform:rotate(calc(var(--start,0deg) + 360deg)) translateX(100px)}
-}
+/* La carita de GoCopilot — la misma de la barra, mismo trazo */
+.b-goco{width:32px;height:32px;flex:0 0 32px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.05);color:rgba(206,216,238,.62);
+  transition:color .3s ease,background .3s ease,transform .18s cubic-bezier(.34,1.4,.64,1)}
+.b-goco svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.b-goco:active{transform:scale(.88)}
+.b-card.abierta .b-goco{color:rgba(175,198,255,.99);background:rgba(140,170,255,.13)}
 
-.satellite-star{
-  position:absolute;
-  width:6px;height:6px;
-  border-radius:50%;
-  margin-left:-3px;margin-top:-3px;
-  background:var(--star-color,rgba(255,180,90,1));
-  box-shadow:0 0 8px var(--star-color,rgba(255,180,90,.8)),0 0 16px var(--star-glow,rgba(255,180,90,.4));
-  animation:satCounter 26s linear infinite, sat3DFull 26s linear infinite
-}
-@keyframes satCounter{
-  from{transform:rotate(calc(-1 * var(--start,0deg)))}
-  to  {transform:rotate(calc(-1 * var(--start,0deg) - 360deg))}
-}
-@keyframes sat3DFull{
-  0%   {filter:brightness(.5);opacity:.4;z-index:1}
-  25%  {filter:brightness(1.15);opacity:1;z-index:8}
-  50%  {filter:brightness(1.2);opacity:1;z-index:9}
-  75%  {filter:brightness(1.15);opacity:1;z-index:8}
-  100% {filter:brightness(.5);opacity:.4;z-index:1}
-}
+.b-fila{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-top:12px}
+/* La carita vive al pie, a la izquierda, con una linea corta suya al lado. */
+.b-pie{display:flex;align-items:center;gap:10px;margin-top:12px}
+.b-linea{font-size:11.5px;line-height:1.35;color:rgba(210,220,240,.5);letter-spacing:-.05px}
+.b-card .b-nom{font-size:18px;font-weight:500;color:rgba(245,248,255,.96);letter-spacing:-.2px;line-height:1.15}
+.b-card .b-meta{font-size:11.5px;color:rgba(200,210,235,.55);letter-spacing:.4px;margin-top:5px;transition:color .4s}
+.b-check{width:46px;height:46px;flex:0 0 46px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:rgba(var(--gc),.13);transition:background .3s ease,transform .18s cubic-bezier(.34,1.4,.64,1)}
+.b-check:active{transform:scale(.9)}
+.b-check svg{width:22px;height:22px;fill:none;stroke:rgba(var(--gc),.95);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.b-card.hecha{background:linear-gradient(180deg,rgba(var(--gc),.17) 0%,rgba(var(--gc),.06) 100%),rgba(31,34,54,.90)}
+.b-card.hecha .b-ico{background:rgba(var(--gc),.24)}
+.b-card.hecha .b-check{background:rgba(var(--gc),.22)}
+.b-card.hecha .b-meta{color:rgba(var(--gc),.95)}
 
-.satellite-orbit.appearing{animation:none;transform:rotate(var(--start,0deg)) translateX(0);transition:transform 1.4s cubic-bezier(.34,1.56,.64,1)}
-.satellite-orbit.appearing.placed{transform:rotate(var(--start,0deg)) translateX(100px)}
-.satellite-orbit.appearing .satellite-star{opacity:0;animation:none;transition:opacity 1s ease}
-.satellite-orbit.appearing.placed .satellite-star{opacity:1}
+/* El globo: cuelga de la carita, esquina cerrada del lado de quien habla —
+   igual que el chat del Home, sin punta. */
+.b-globo{display:none}
+.b-card.abierta .b-globo{display:block;margin-top:8px}
+.b-globo .txt{background:rgba(44,48,68,.95);border-radius:18px;border-top-left-radius:6px;
+  padding:13px 15px;font-size:12.5px;line-height:1.5;color:rgba(240,245,255,.9);letter-spacing:-.1px;
+  transform-origin:0 0;animation:globoIn .36s cubic-bezier(.34,1.5,.64,1) both}
+@keyframes globoIn{from{opacity:0;transform:scale(.72) translateY(-8px)}to{opacity:1;transform:none}}
 
-.satellite-orbit.js-driven{animation:none}
-.satellite-orbit.js-driven .satellite-star{animation:none;filter:brightness(1.3);opacity:1}
-
-/* ===== ORBE STAGE ===== */
-.orbe-stage{position:relative;width:200px;height:200px;display:flex;align-items:center;justify-content:center;z-index:2}
-
-.orbe-halo{position:absolute;inset:-18px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,var(--orbe-halo,rgba(255,180,90,.30)) 0%,transparent 65%);filter:blur(16px);animation:haloPulse 4.2s ease-in-out infinite;z-index:1;transition:background 1.2s ease,opacity 1.2s ease,transform 1.2s ease}
-@keyframes haloPulse{0%,100%{transform:scale(.94);opacity:.50}50%{transform:scale(1.06);opacity:.78}}
-
-.orbe-stage.complete-flash .orbe-halo{
-  animation:none;
-  background:radial-gradient(circle,rgba(180,170,255,.6) 0%,transparent 70%);
-  transform:scale(1.3);
-  opacity:1
-}
-.orbe-stage.complete-steady .orbe-halo{
-  animation:none;
-  background:radial-gradient(circle,rgba(170,160,250,.32) 0%,transparent 65%);
-  transform:scale(1);
-  opacity:.85
-}
-
-.orbe{position:relative;width:118px;height:118px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;
-  background:var(--orbe-bg,radial-gradient(circle at 30% 25%,rgba(255,180,90,.18) 0%,rgba(220,150,70,.11) 50%,rgba(140,90,40,.16) 100%));
-  border:none;
-  box-shadow:
-    inset 0 0 24px var(--orbe-inset-glow,rgba(255,180,90,.14)),
-    inset 0 1px 1px rgba(255,255,255,.12),
-    0 8px 22px rgba(0,0,0,.32),
-    0 14px 40px rgba(0,0,0,.20),
-    /* Glow exterior SUTIL — la luz "escapa" del orbe pero no es bombilla */
-    0 0 7px var(--orbe-stroke,rgba(255,180,90,.4));
-  transition:background 1.2s ease,box-shadow 1.2s ease,transform .15s ease;
-  -webkit-tap-highlight-color:transparent;
-  z-index:5;
-  overflow:hidden}
-.orbe:active{transform:scale(.94)}
-.orbe.lp-active{transform:scale(.92);box-shadow:inset 0 0 40px var(--orbe-inset-glow),inset 0 1px 1px rgba(255,255,255,.2),0 4px 28px rgba(0,0,0,.4)}
-
-.orbe.complete-flash{
-  background:radial-gradient(circle at 30% 25%,rgba(220,210,255,.45) 0%,rgba(170,160,250,.3) 50%,rgba(100,100,200,.25) 100%) !important;
-  box-shadow:inset 0 0 50px rgba(190,180,255,.5),inset 0 1px 2px rgba(255,255,255,.35),0 4px 60px rgba(180,170,255,.6),0 0 80px rgba(170,160,250,.35) !important;
-  animation:none !important
-}
-.orbe.complete-steady{
-  background:radial-gradient(circle at 30% 25%,rgba(170,150,255,.18) 0%,rgba(120,140,230,.12) 50%,rgba(60,80,160,.18) 100%) !important;
-  box-shadow:inset 0 0 28px rgba(170,160,250,.18),inset 0 1px 2px rgba(255,255,255,.14),0 4px 22px rgba(0,0,0,.32),0 0 8px rgba(170,160,250,.08) !important;
-  animation:none !important
-}
-
-.saturn-ring{position:absolute;inset:0;pointer-events:none;z-index:3}
-.saturn-rotor{position:absolute;inset:0;animation:saturnRotate 90s linear infinite}
-@keyframes saturnRotate{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
-.saturn-particle{position:absolute;top:50%;left:50%;width:2px;height:2px;border-radius:50%;margin-left:-1px;margin-top:-1px;background:rgba(180,200,240,.13);transition:background 1.2s ease,box-shadow 1.2s ease}
-.saturn-particle.on{background:var(--orbe-stroke,rgba(255,180,90,.85));box-shadow:0 0 3px var(--orbe-stroke,rgba(255,180,90,.6)),0 0 6px var(--orbe-stroke-soft,rgba(255,180,90,.3))}
-.saturn-ring.complete .saturn-particle{background:rgba(190,180,250,.85);box-shadow:0 0 5px rgba(190,180,250,.7),0 0 10px rgba(160,170,240,.4)}
-
-.orbe-icon-wrap{position:relative;width:46px;height:46px;display:flex;align-items:center;justify-content:center;transition:opacity .35s,transform .8s cubic-bezier(.34,1.56,.64,1)}
-.orbe-icon-wrap.fading{opacity:0}
-.orbe-icon-wrap.hidden{opacity:0;transform:scale(.5);pointer-events:none}
-.orbe-icon{width:100%;height:100%;stroke:var(--orbe-icon-color,rgba(255,220,180,.94));stroke-width:1.5;fill:none;stroke-linecap:round;stroke-linejoin:round;transition:stroke .5s}
-
-.trophy-wrap{
-  position:absolute;
-  width:48px;height:48px;
-  display:flex;align-items:center;justify-content:center;
-  opacity:0;
-  transform:scale(.85);
-  transition:opacity 1s ease,transform 1s cubic-bezier(.4,0,.2,1);
-  pointer-events:none;
-  z-index:8
-}
-.trophy-wrap.show{
-  opacity:1;
-  transform:scale(1)
-}
-.trophy-svg{
-  width:100%;height:100%;
-  stroke:rgba(220,210,255,.95);
-  stroke-width:1.5;
-  fill:none;
-  stroke-linecap:round;
-  stroke-linejoin:round;
-  transition:filter 1.2s ease
-}
-.trophy-svg.steady{
-  /* Sin glow — trofeo limpio y nítido */
-}
-
-.orbe-text{margin-top:18px;text-align:center;display:flex;flex-direction:column;gap:5px;z-index:2;transition:opacity .35s}
-.orbe-text.fading{opacity:0}
-.orbe-name{font-family:var(--f-display);font-size:var(--t-subhead);font-weight:var(--w-medium);color:var(--tx-primary);letter-spacing:-.2px;line-height:1.15;transition:color .8s}
-.orbe-meta{font-size:11.5px;color:rgba(200,210,235,.55);letter-spacing:.4px;display:flex;justify-content:center;gap:12px;transition:opacity .5s;font-weight:var(--w-regular)}
-/* El relojito de la meta: mismo trazo que el resto de los iconos de la app. */
-.orbe-meta span,.about-meta span{display:inline-flex;align-items:center;gap:4px}
-.meta-ico{width:11px;height:11px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.9;
-  stroke-linecap:round;stroke-linejoin:round;opacity:.9}
-.orbe-text.complete .orbe-name{color:rgba(245,248,255,.85)}
-.orbe-text.complete .orbe-meta{opacity:0}
-
-.about-challenge{max-height:0;overflow:hidden;transition:max-height .28s cubic-bezier(.33,0,.2,1),opacity .22s ease;opacity:0;margin-top:10px;contain:layout style}
-.about-challenge.open{max-height:300px;opacity:1;margin-top:14px;padding:14px 16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:var(--r-sm)}
-.about-eyebrow{font-size:var(--t-caption);color:var(--tx-tertiary);letter-spacing:2px;text-transform:uppercase;font-weight:var(--w-medium);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
-.about-text{font-size:var(--t-body);color:var(--tx-secondary);line-height:1.55;letter-spacing:-.02px;margin-bottom:10px}
-.about-meta{display:flex;gap:14px;font-size:var(--t-caption);color:var(--tx-tertiary);letter-spacing:.3px;margin-bottom:8px}
-.about-actions{display:flex;gap:8px;margin-top:8px}
-.about-btn{flex:1;padding:9px 14px;border-radius:var(--r-pill);font-size:var(--t-body);font-weight:var(--w-medium);letter-spacing:.2px;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:all .2s;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:var(--tx-primary)}
-.about-btn:active{transform:scale(.97);background:rgba(255,255,255,.07)}
-.about-btn.undo{background:rgba(170,150,255,.1);border-color:rgba(170,150,255,.25);color:rgba(220,210,255,.95)}
-
-.pills-divider{display:none;position:relative;align-items:center;justify-content:center;margin:6px 0 0;height:30px}
-.pills-divider.show{display:flex}
-.pills-divider::before,.pills-divider::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent)}
-.pills-divider::before{margin-right:6px}
-.pills-divider::after{margin-left:6px}
-
-.pills-expand{width:24px;height:24px;border-radius:50%;background:transparent;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:transform .3s,opacity .2s;-webkit-tap-highlight-color:transparent;opacity:.7}
-.pills-expand:active{opacity:1;transform:scale(.92)}
-.pills-expand.open{transform:rotate(180deg);opacity:.85}
-.pills-expand svg{width:15px;height:15px;stroke:rgba(230,235,250,.85);stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
-
-.pills-shell{
-  position:relative;
-  margin:18px 0 0;
-  /* Fade suave para que las pills que sobresalen se difuminen elegantemente
-     sin cortar la primera ni la última (que están ancladas con padding) */
-  -webkit-mask-image:linear-gradient(90deg, #000 0, #000 calc(100% - 30px), transparent 100%);
-  mask-image:linear-gradient(90deg, #000 0, #000 calc(100% - 30px), transparent 100%);
-}
-.pills-shell.collapsible{
-  height:0;
-  overflow:hidden;
-  transition:height .3s cubic-bezier(.33,0,.2,1),opacity .26s ease,margin .26s ease;
-  opacity:0;
-  margin:0
-}
-.pills-shell.collapsible.open{
-  opacity:1;
-  margin:8px 0 0
-}
-
-.pills-wrap{display:flex;gap:9px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.pills-wrap::-webkit-scrollbar{display:none}
-.pills-wrap::before{content:'';flex:0 0 0}
-.pills-wrap::after{content:'';flex:0 0 0}
-
-.pill{flex:0 0 auto;display:flex;align-items:center;gap:9px;padding:8px 16px 8px 8px;border-radius:var(--r-pill);background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);scroll-snap-align:start;cursor:pointer;transition:all .25s;-webkit-tap-highlight-color:transparent;position:relative}
-.pill:active{transform:scale(.97)}
-.pill.lp-active{background:rgba(255,255,255,.08);transform:scale(.97)}
-.pill.done{opacity:.5}
-.pill.done .pill-icon{background:rgba(150,220,170,.14);border-color:rgba(150,220,170,.3)}
-.pill.done .pill-icon svg{stroke:rgba(150,220,170,.9)}
-.pill.done .pill-text{text-decoration:line-through;text-decoration-color:rgba(150,220,170,.4);color:rgba(220,225,240,.55)}
-.pill-icon{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:rgba(130,180,240,.1);border:1px solid rgba(130,180,240,.22)}
-.pill-icon svg{width:13px;height:13px;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.pill[data-group="vitalidad"] .pill-icon{background:rgba(93,202,165,.14);border-color:rgba(93,202,165,.3)}
-.pill[data-group="vitalidad"] .pill-icon svg{stroke:rgba(140,230,200,.95)}
-.pill[data-group="mente"] .pill-icon{background:rgba(170,150,255,.14);border-color:rgba(170,150,255,.3)}
-.pill[data-group="mente"] .pill-icon svg{stroke:rgba(200,180,255,.95)}
-.pill[data-group="ritmo"] .pill-icon{background:rgba(120,180,240,.14);border-color:rgba(120,180,240,.3)}
-.pill[data-group="ritmo"] .pill-icon svg{stroke:rgba(160,210,250,.95)}
-.pill[data-group="vinculo"] .pill-icon{background:rgba(255,180,90,.14);border-color:rgba(255,180,90,.3)}
-.pill[data-group="vinculo"] .pill-icon svg{stroke:rgba(255,200,140,.95)}
-.pill[data-group="entorno"] .pill-icon{background:rgba(220,140,180,.14);border-color:rgba(220,140,180,.3)}
-.pill[data-group="entorno"] .pill-icon svg{stroke:rgba(240,170,210,.9)}
-.pill-text{font-size:var(--t-body);color:var(--tx-primary);letter-spacing:-.05px;font-weight:var(--w-regular);white-space:nowrap}
-.pill.current{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);box-shadow:0 0 14px rgba(255,255,255,.06)}
-.pill.current .pill-text{font-weight:500}
-.pill.selected::before{content:'';position:absolute;inset:-3px;border-radius:var(--r-pill);border:1px solid rgba(255,255,255,.25);pointer-events:none}
+/* La card del cierre: aparece al final del mazo cuando estan los seis */
+.b-cierre{align-items:center;justify-content:center;text-align:center;gap:10px}
+.b-cierre .gema{width:34px;height:34px}
+.b-cierre .gema svg{width:34px;height:34px;fill:none;stroke:rgba(190,180,255,.95);stroke-width:1.2;stroke-linejoin:round}
+.b-cierre .txt{font-size:14px;line-height:1.45;color:rgba(235,238,255,.9)}
+.b-cierre .txt b{display:block;font-weight:500;color:rgba(245,248,255,.96);margin-bottom:3px}
 
 .reveal-wrap{width:100%}   /* la entrada la hace .reveal-card */
 .reveal-card{padding:18px;border-radius:var(--r-md);
@@ -4583,65 +4402,7 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
         </div>
       </div>
 
-      <div class="aura-wrap">
-        <div class="orbe-stage" id="orbeStage">
-          <div class="orbe-halo" id="orbeHalo"></div>
-          <div class="saturn-ring" id="saturnRing"><div class="saturn-rotor" id="saturnRotor"></div></div>
-          <div class="satellites" id="satellites"></div>
-
-          <div class="orbe" id="orbe">
-            <div class="orbe-icon-wrap" id="iconWrap">
-              <svg class="orbe-icon" id="orbeIcon" viewBox="0 0 24 24">
-                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
-              </svg>
-            </div>
-            <div class="trophy-wrap" id="trophyWrap">
-              <svg class="trophy-svg" id="trophySvg" viewBox="0 0 24 24">
-                <path d="M6 6.6 12 3.2 18 6.6 20.6 11.6 12 21.2 3.4 11.6Z"/>
-                <path d="M6 6.6 9 11.6 15 11.6 18 6.6"/>
-                <path d="M3.4 11.6 9 11.6 15 11.6 20.6 11.6"/>
-                <path d="M9 11.6 12 21.2 15 11.6"/>
-              </svg>
-            </div>
-          </div>
-        </div>
-
-        <div class="orbe-text" id="orbeText">
-          <div class="orbe-name" id="orbeName">Una caminata corta</div>
-          <div class="orbe-meta" id="orbeMeta">
-            <span><svg class="meta-ico" viewBox="0 0 24 24"><circle cx="12" cy="13.4" r="7.6"/><path d="M12 9.8v3.6l2.4 1.5"/><path d="M9.6 2.6h4.8M12 2.6v2.2"/></svg>10 min</span>
-            <span>◦ Movimiento</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Auracenter compat: nodos invisibles que mantienen la API legacy del JS de Home -->
-      <div id="auraCenter" data-idx="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;opacity:0">
-        <span id="centerLabel"></span>
-        <span id="centerText"></span>
-        <span id="challengeCount">0 de 6</span>
-        <span id="challengeHint">· Mantén presionado para deshacer</span>
-        <span id="challengeInfoText"></span>
-        <span id="challengeInfoMeta"></span>
-      </div>
-
-      <div class="pills-section">
-        <div class="pills-divider" id="pillsDivider">
-          <div class="pills-expand" id="pillsExpand">
-            <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
-          </div>
-        </div>
-        <div class="pills-shell" id="pillsShell">
-          <div class="pills-wrap" id="pillsWrap"></div>
-        </div>
-      </div>
-
-      <div class="about-challenge" id="aboutChallenge">
-        <div class="about-eyebrow"><span id="aboutEyebrow">Sobre este desafío</span></div>
-        <div class="about-text" id="aboutText"></div>
-        <div class="about-meta" id="aboutMeta"></div>
-        <div class="about-actions" id="aboutActions"></div>
-      </div>
+      <div class="b-stage" id="stageB"></div>
     </div>
   </div>
 
@@ -5654,11 +5415,11 @@ window.__lxyMergeDia = function(remoto){
   return true;
 };
 function updateBar(){var done=0;for(var i=0;i<pTotal;i++)if(tChallengeDone[i])done++;var cc=document.getElementById('challengeCount');if(cc)cc.textContent=done+' de '+pTotal;var hint=document.getElementById('challengeHint');if(hint)hint.style.display=done>0?'inline':'none';if(done>=pTotal&&!celebrating){celebrating=true;celebrate()}if(done<pTotal){celebrating=false;if(document.body.classList.contains('ecstasy')){document.body.classList.remove('ecstasy');stopShootingStars()}}}
-// confetti() legacy — el orbe nuevo dispara su propio confetti centrado en el orbe.
+// confetti() legacy — el mazo dispara su propio confetti centrado en el check del frente.
 function confetti(){
-  var orbeEl=document.getElementById('orbe');
-  if(!orbeEl||typeof window.__orbeConfettiAt!=='function')return;
-  window.__orbeConfettiAt(orbeEl);
+  var checkEl=document.querySelector('.b-card.frente .b-check');
+  if(!checkEl||typeof window.__orbeConfettiAt!=='function')return;
+  window.__orbeConfettiAt(checkEl);
 }
 
 // Datos de los desafíos (compartidos con el motor LXY y con el orbe nuevo)
@@ -5768,29 +5529,20 @@ function celebrate(){
 }
 
 // ============================================================================
-// ORBE v15 — sistema visual del protocolo (reemplaza el centro de la card vieja)
+// MAZO — capa visual de los 6 gestos del dia (reemplaza el orbe v15)
 // Usa pillData / challengeDetails / tChallengeColors / tChallengeDone / togglePill
 // del Home. NO crea un nuevo motor; es solo la capa visual.
 // ============================================================================
-(function initOrbe(){
-  // Mapping nombre interno → grupo del protocolo (estos colores ya existen en el Home)
-  var GROUP_COLORS_ORB = {
-    vitalidad: {color:'rgba(93,202,165,.95)', soft:'rgba(93,202,165,.5)', solid:'rgba(140,230,200,.85)', glow:'rgba(93,202,165,.35)', bg:'radial-gradient(circle at 30% 25%,rgba(93,202,165,.22) 0%,rgba(60,160,130,.12) 50%,rgba(30,90,70,.18) 100%)', halo:'rgba(93,202,165,.3)', icon:'rgba(180,250,220,.95)', insetGlow:'rgba(93,202,165,.2)'},
-    mente:     {color:'rgba(170,150,255,.95)', soft:'rgba(170,150,255,.5)', solid:'rgba(200,180,255,.85)', glow:'rgba(170,150,255,.35)', bg:'radial-gradient(circle at 30% 25%,rgba(170,150,255,.22) 0%,rgba(120,100,210,.12) 50%,rgba(60,40,120,.18) 100%)', halo:'rgba(170,150,255,.3)', icon:'rgba(220,210,255,.95)', insetGlow:'rgba(170,150,255,.2)'},
-    ritmo:     {color:'rgba(120,180,240,.95)', soft:'rgba(120,180,240,.5)', solid:'rgba(160,210,250,.85)', glow:'rgba(120,180,240,.35)', bg:'radial-gradient(circle at 30% 25%,rgba(120,180,240,.22) 0%,rgba(80,140,210,.12) 50%,rgba(40,80,140,.18) 100%)', halo:'rgba(120,180,240,.3)', icon:'rgba(190,225,255,.95)', insetGlow:'rgba(120,180,240,.2)'},
-    vinculo:   {color:'rgba(255,180,90,.95)',  soft:'rgba(255,180,90,.5)',  solid:'rgba(255,200,140,.85)', glow:'rgba(255,180,90,.35)',  bg:'radial-gradient(circle at 30% 25%,rgba(255,180,90,.22) 0%,rgba(220,150,70,.12) 50%,rgba(140,90,40,.18) 100%)',  halo:'rgba(255,180,90,.3)',  icon:'rgba(255,220,180,.95)', insetGlow:'rgba(255,180,90,.2)'},
-    entorno:   {color:'rgba(220,140,180,.95)', soft:'rgba(220,140,180,.5)', solid:'rgba(240,170,210,.85)', glow:'rgba(220,140,180,.35)', bg:'radial-gradient(circle at 30% 25%,rgba(220,140,180,.22) 0%,rgba(180,100,150,.12) 50%,rgba(110,60,90,.18) 100%)', halo:'rgba(220,140,180,.3)', icon:'rgba(245,200,225,.95)', insetGlow:'rgba(220,140,180,.2)'}
-  };
-  var GROUP_COLORS_SAT = {
-    vitalidad: {solid:'rgba(140,230,200,1)', glow:'rgba(93,202,165,.5)'},
-    mente:     {solid:'rgba(200,180,255,1)', glow:'rgba(170,150,255,.5)'},
-    ritmo:     {solid:'rgba(160,210,250,1)', glow:'rgba(120,180,240,.5)'},
-    vinculo:   {solid:'rgba(255,200,140,1)', glow:'rgba(255,180,90,.5)'},
-    entorno:   {solid:'rgba(240,170,210,1)', glow:'rgba(220,140,180,.5)'}
-  };
+(function initMazo(){
+  var stageB = document.getElementById('stageB');
+  if(!stageB) return;
 
+  // Colores de grupo para --gc (mismos 5 de siempre — ver CLAUDE.md §3)
+  var GC = {
+    vitalidad:'93,202,165', mente:'170,150,255', ritmo:'120,180,240',
+    vinculo:'255,180,90', entorno:'220,140,180'
+  };
   // Iconos por grupo — IDÉNTICOS a los SVGs de los group-rings del Home
-  // (vitalidad=sol, mente=cerebro, ritmo=luna, vinculo=dos personas, entorno=globo)
   var GROUP_ICONS = {
     vitalidad: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4"/></svg>',
     mente:     '<svg viewBox="0 0 24 24"><path d="M12 5a3 3 0 0 0-3 3v1a3 3 0 0 0-2 5 3 3 0 0 0 2 5v1a3 3 0 0 0 6 0v-1a3 3 0 0 0 2-5 3 3 0 0 0-2-5V8a3 3 0 0 0-3-3zM12 5v15"/></svg>',
@@ -5799,21 +5551,18 @@ function celebrate(){
     entorno:   '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>'
   };
 
-  // Convierte "R,G,B" del pillData a un grupo aproximado para colorear orbe/satélites
-  // (fallback solo cuando NO hay datos del motor LXY disponibles)
+  // Convierte "R,G,B" del pillData a un grupo aproximado (fallback solo cuando
+  // NO hay datos del motor LXY disponibles)
   function colorToGroup(rgbStr){
     if(!rgbStr) return 'vitalidad';
     var p = String(rgbStr).split(',');
     var r = +p[0], g = +p[1], b = +p[2];
-    // matching aproximado por dominante
-    if(r > 200 && g > 150 && b < 120) return 'vinculo';      // naranja
-    if(r > 200 && b > 150 && g < 180) return 'entorno';      // rosa
-    if(r > 150 && b > 220 && g < 180) return 'mente';        // violeta
-    if(b > 220 && g > 170 && r < 150) return 'ritmo';        // celeste/azul
-    return 'vitalidad';                                        // verde / default
+    if(r > 200 && g > 150 && b < 120) return 'vinculo';
+    if(r > 200 && b > 150 && g < 180) return 'entorno';
+    if(r > 150 && b > 220 && g < 180) return 'mente';
+    if(b > 220 && g > 170 && r < 150) return 'ritmo';
+    return 'vitalidad';
   }
-
-  // Lee el grupo dominante del challenge real del motor LXY (groups:{vinculo:1.0, mente:0.3} → vinculo)
   function dominantGroupFromLXY(lxyChallenge){
     if(!lxyChallenge || !lxyChallenge.groups) return null;
     var max = -Infinity, key = null;
@@ -5822,308 +5571,56 @@ function celebrate(){
     }
     return key;
   }
+  function primeraFrase(s){ var m = /^[^.]+\./.exec(s||''); return m ? m[0] : (s||''); }
+  function metaTexto(txt){ txt = String(txt||''); return txt.charAt(0)==='⏱' ? txt.slice(1).trim() : txt; }
+  function etiqueta(g){
+    return {vitalidad:'Energía', mente:'Salud mental', ritmo:'Descanso', vinculo:'Vida social', entorno:'Entorno'}[g];
+  }
 
-  // Construir CHALLENGES leyendo del Home (pillData/challengeDetails/tChallengeDone)
+  // Construir CHALLENGES leyendo del Home (pillData/challengeDetails/tChallengeDone).
+  // frame/why vienen de buildChallengeWrap (motor) cuando existen; si no, se
+  // derivan de challengeDetails.text (semilla inicial, antes de que el motor
+  // sincronice).
   var CHALLENGES = [];
-  function buildChallengesFromHome(){
+  function buildChallenges(){
     CHALLENGES.length = 0;
     var firstNotDone = -1;
     for(var i = 0; i < 6; i++){
       var pd = pillData[i] || {text:'', color:''};
       var cd = challengeDetails[i] || {text:'', meta:['','']};
       var ch = (window.LXY && window.LXY.state && window.LXY.state.challenges) ? window.LXY.state.challenges[i] : null;
-      // Prioridad: 1) ch.group explícito, 2) grupo dominante del motor LXY, 3) fallback por color RGB
-      var group = (ch && ch.group)
-        ? ch.group
-        : (dominantGroupFromLXY(ch) || colorToGroup(pd.color));
+      var group = (ch && ch.group) ? ch.group : (dominantGroupFromLXY(ch) || colorToGroup(pd.color));
       var iconHtml = (ch && ch.icon) ? ch.icon : GROUP_ICONS[group];
-      // Texto en orbe: forma natural con primera letra mayúscula (pillData viene en mayúsculas)
       var prettyText = pd.text ? pd.text.charAt(0) + pd.text.slice(1).toLowerCase() : '';
       CHALLENGES.push({
         idx: i,
         text: prettyText,
-        detail: cd.text || '',
-        meta: cd.meta || ['',''],
+        linea: cd.frame || primeraFrase(cd.text),
+        detail: cd.why || cd.text || '',
+        meta: metaTexto((cd.meta || ['',''])[0]),
         group: group,
         icon: iconHtml,
-        done: !!tChallengeDone[i],
-        current: false
+        done: !!tChallengeDone[i]
       });
       if(firstNotDone === -1 && !tChallengeDone[i]) firstNotDone = i;
     }
-    if(firstNotDone !== -1) CHALLENGES[firstNotDone].current = true;
+    return firstNotDone;
   }
 
-  // ===== Card stars =====
-  function buildCardStars(){
-    var cs = document.getElementById('cardStars');
-    if(!cs) return;
-    cs.innerHTML = '';
-    for(var i = 0; i < 22; i++){
-      var s = document.createElement('div');
-      s.className = 'card-star' + (Math.random() < 0.15 ? ' bigger' : '');
-      s.style.left = (Math.random() * 100) + '%';
-      s.style.top = (Math.random() * 100) + '%';
-      s.style.setProperty('--star-dur', (5 + Math.random() * 5) + 's');
-      s.style.setProperty('--star-delay', (Math.random() * 6) + 's');
-      cs.appendChild(s);
-    }
-  }
+  var CARA = '<svg viewBox="0 0 24 24">' +
+    '<circle cx="12" cy="3.4" r="1.15" fill="currentColor" stroke="none"/>' +
+    '<path d="M12 4.7v2.2"/>' +
+    '<rect x="4.3" y="6.9" width="15.4" height="12.8" rx="4.2"/>' +
+    '<path d="M4.3 12.2H3M19.7 12.2H21"/>' +
+    '<circle cx="9.2" cy="12.3" r="1.2" fill="currentColor" stroke="none"/>' +
+    '<circle cx="14.8" cy="12.3" r="1.2" fill="currentColor" stroke="none"/>' +
+    '<path d="M9.6 16.2h4.8"/></svg>';
+  var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 12.5 9.5 18 20 6.5"/></svg>';
+  var DESHACER = '<svg viewBox="0 0 24 24"><path d="M4 9.5h10.5a4.5 4.5 0 0 1 0 9H8"/><polyline points="7.8 5.4 3.6 9.5 7.8 13.6"/></svg>';
+  var GEMA = '<svg viewBox="0 0 24 24"><path d="M6 6.6 12 3.2 18 6.6 20.6 11.6 12 21.2 3.4 11.6Z"/>' +
+    '<path d="M6 6.6 9 11.6 15 11.6 18 6.6"/><path d="M3.4 11.6h17.2"/><path d="M9 11.6 12 21.2 15 11.6"/></svg>';
 
-  // ===== Saturn ring =====
-  var SATURN_PARTICLES = 60;
-  var SATURN_RADIUS = 80;
-  var saturnRotor = document.getElementById('saturnRotor');
-  function buildSaturnRing(){
-    if(!saturnRotor) return;
-    saturnRotor.innerHTML = '';
-    for(var i = 0; i < SATURN_PARTICLES; i++){
-      var p = document.createElement('div');
-      p.className = 'saturn-particle';
-      var angle = (i / SATURN_PARTICLES) * 360 - 90;
-      var rad = angle * Math.PI / 180;
-      p.style.transform = 'translate(' + (Math.cos(rad) * SATURN_RADIUS) + 'px, ' + (Math.sin(rad) * SATURN_RADIUS) + 'px)';
-      saturnRotor.appendChild(p);
-    }
-  }
-  function updateSaturnRing(){
-    if(!saturnRotor) return;
-    var doneCount = CHALLENGES.filter(function(c){ return c.done; }).length;
-    var onCount = Math.round((doneCount / CHALLENGES.length) * SATURN_PARTICLES);
-    saturnRotor.querySelectorAll('.saturn-particle').forEach(function(p, i){
-      p.classList.toggle('on', i < onCount);
-    });
-  }
-
-  // ===== Satélites =====
-  var satellitesContainer = document.getElementById('satellites');
-  var ORBIT_RADIUS = 100;
-  var ORBIT_DURATION = 26;
-  function getStartAngle(starIndex){ return starIndex * 60; }
-
-  function activateSatellite(starIndex, group){
-    if(!satellitesContainer) return;
-    var col = GROUP_COLORS_SAT[group] || GROUP_COLORS_SAT.vitalidad;
-    var startAngle = getStartAngle(starIndex);
-    var startN = ((270 - startAngle) % 360 + 360) % 360;
-    var delay3D = -(startN / 360) * ORBIT_DURATION;
-
-    var wrapper = document.createElement('div');
-    wrapper.className = 'satellite-orbit appearing';
-    wrapper.dataset.starIndex = starIndex;
-    wrapper.dataset.group = group;
-    wrapper.style.setProperty('--start', startAngle + 'deg');
-
-    var star = document.createElement('div');
-    star.className = 'satellite-star';
-    star.style.setProperty('--star-color', col.solid);
-    star.style.setProperty('--star-glow', col.glow);
-    star.style.setProperty('--start', startAngle + 'deg');
-
-    wrapper.appendChild(star);
-    satellitesContainer.appendChild(wrapper);
-
-    requestAnimationFrame(function(){
-      requestAnimationFrame(function(){ wrapper.classList.add('placed'); });
-    });
-    setTimeout(function(){
-      wrapper.classList.remove('appearing','placed');
-      star.style.animationDelay = '0s, ' + delay3D + 's';
-    }, 1500);
-  }
-
-  function deactivateSatellite(starIndex){
-    if(!satellitesContainer) return;
-    var sat = satellitesContainer.querySelector('[data-star-index="' + starIndex + '"]');
-    if(!sat) return;
-    sat.style.transition = 'transform 1s cubic-bezier(.5,0,.3,1)';
-    sat.style.animation = 'none';
-    var startVal = sat.style.getPropertyValue('--start') || '0deg';
-    sat.style.transform = 'rotate(' + startVal + ') translateX(0)';
-    var star = sat.querySelector('.satellite-star');
-    if(star){
-      star.style.transition = 'opacity .8s ease, transform .8s ease';
-      star.style.animation = 'none';
-      star.style.opacity = '0';
-      star.style.transform = 'scale(.4)';
-    }
-    setTimeout(function(){ sat.remove(); }, 1000);
-  }
-
-  function clearAllSatellites(){
-    if(satellitesContainer) satellitesContainer.innerHTML = '';
-  }
-
-  // ===== Refs DOM =====
-  var pillsWrap = document.getElementById('pillsWrap');
-  var pillsShell = document.getElementById('pillsShell');
-  var pillsDivider = document.getElementById('pillsDivider');
-  var pillsExpand = document.getElementById('pillsExpand');
-  var protoCard = document.getElementById('protoCard');
-  var protoTitle = document.getElementById('protoTitle');
-  var protoDesc = document.getElementById('protoDesc');
-  var orbe = document.getElementById('orbe');
-  var orbeStage = document.getElementById('orbeStage');
-  var iconWrap = document.getElementById('iconWrap');
-  var orbeName = document.getElementById('orbeName');
-  /* EL RELOJITO DE LAS METAS.
-     Era el caracter ⏱ (U+23F1), que en Unicode tiene presentacion de EMOJI por
-     defecto: iOS lo pinta con Apple Color Emoji, o sea un cronometro a color
-     metido en una linea donde todo lo demas es un trazo fino de 1,7 px. En
-     macOS cae en una fuente de texto y sale como glifo, por eso en el Visor no
-     se veia el problema y en la PWA si.
-     Los datos siguen escritos con el caracter (spokenTimeFor los parsea con
-     el); lo que cambia es como se PINTAN. */
-  var ICO_RELOJ_META = '<svg class="meta-ico" viewBox="0 0 24 24"><circle cx="12" cy="13.4" r="7.6"/><path d="M12 9.8v3.6l2.4 1.5"/><path d="M9.6 2.6h4.8M12 2.6v2.2"/></svg>';
-  function metaHTML(txt){
-    if(!txt) return '';
-    txt = String(txt);
-    if(txt.charAt(0) === '⏱') return ICO_RELOJ_META + txt.slice(1).trim();
-    return txt;
-  }
-
-  var orbeMeta = document.getElementById('orbeMeta');
-  var orbeText = document.getElementById('orbeText');
-  var trophyWrap = document.getElementById('trophyWrap');
-  var trophySvg = document.getElementById('trophySvg');
-  var saturnRing = document.getElementById('saturnRing');
-  var aboutChallenge = document.getElementById('aboutChallenge');
-  var aboutText = document.getElementById('aboutText');
-  var aboutMeta = document.getElementById('aboutMeta');
-  var aboutActions = document.getElementById('aboutActions');
-  var aboutEyebrow = document.getElementById('aboutEyebrow');
-  var openAboutIdx = -1;
-  var isComplete = false;
-
-  // ===== Pills =====
-  function renderPills(){
-    if(!pillsWrap) return;
-    pillsWrap.innerHTML = '';
-    CHALLENGES.forEach(function(ch, i){
-      var p = document.createElement('div');
-      p.className = 'pill' + (ch.done ? ' done' : '') + (ch.current ? ' current' : '') + (i === openAboutIdx ? ' selected' : '');
-      p.dataset.group = ch.group;
-      p.dataset.idx = i;
-      var checkSvg = '<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>';
-      var iconHtml = ch.done ? checkSvg : ch.icon;
-      p.innerHTML = '<div class="pill-icon">' + iconHtml + '</div><div class="pill-text">' + ch.text + '</div>';
-      pillsWrap.appendChild(p);
-    });
-    bindPillEvents();
-  }
-
-  function bindPillEvents(){
-    if(!pillsWrap) return;
-    pillsWrap.querySelectorAll('.pill').forEach(function(pill){
-      var lpTimer = null, lpFired = false;
-      pill.addEventListener('pointerdown', function(){
-        lpFired = false;
-        pill.classList.add('lp-active');
-        lpTimer = setTimeout(function(){
-          lpFired = true;
-          pill.classList.remove('lp-active');
-          var idx = parseInt(pill.dataset.idx);
-          if(CHALLENGES[idx].done) undoChallenge(idx);
-        }, 500);
-      });
-      pill.addEventListener('pointerup', function(){
-        clearTimeout(lpTimer);
-        pill.classList.remove('lp-active');
-        if(!lpFired){
-          var idx = parseInt(pill.dataset.idx);
-          var ch = CHALLENGES[idx];
-          if(!ch.done && !isComplete){
-            CHALLENGES.forEach(function(c){ c.current = false; });
-            ch.current = true;
-            updateOrbe(ch);
-            // Mantener espejo con LXY: marca el centro auraCenter compatible
-            var auraCenterEl = document.getElementById('auraCenter');
-            if(auraCenterEl) auraCenterEl.dataset.idx = idx;
-          }
-          if(openAboutIdx === idx) closeAbout();
-          else openAbout(idx);
-        }
-      });
-      pill.addEventListener('pointerleave', function(){ clearTimeout(lpTimer); pill.classList.remove('lp-active'); });
-      pill.addEventListener('pointercancel', function(){ clearTimeout(lpTimer); pill.classList.remove('lp-active'); });
-    });
-  }
-
-  function openAbout(idx){
-    var ch = CHALLENGES[idx];
-    if(!ch || !aboutChallenge) return;
-    openAboutIdx = idx;
-    if(aboutEyebrow) aboutEyebrow.textContent = ch.done ? 'Completado · ' + ch.text : 'Sobre este desafío';
-    if(aboutText){
-      // "Sobre este desafío" = los deltas reales de la fórmula (qué mueve este gesto).
-      var pc = (window.LXY && window.LXY.state && window.LXY.state.challenges) ? window.LXY.state.challenges[idx] : null;
-      if(pc && pc.inputs && pc.inputs.length){
-        aboutText.textContent = pc.inputs.map(function(inp){
-          return inp.stat + ' ' + (inp.delta >= 0 ? '+' : '−') + Math.abs(inp.delta);
-        }).join('   ·   ');
-      } else {
-        aboutText.textContent = ch.detail;
-      }
-    }
-    if(aboutMeta) aboutMeta.innerHTML = '<span>' + metaHTML(ch.meta[0]) + '</span><span>' + metaHTML(ch.meta[1]) + '</span>';
-    if(aboutActions){
-      aboutActions.innerHTML = '';
-      if(ch.done){
-        var undoBtn = document.createElement('div');
-        undoBtn.className = 'about-btn undo';
-        undoBtn.textContent = 'Deshacer';
-        undoBtn.addEventListener('click', function(){ undoChallenge(idx); });
-        aboutActions.appendChild(undoBtn);
-      }
-    }
-    aboutChallenge.classList.add('open');
-    renderPills();
-  }
-  function closeAbout(){
-    openAboutIdx = -1;
-    if(aboutChallenge) aboutChallenge.classList.remove('open');
-    renderPills();
-  }
-
-  function updateOrbe(ch){
-    // Expone la misión actual del orbe al motor de envoltura del hero (buildProtoDesc).
-    if(ch && window.LXY){ try { window.LXY.currentIdx = ch.idx; } catch(e){} }
-    if(isComplete || !orbe || !ch) return;
-    var colors = GROUP_COLORS_ORB[ch.group] || GROUP_COLORS_ORB.vitalidad;
-    orbe.style.setProperty('--orbe-bg', colors.bg);
-    orbe.style.setProperty('--orbe-stroke', colors.color);
-    orbe.style.setProperty('--orbe-stroke-soft', colors.soft);
-    orbe.style.setProperty('--orbe-icon-color', colors.icon);
-    orbe.style.setProperty('--orbe-inset-glow', colors.insetGlow);
-    if(orbeStage){
-      orbeStage.style.setProperty('--orbe-halo', colors.halo);
-      orbeStage.style.setProperty('--orbe-stroke', colors.color);
-      orbeStage.style.setProperty('--orbe-stroke-soft', colors.soft);
-    }
-    document.documentElement.style.setProperty('--orbe-stroke', colors.color);
-    document.documentElement.style.setProperty('--orbe-stroke-soft', colors.soft);
-    orbe.style.background = colors.bg;
-    orbe.style.boxShadow = 'inset 0 0 24px ' + colors.insetGlow + ',inset 0 1px 1px rgba(255,255,255,.12),0 8px 22px rgba(0,0,0,.32),0 14px 40px rgba(0,0,0,.20),0 0 7px ' + colors.color;
-    // Propagar el color al sistema de refracción de la card con opacidad sutil
-    var protoCard = document.querySelector('.proto-card');
-    if(protoCard){
-      // El color del orbe (.color) viene con opacidad alta. Lo convertimos a versión muy sutil para la refracción.
-      var refractColor = colors.color.replace(/rgba?\(([^,]+),([^,]+),([^,]+)[^)]*\)/, 'rgba($1,$2,$3,.05)');
-      protoCard.style.setProperty('--card-refract-color', refractColor);
-    }
-    if(iconWrap) iconWrap.classList.add('fading');
-    if(orbeText) orbeText.classList.add('fading');
-    setTimeout(function(){
-      var newIcon = ch.icon.replace('<svg ', '<svg class="orbe-icon" id="orbeIcon" ');
-      if(iconWrap) iconWrap.innerHTML = newIcon;
-      if(orbeName) orbeName.textContent = ch.text;
-      if(orbeMeta) orbeMeta.innerHTML = '<span>' + metaHTML(ch.meta[0]) + '</span><span>' + metaHTML(ch.meta[1]) + '</span>';
-      if(iconWrap) iconWrap.classList.remove('fading');
-      if(orbeText) orbeText.classList.remove('fading');
-    }, 350);
-  }
-
-  // ===== Confetti / pulse (usados por togglePill via __orbeConfettiAt) =====
+  // ===== Confetti (compartido con confetti() legacy via window.__orbeConfettiAt) =====
   function confettiAt(el, count, dist){
     if(!el) return;
     count = count || 10; dist = dist || 40;
@@ -6160,424 +5657,220 @@ function celebrate(){
       setTimeout(function(el){el.remove()}, 650, d);
     }
   }
-  function pulseOrbe(){
-    if(!orbe) return;
-    orbe.style.transform = 'scale(1.12)';
-    setTimeout(function(){orbe.style.transform = ''}, 200);
-  }
-  // Exponer para que la confetti() legacy del Home dispare en el orbe
-  window.__orbeConfettiAt = function(el){ confettiAt(el || orbe); };
+  window.__orbeConfettiAt = function(el){ confettiAt(el); };
 
-  // ===== Pills collapsible (al completar todo) =====
-  function collapsePillsForComplete(){
-    if(!pillsShell || !pillsDivider) return;
-    var currentHeight = pillsShell.offsetHeight;
-    pillsShell.style.height = currentHeight + 'px';
-    pillsShell.classList.add('collapsible');
-    pillsShell.offsetHeight;
-    pillsShell.style.height = '0px';
-    pillsDivider.classList.add('show');
-  }
-  function expandPillsAfterComplete(){
-    if(!pillsShell || !pillsDivider || !pillsExpand) return;
-    pillsShell.classList.remove('collapsible');
-    pillsShell.style.height = '';
-    pillsDivider.classList.remove('show');
-    pillsExpand.classList.remove('open');
-    // Limpiar el flag para que el about vuelva a su comportamiento normal
-    if(protoCard) protoCard.classList.remove('pills-expanded');
-  }
-  function togglePillsCollapsible(){
-    if(!pillsShell || !pillsExpand) return;
-    if(!pillsShell.classList.contains('collapsible')) return;
-    var isOpen = pillsExpand.classList.contains('open');
-    if(!isOpen){
-      pillsShell.classList.add('open');
-      pillsWrap.style.visibility = 'visible';
-      var targetHeight = pillsWrap.offsetHeight + 4;
-      pillsShell.style.height = targetHeight + 'px';
-      pillsExpand.classList.add('open');
-      // Marcar el protoCard para liberar el about-challenge
-      if(protoCard) protoCard.classList.add('pills-expanded');
-      setTimeout(function(){
-        if(pillsExpand.classList.contains('open')){
-          pillsShell.style.height = 'auto';
-        }
-      }, 340);
-    } else {
-      pillsShell.classList.remove('open');
-      var currentHeight = pillsWrap.offsetHeight + 4;
-      pillsShell.style.height = currentHeight + 'px';
-      pillsShell.offsetHeight;
-      pillsShell.style.height = '0px';
-      pillsExpand.classList.remove('open');
-      // Quitar la liberación: about vuelve a estar colapsado con las pills
-      if(protoCard) protoCard.classList.remove('pills-expanded');
-      // Si había un about abierto, cerrarlo también
-      if(openAboutIdx !== -1) closeAbout();
-      // BUG FIX: NO volver a 'auto' al cerrar. El shell debe permanecer en 0px.
-      // (antes había un setTimeout que ponía 'auto' y hacía aparecer el espacio vacío)
-    }
-  }
-  if(pillsExpand) pillsExpand.addEventListener('click', togglePillsCollapsible);
+  /* ---- las seis cards, creadas una sola vez ---- */
+  var cardsB = [], cardCierre = null, idxB = 0, iniciado = false;
 
-  // ===== Ceremonia de completado =====
-  var ceremonyRAF = null;
-  var ceremonyData = null;
+  function lista(){
+    var arr = cardsB.slice();
+    if(CHALLENGES.every(function(c){ return c.done; })) arr.push(cardCierre);
+    return arr;
+  }
+  function hecha(idx){ return !!tChallengeDone[idx]; }
 
-  function triggerCompletionCeremony(){
-    isComplete = true;
-    // Cerrar about-challenge si estaba abierto — el espacio se reasigna al trofeo + pills colapsadas
-    if(openAboutIdx !== -1) closeAbout();
-    if(orbe){ orbe.style.background = ''; orbe.style.boxShadow = ''; }
-    collapsePillsForComplete();
-
-    if(!satellitesContainer) return;
-    var satEls = Array.prototype.slice.call(satellitesContainer.querySelectorAll('.satellite-orbit'));
-    satEls.forEach(function(satEl){
-      satEl.classList.remove('appearing','placed');
-      satEl.style.transition = '';
+  var PASO = [0, 17, 29], ESCALA = [1, .965, .93], OPACO = [1, .5, .26];
+  function colocar(){
+    var arr = lista();
+    if(idxB > arr.length - 1) idxB = arr.length - 1;
+    if(idxB < 0) idxB = 0;
+    arr.forEach(function(el, i){
+      var o = i - idxB, a = Math.min(Math.abs(o), 2), signo = o < 0 ? -1 : 1;
+      el.style.display = '';
+      el.style.transform = 'translateX(' + (signo * PASO[a]) + 'px) scale(' + ESCALA[a] + ')';
+      el.style.opacity = Math.abs(o) > 2 ? 0 : OPACO[a];
+      el.style.zIndex = 20 - Math.abs(o);
+      el.classList.toggle('frente', o === 0);
     });
-    satellitesContainer.offsetHeight;
+    if(arr.indexOf(cardCierre) === -1){ cardCierre.style.display = 'none'; cardCierre.classList.remove('frente'); }
+    altoStage();
+  }
+  function altoStage(){
     requestAnimationFrame(function(){
-      requestAnimationFrame(function(){ startCeremonyJS(satEls); });
+      var frente = stageB.querySelector('.b-card.frente');
+      stageB.style.height = (frente ? frente.offsetHeight + 36 : 194) + 'px';
     });
   }
-  function startCeremonyJS(satEls){
-    var satellites = satEls.map(function(satEl, i){
-      var startDeg = parseFloat(satEl.style.getPropertyValue('--start')) || 0;
-      var computedTransform = getComputedStyle(satEl).transform;
-      var currentAngle = startDeg;
-      if(computedTransform && computedTransform !== 'none'){
-        var matrix = computedTransform.match(/matrix\(([^)]+)\)/);
-        if(matrix){
-          var values = matrix[1].split(',').map(function(v){ return parseFloat(v.trim()); });
-          var ex = values[4], ey = values[5];
-          if(Math.abs(ex) > 0.5 || Math.abs(ey) > 0.5){
-            currentAngle = Math.atan2(ey, ex) * 180 / Math.PI;
-          }
-        }
-      }
-      satEl.classList.add('js-driven');
-      return {
-        el: satEl, starEl: satEl.querySelector('.satellite-star'),
-        currentAngle: currentAngle, state: 'orbiting',
-        enterStartTime: 0, enterStartX: 0, enterStartY: 0,
-        /* Antes: 1500 + i*600. Con seis satelites el ultimo recien entraba a
-           los 4,5 s y la ceremonia entera duraba 5,3 s. La cadena se lee
-           igual de bien tres veces mas rapido. */
-        enterDelay: 600 + i * 200
-      };
-    });
-    ceremonyData = {
-      satellites: satellites, startTime: performance.now(),
-      radius: ORBIT_RADIUS,
-      initialSpeed: 360 / ORBIT_DURATION, finalSpeed: 360 / 3.5,
-      accelDuration: 700
-    };
-    ceremonyTick();
+  function animarAlto(f){
+    var actual = f.offsetHeight;
+    f.style.height = 'auto';
+    var destino = f.offsetHeight;
+    f.style.height = actual + 'px';
+    f.offsetHeight;
+    f.style.height = destino + 'px';
+    setTimeout(altoStage, 420);
   }
-  function ceremonyTick(){
-    if(!ceremonyData) return;
-    var now = performance.now();
-    var elapsed = now - ceremonyData.startTime;
-    var lastFrame = ceremonyTick.lastFrame || now;
-    var dt = (now - lastFrame) / 1000;
-    ceremonyTick.lastFrame = now;
 
-    var t = Math.min(elapsed / ceremonyData.accelDuration, 1);
-    var ease = t < 1 ? 1 - Math.pow(1 - t, 3) : 1;
-    var currentSpeed = ceremonyData.initialSpeed + (ceremonyData.finalSpeed - ceremonyData.initialSpeed) * ease;
+  function pintarCard(el, g){
+    el.style.setProperty('--gc', GC[g.group] || GC.vitalidad);
+    el.querySelector('.b-ico').innerHTML = g.icon;
+    el.querySelector('.b-nom').textContent = g.text;
+    el.querySelector('.b-linea').textContent = g.linea;
+    el.querySelector('.b-globo .txt').textContent = g.detail;
+    var check = el.querySelector('.b-check'), meta = el.querySelector('.b-meta');
+    var done = hecha(g.idx);
+    el.classList.toggle('hecha', done);
+    check.innerHTML = done ? DESHACER : CHECK;
+    meta.textContent = done ? 'Hecho' : (g.meta ? g.meta + ' · ' : '') + etiqueta(g.group);
+  }
 
-    var allEntered = true;
-    ceremonyData.satellites.forEach(function(sat){
-      if(sat.state === 'orbiting'){
-        sat.currentAngle += currentSpeed * dt;
-        var rad = sat.currentAngle * Math.PI / 180;
-        var x = Math.cos(rad) * ceremonyData.radius;
-        var y = Math.sin(rad) * ceremonyData.radius;
-        sat.el.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
-        if(elapsed >= sat.enterDelay){
-          sat.state = 'entering';
-          sat.enterStartTime = now;
-          sat.enterStartX = x; sat.enterStartY = y;
-        } else { allEntered = false; }
-      } else if(sat.state === 'entering'){
-        var enterT = (now - sat.enterStartTime) / 450;
-        if(enterT >= 1){
-          sat.el.style.transform = 'translate(0px, 0px)';
-          if(sat.starEl){
-            sat.starEl.style.transition = 'opacity .4s';
-            sat.starEl.style.opacity = '0';
-          }
-          sat.state = 'done';
-        } else {
-          var k = 1 - Math.pow(1 - enterT, 3);
-          var x2 = sat.enterStartX * (1 - k);
-          var y2 = sat.enterStartY * (1 - k);
-          sat.el.style.transform = 'translate(' + x2 + 'px, ' + y2 + 'px)';
-          allEntered = false;
-        }
-      }
+  function crearCard(g){
+    var el = document.createElement('div');
+    el.className = 'b-card';
+    el.dataset.idx = g.idx;
+    el.innerHTML =
+      '<div class="b-top"><div class="b-ico"></div></div>' +
+      '<div class="b-fila"><div>' +
+        '<div class="b-nom"></div>' +
+        '<div class="b-meta"></div>' +
+      '</div><div class="b-check"></div></div>' +
+      '<div class="b-pie"><div class="b-goco">' + CARA + '</div>' +
+        '<div class="b-linea"></div></div>' +
+      '<div class="b-globo"><div class="txt"></div></div>';
+    pintarCard(el, g);
+    armar(el);
+    return el;
+  }
+
+  // Todo lo que hace una card cuando le toca estar al frente
+  function armar(el){
+    var check = el.querySelector('.b-check');
+
+    // la carita y la card entera abren el globo. No compromete nada.
+    el.addEventListener('click', function(){
+      if(el.dataset.arrastro === '1') return;
+      el.classList.toggle('abierta');
+      animarAlto(el);
     });
 
-    var allDone = ceremonyData.satellites.every(function(s){ return s.state === 'done'; });
-    if(allDone){
-      // Cierre: orbe se transforma en trofeo
-      if(iconWrap) iconWrap.classList.add('hidden');
-      if(orbe){ orbe.classList.add('complete-flash'); }
-      if(orbeStage){ orbeStage.classList.add('complete-flash'); }
-      if(saturnRing) saturnRing.classList.add('complete');
-      if(protoCard) protoCard.classList.add('complete');
-      if(orbeText) orbeText.classList.add('complete');
-      if(trophyWrap) trophyWrap.classList.add('show');
-      if(protoTitle) protoTitle.textContent = '¡Día completo!';
-      if(protoDesc) protoDesc.textContent = 'Hoy te honraste. Quédate con esa sensación.';
-      if(orbeName) orbeName.textContent = 'Día completo';
+    // el check marca y desmarca via togglePill (side-effects reales: sonido,
+    // inputs del motor, cristal, GoCopilot). Marcado, la card se va a la pila
+    // de la izquierda con su tinte puesto: eso es el registro, sin barra aparte.
+    check.addEventListener('pointerdown', function(ev){ ev.stopPropagation(); });
+    check.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      var idx = +el.dataset.idx;
+      var g = CHALLENGES[idx];
+      var yaHecha = hecha(idx);
+      togglePill(idx);
+      if(yaHecha){
+        clearTimeout(el._salida);
+        reverseConfettiAt(check);
+        el.classList.remove('hecha');
+        check.innerHTML = CHECK;
+        el.querySelector('.b-meta').textContent = (g.meta ? g.meta + ' · ' : '') + etiqueta(g.group);
+        colocar();
+        return;
+      }
+      if(el.classList.contains('abierta')){ el.classList.remove('abierta'); el.style.height = ''; }
+      el.classList.add('hecha');
+      check.innerHTML = DESHACER;
+      el.querySelector('.b-meta').textContent = 'Hecho';
+      el._salida = setTimeout(function(){
+        el.style.height = '';
+        idxB = lista().indexOf(el) + 1;
+        colocar();
+      }, 1050);
+    });
 
-      setTimeout(function(){
-        if(orbe){ orbe.classList.remove('complete-flash'); orbe.classList.add('complete-steady'); }
-        if(orbeStage){ orbeStage.classList.remove('complete-flash'); orbeStage.classList.add('complete-steady'); }
-        if(trophySvg) trophySvg.classList.add('steady');
-      }, 800);
-      // Limpiar satélites
-      setTimeout(function(){
-        if(satellitesContainer) satellitesContainer.innerHTML = '';
-      }, 400);
+    arrastrar(el);
+  }
 
-      ceremonyData = null;
-      ceremonyTick.lastFrame = null;
-      return;
+  function arrastrar(el){
+    var x0 = 0, activo = false, dx = 0;
+    el.addEventListener('pointerdown', function(ev){
+      if(!el.classList.contains('frente')) return;
+      activo = true; dx = 0; x0 = ev.clientX;
+      el.dataset.arrastro = '0';
+      el.style.transition = 'none';
+      try{ el.setPointerCapture(ev.pointerId); }catch(e){}
+    });
+    el.addEventListener('pointermove', function(ev){
+      if(!activo) return;
+      dx = ev.clientX - x0;
+      if(Math.abs(dx) > 8){
+        el.dataset.arrastro = '1';
+        if(el.classList.contains('abierta')){ el.classList.remove('abierta'); el.style.height = ''; }
+      }
+      el.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx * .015) + 'deg)';
+    });
+    function soltar(){
+      if(!activo) return;
+      activo = false;
+      el.style.transition = '';
+      if(dx < -55) idxB++;
+      else if(dx > 55) idxB--;
+      colocar();
+      setTimeout(function(){ el.dataset.arrastro = '0'; }, 30);
     }
-    ceremonyRAF = requestAnimationFrame(ceremonyTick);
+    el.addEventListener('pointerup', soltar);
+    el.addEventListener('pointercancel', soltar);
   }
 
-  function exitCompleteState(){
-    isComplete = false;
-    if(ceremonyRAF){ cancelAnimationFrame(ceremonyRAF); ceremonyRAF = null; ceremonyData = null; }
-    if(iconWrap) iconWrap.classList.remove('hidden');
-    if(trophyWrap) trophyWrap.classList.remove('show');
-    if(trophySvg) trophySvg.classList.remove('steady');
-    if(orbeText) orbeText.classList.remove('complete');
-    if(protoCard) protoCard.classList.remove('complete');
-    if(orbe) orbe.classList.remove('complete-flash','complete-steady');
-    if(orbeStage) orbeStage.classList.remove('complete-flash','complete-steady');
-    if(saturnRing) saturnRing.classList.remove('complete');
-    clearAllSatellites();
-    expandPillsAfterComplete();
-    setTimeout(function(){
-      var doneChallenges = CHALLENGES.filter(function(c){ return c.done; });
-      doneChallenges.forEach(function(ch, i){
-        setTimeout(function(){ activateSatellite(i, ch.group); }, i * 150);
+  // Repinta la card del cierre (la unica pieza de texto libre que no viene del motor)
+  function pintarCierre(){
+    cardCierre.querySelector('.txt').innerHTML = '<b>Están los seis.</b>El día queda guardado en un cristal.';
+  }
+
+  function render(){
+    var firstNotDone = buildChallenges();
+    if(!iniciado){
+      CHALLENGES.forEach(function(g){
+        var el = crearCard(g);
+        cardsB.push(el);
+        stageB.appendChild(el);
       });
-    }, 400);
+      cardCierre = document.createElement('div');
+      cardCierre.className = 'b-card b-cierre';
+      cardCierre.innerHTML = '<div class="gema">' + GEMA + '</div><div class="txt"></div>';
+      pintarCierre();
+      stageB.appendChild(cardCierre);
+      arrastrar(cardCierre);
+      idxB = firstNotDone === -1 ? 0 : firstNotDone;
+      iniciado = true;
+    } else {
+      CHALLENGES.forEach(function(g, i){ pintarCard(cardsB[i], g); });
+    }
+    // Color de refracción de la card, con la del gesto actual (o el primero si ya esta todo hecho)
+    var actual = CHALLENGES[firstNotDone === -1 ? 0 : firstNotDone];
+    if(actual && window.LXY){ try{ window.LXY.currentIdx = actual.idx; }catch(e){} }
+    var protoCard = document.querySelector('.proto-card');
+    if(protoCard){
+      protoCard.classList.toggle('complete', firstNotDone === -1);
+      if(actual) protoCard.style.setProperty('--card-refract-color', 'rgba(' + (GC[actual.group] || GC.vitalidad) + ',.05)');
+    }
+    colocar();
   }
 
-  // ===== Acciones que conectan al togglePill del Home =====
-  function completeCurrentChallenge(){
-    if(isComplete) return;
-    var currentIdx = CHALLENGES.findIndex(function(c){ return c.current; });
-    if(currentIdx === -1){
-      // Si no hay current (todos done o estado raro), buscamos el primer no-done
-      for(var i = 0; i < CHALLENGES.length; i++){
-        if(!CHALLENGES[i].done){ currentIdx = i; break; }
-      }
-    }
-    if(currentIdx === -1) return;
-    // Disparar la lógica del Home (sonidos, LXY, GoCopilot, updateBar, celebrate si es el sexto)
-    togglePill(currentIdx);
-    // Visual del orbe: marcar done localmente, mover al siguiente, animar satélite
-    var ch = CHALLENGES[currentIdx];
-    ch.done = true; ch.current = false;
-    var doneCount = CHALLENGES.filter(function(c){ return c.done; }).length;
-    var starIdx = doneCount - 1;
-    if(starIdx >= 0 && starIdx < 6) activateSatellite(starIdx, ch.group);
-    var nextIdx = -1;
-    for(var i = 0; i < CHALLENGES.length; i++){ if(!CHALLENGES[i].done){ nextIdx = i; break; } }
-    if(nextIdx !== -1) CHALLENGES[nextIdx].current = true;
-    updateSaturnRing();
-    confettiAt(orbe);
-    pulseOrbe();
-    renderPills();
-    if(openAboutIdx === currentIdx) openAbout(currentIdx);
-    var allDone = CHALLENGES.every(function(c){ return c.done; });
-    if(allDone){
-      setTimeout(triggerCompletionCeremony, 800);
-    } else if(nextIdx !== -1){
-      setTimeout(function(){ updateOrbe(CHALLENGES[nextIdx]); }, 400);
+  window.LXY_proto.refresh = render;
+
+  // Estrellas quietas de fondo de la card (no titilan — ver comentario junto a .card-star)
+  function buildCardStars(){
+    var cs = document.getElementById('cardStars');
+    if(!cs) return;
+    cs.innerHTML = '';
+    for(var i = 0; i < 22; i++){
+      var s = document.createElement('div');
+      s.className = 'card-star' + (Math.random() < 0.15 ? ' bigger' : '');
+      s.style.left = (Math.random()*100) + '%';
+      s.style.top = (Math.random()*100) + '%';
+      cs.appendChild(s);
     }
   }
-
-  function undoChallenge(idx){
-    var ch = CHALLENGES[idx];
-    if(!ch || !ch.done) return;
-    if(isComplete){
-      // Sale del estado completo y revierte
-      ch.done = false;
-      CHALLENGES.forEach(function(c){ c.current = false; });
-      ch.current = true;
-      togglePill(idx); // revierte en el Home
-      exitCompleteState();
-      setTimeout(function(){ updateOrbe(ch); }, 400);
-      updateSaturnRing();
-      renderPills();
-      if(openAboutIdx === idx) openAbout(idx);
-      return;
-    }
-    ch.done = false;
-    CHALLENGES.forEach(function(c){ c.current = false; });
-    ch.current = true;
-    togglePill(idx); // revierte en el Home
-    updateOrbe(ch);
-    var doneCount = CHALLENGES.filter(function(c){ return c.done; }).length;
-    deactivateSatellite(doneCount); // el último satélite que estaba activo
-    updateSaturnRing();
-    reverseConfettiAt(orbe);
-    renderPills();
-    if(openAboutIdx === idx) openAbout(idx);
-  }
-
-  function undoLastCompleted(){
-    var lastDoneIdx = -1;
-    for(var i = CHALLENGES.length - 1; i >= 0; i--){
-      if(CHALLENGES[i].done){ lastDoneIdx = i; break; }
-    }
-    if(lastDoneIdx !== -1) undoChallenge(lastDoneIdx);
-  }
-
-  // ===== Eventos del orbe (click = completar; long-press = deshacer último) =====
-  if(orbe){
-    var orbeLpTimer = null, orbeLpFired = false;
-    orbe.addEventListener('pointerdown', function(){
-      orbeLpFired = false;
-      orbe.classList.add('lp-active');
-      orbeLpTimer = setTimeout(function(){
-        orbeLpFired = true;
-        orbe.classList.remove('lp-active');
-        undoLastCompleted();
-      }, 600);
-    });
-    orbe.addEventListener('pointerup', function(){
-      clearTimeout(orbeLpTimer);
-      orbe.classList.remove('lp-active');
-      if(!orbeLpFired && !isComplete) completeCurrentChallenge();
-    });
-    orbe.addEventListener('pointerleave', function(){ clearTimeout(orbeLpTimer); orbe.classList.remove('lp-active'); });
-    orbe.addEventListener('pointercancel', function(){ clearTimeout(orbeLpTimer); orbe.classList.remove('lp-active'); });
-  }
-
-  // ===== Chevron de detalle (texto largo + lista de challenges) =====
-  var protoExpand = document.getElementById('protoExpand');
-  var protoDetailOuter = document.getElementById('protoDetailOuter');
-  var protoDetailInner = document.getElementById('protoDetailInner');
-  if(protoExpand && protoDetailOuter && protoDetailInner){
-    protoExpand.addEventListener('click', function(){
-      var willOpen = !protoExpand.classList.contains('open');
-      // Disparar la generación de la narrativa larga si LXY está disponible
-      if(willOpen && window.LXY && window.LXY.updateProtocolNarrative){
-        window.LXY.updateProtocolNarrative();
-      }
-      var isOpen = protoExpand.classList.contains('open');
-      if(isOpen){
-        var currentHeight = protoDetailInner.offsetHeight;
-        protoDetailOuter.style.height = currentHeight + 'px';
-        protoDetailOuter.offsetHeight;
-        protoDetailOuter.style.height = '0px';
-        protoDetailOuter.classList.remove('open');
-        protoExpand.classList.remove('open');
-      } else {
-        protoDetailOuter.classList.add('open');
-        var targetHeight = protoDetailInner.offsetHeight;
-        protoDetailOuter.style.height = targetHeight + 'px';
-        protoExpand.classList.add('open');
-        setTimeout(function(){
-          if(protoExpand.classList.contains('open')){
-            protoDetailOuter.style.height = 'auto';
-          }
-        }, 500);
-      }
-    });
-  }
-
-  // ===== Refresh expuesto al motor LXY =====
-  // Reconstruye CHALLENGES desde pillData/challengeDetails y re-renderiza pills + orbe.
-  // También re-evalúa estado complete por si tChallengeDone cambió externamente.
-  window.LXY_proto.refresh = function(){
-    var wasComplete = isComplete;
-    var allDoneNow = tChallengeDone.every(function(d){ return !!d; });
-
-    // Si estaba complete pero ahora ya no, salir del estado complete
-    if(wasComplete && !allDoneNow){
-      // Salida silenciosa (sin re-animar entrada de satélites — eso lo maneja el render abajo)
-      isComplete = false;
-      if(ceremonyRAF){ cancelAnimationFrame(ceremonyRAF); ceremonyRAF = null; ceremonyData = null; }
-      if(iconWrap) iconWrap.classList.remove('hidden');
-      if(trophyWrap) trophyWrap.classList.remove('show');
-      if(trophySvg) trophySvg.classList.remove('steady');
-      if(orbeText) orbeText.classList.remove('complete');
-      if(protoCard) protoCard.classList.remove('complete');
-      if(orbe) orbe.classList.remove('complete-flash','complete-steady');
-      if(orbeStage) orbeStage.classList.remove('complete-flash','complete-steady');
-      if(saturnRing) saturnRing.classList.remove('complete');
-      expandPillsAfterComplete();
-    }
-
-    buildChallengesFromHome();
-    // Reset visual de satélites: limpiar y reactivar los que están done
-    clearAllSatellites();
-    var doneChallenges = CHALLENGES.filter(function(c){ return c.done; });
-    doneChallenges.forEach(function(ch, i){
-      // Re-mapear: índice satélite = orden de done (no idx absoluto)
-      setTimeout(function(){ activateSatellite(i, ch.group); }, 200 + i * 200);
-    });
-    updateSaturnRing();
-    renderPills();
-    var current = CHALLENGES.find(function(c){ return c.current; });
-    if(current && !isComplete) updateOrbe(current);
-    // Si ahora todos están done y no estábamos en complete, dispara la ceremonia
-    if(allDoneNow && !wasComplete){
-      if(openAboutIdx !== -1) closeAbout();
-      setTimeout(triggerCompletionCeremony, 800);
-    }
-    // Sincroniza dataset.idx del auraCenter compatible
-    var auraCenterEl = document.getElementById('auraCenter');
-    if(auraCenterEl && current) auraCenterEl.dataset.idx = current.idx;
-  };
 
   // ===== Init =====
   buildCardStars();
-  buildSaturnRing();
-  buildChallengesFromHome();
-  renderPills();
-  updateSaturnRing();
-  // Animación inicial: si hay challenges done, agregar satélites con stagger
-  var initDoneChallenges = CHALLENGES.filter(function(c){ return c.done; });
-  initDoneChallenges.forEach(function(ch, i){
-    setTimeout(function(){ activateSatellite(i, ch.group); }, 200 + i * 250);
-  });
-  var initialCh = CHALLENGES.find(function(c){ return c.current; });
-  if(initialCh) updateOrbe(initialCh);
-
-  // Si todos ya están done en init (caso raro), entrar a estado complete sin ceremonia animada
+  render();
+  // Si el dia ya estaba completo al abrir (caso comun: se completo antes y
+  // se reabre la app), el titulo lo dice sin repetir la ceremonia.
   if(CHALLENGES.every(function(c){ return c.done; })){
-    isComplete = true;
-    if(openAboutIdx !== -1) closeAbout();
-    if(iconWrap) iconWrap.classList.add('hidden');
-    if(trophyWrap) trophyWrap.classList.add('show');
-    if(trophySvg) trophySvg.classList.add('steady');
-    if(orbe) orbe.classList.add('complete-steady');
-    if(orbeStage) orbeStage.classList.add('complete-steady');
-    if(saturnRing) saturnRing.classList.add('complete');
-    if(protoCard) protoCard.classList.add('complete');
-    if(orbeText) orbeText.classList.add('complete');
-    if(orbeName) orbeName.textContent = 'Día completo';
+    var protoTitle = document.getElementById('protoTitle'), protoDesc = document.getElementById('protoDesc');
     if(protoTitle) protoTitle.textContent = '¡Día completo!';
     if(protoDesc) protoDesc.textContent = 'Hoy te honraste. Quédate con esa sensación.';
-    collapsePillsForComplete();
   }
 })();
 // ============================================================================
-// Fin del bloque ORBE v15
+// Fin del bloque MAZO
 // ============================================================================
 
 // (Easter egg msg-orb eliminado: ya no hay card del Copilot)
@@ -9276,7 +8569,7 @@ window.addEventListener('deviceorientation',function(e){
     return choice;
   }
 
-  // Misión actual del orbe (la que estás por hacer). window.LXY.currentIdx lo setea updateOrbe;
+  // Misión actual del mazo (la que estás por hacer). window.LXY.currentIdx lo setea el render del mazo;
   // en el primer render aún no existe → cae al top del protocolo (challenges[0]), que es la misma.
   function currentMission(){
     var list = (userState && userState.challenges) ? userState.challenges : [];
@@ -9491,7 +8784,10 @@ window.addEventListener('deviceorientation',function(e){
     }
 
     saveProtoRecent(recent);
-    _wrapCache[clave] = { text: pill.toUpperCase(), detail: s1 + ' ' + s2 + s3 };
+    // frame = el encuadre solo (la linea corta del pie del mazo); why = el
+    // porque + contexto solo (el texto del globo). detail queda igual que
+    // siempre (frame+why concatenados) para quien todavia lo lea entero.
+    _wrapCache[clave] = { text: pill.toUpperCase(), frame: s1, why: (s2 + s3).trim(), detail: s1 + ' ' + s2 + s3 };
     guardarEnvoltura();
     return _wrapCache[clave];
   }
@@ -9918,7 +9214,7 @@ window.addEventListener('deviceorientation',function(e){
       // La envoltura sale del motor, no del string congelado del pool.
       var env = buildChallengeWrap(ch);
       pillData[i] = { text: env.text, color: ch.color };
-      challengeDetails[i] = { text: env.detail, meta: ch.meta };
+      challengeDetails[i] = { text: env.detail, meta: ch.meta, frame: env.frame, why: env.why };
       if(colors) colors[i] = ch.color;
     }
     // Refrescar el orbe
