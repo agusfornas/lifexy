@@ -62,8 +62,8 @@ window.lxyFuente = function(k){
    El mismo número va en CACHE_VERSION de sw.js: así cada build estrena
    cache y el teléfono nunca puede servirte un HTML viejo.
    ============================================================ */
-window.LXY_BUILD    = 'Alpha 0.0.3.2';
-window.LXY_BUILD_TS = '24/09/2026 · 08:45';
+window.LXY_BUILD    = 'Alpha 0.0.3.3';
+window.LXY_BUILD_TS = '24/09/2026 · 09:20';
 
 (function(){
   var povPrevio = '', povDesde = 0;
@@ -908,7 +908,7 @@ body.chat-open .menu-trigger,body.chat-open .menu-item,body.chat-open .menu-over
    tinte de grupo puesto — eso es el registro del dia, sin barra
    de progreso aparte.
    ============================================================ */
-.b-stage{position:relative;height:194px;margin:16px -17px 10px;transition:height .42s cubic-bezier(.33,0,.2,1)}
+.b-stage{position:relative;height:178px;margin:0 -17px;transition:height .42s cubic-bezier(.33,0,.2,1)}
 .b-card{position:absolute;left:17px;right:17px;top:0;min-height:158px;border-radius:20px;background:rgba(31,34,54,.90);
   padding:16px 18px 18px;display:flex;flex-direction:column;overflow:hidden;
   transition:transform .42s cubic-bezier(.33,0,.2,1),opacity .42s ease,background .5s ease,height .42s cubic-bezier(.33,0,.2,1)}
@@ -987,7 +987,7 @@ body.lxy-entrada .reveal-card                         { animation-delay:.62s }
 .msg-card > .glare{position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;padding:1px;background:radial-gradient(circle 200px at var(--mx) var(--my),rgba(255,255,255,.5),rgba(255,255,255,0) 60%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;opacity:var(--glare-op);transition:opacity .5s ease;z-index:3}
 
 /* ===== STATS CARROUSEL ===== */
-.stats-wrap{width:100%;position:relative;margin:-10px 0 -10px;contain:layout style}   /* la entrada la hace cada .stat-card */
+.stats-wrap{width:100%;position:relative;contain:layout style}   /* la entrada la hace cada .stat-card */
 .stats-scroll{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;padding:2px 0;margin:0;scrollbar-width:none}
 .stats-scroll::-webkit-scrollbar{display:none}
 .ring-item{flex:0 0 calc((100% - 16px) / 3);scroll-snap-align:start;display:flex}
@@ -1304,11 +1304,19 @@ body.goco-bubble-open .goco-bubble{
   background:rgba(44,48,68,.96);
   padding:13px 15px;
   font-size:13.5px; line-height:1.45; color:rgba(240,245,255,.92); letter-spacing:-.1px;
-  opacity:0; transform:translateY(12px) scale(.94); transform-origin:100% 100%;
+  opacity:0; transform:scale(.28);     /* nace en el robot: el origen lo pone el JS */
   pointer-events:none;
-  transition:opacity .35s ease, transform .42s cubic-bezier(.34,1.4,.64,1);
+  transition:opacity .3s ease, transform .42s cubic-bezier(.33,0,.2,1);
 }
 .goco-flash.show{ opacity:1; transform:none }
+/* La punta apunta al robotito de la barra: --punta-x lo calcula el JS con la
+   posicion real del tab, asi no depende de cuantas pestañas tenga la barra. */
+.goco-flash::after{
+  content:''; position:absolute; bottom:-8px; left:var(--punta-x, 80%);
+  width:16px; height:10px; margin-left:-8px;
+  background:rgba(44,48,68,.96);
+  clip-path:polygon(0 0, 100% 0, 50% 100%);
+}
 
 .goco-bubble{
   position:fixed;
@@ -5587,7 +5595,7 @@ function celebrate(){
   function altoStage(){
     requestAnimationFrame(function(){
       var frente = stageB.querySelector('.b-card.frente');
-      stageB.style.height = (frente ? frente.offsetHeight + 20 : 178) + 'px';
+      stageB.style.height = (frente ? frente.offsetHeight : 178) + 'px';
     });
   }
   function animarAlto(f){
@@ -5600,7 +5608,7 @@ function celebrate(){
     /* El escenario acompaña EN EL MISMO MOMENTO. Antes se llamaba a los 420 ms,
        o sea cuando la card ya habia terminado de abrirse: la card crecia primero
        y el resto del Home bajaba despues. Eso era el destiempo. */
-    stageB.style.height = (destino + 20) + 'px';
+    stageB.style.height = destino + 'px';
   }
 
   function pintarCard(el, g){
@@ -6442,6 +6450,30 @@ window.addEventListener('deviceorientation',function(e){
     }, 1600);
   }
 
+  /* El globo tiene que SALIR del robot, no aparecer en el aire: el origen de la
+     escala se pone sobre la carita de la barra —posicion real, medida— y la
+     punta del globo apunta ahi. Nace chiquito en el robot y crece hasta su
+     lugar. */
+  function anclarEnElRobot(el){
+    var tab = document.querySelector('.lxy-nav-item[data-nav="goco"]');
+    if(!tab) return;
+    var r = tab.getBoundingClientRect();
+    /* Se mide SIN la transformacion: el globo esta en scale(.28) esperando, y
+       getBoundingClientRect() devuelve la caja ya escalada. Con la transicion
+       apagada para que devolverla no se vea. */
+    el.style.transition = 'none';
+    el.style.transform = 'none';
+    var f = el.getBoundingClientRect();
+    el.style.transform = '';
+    el.offsetHeight;
+    el.style.transition = '';
+    if(!f.width) return;
+    var ox = (r.left + r.width / 2) - f.left;
+    var oy = (r.top + r.height / 2) - f.top;
+    el.style.transformOrigin = ox + 'px ' + oy + 'px';
+    el.style.setProperty('--punta-x', Math.max(14, Math.min(f.width - 14, ox)) + 'px');
+  }
+
   /* La burbuja liviana: aparece, se queda unos segundos y se va. Si la pesada
      esta abierta no interrumpe — una voz a la vez. */
   window.__gocoFlash = (function(){
@@ -6453,6 +6485,7 @@ window.addEventListener('deviceorientation',function(e){
       clearTimeout(flashTimer);
       el.innerHTML = txt;                 // admite <b> para el titulo del saludo
       el.setAttribute('aria-hidden', 'false');
+      anclarEnElRobot(el);
       requestAnimationFrame(function(){ el.classList.add('show'); });
       flashTimer = setTimeout(function(){
         el.classList.remove('show');
@@ -8766,6 +8799,15 @@ window.addEventListener('deviceorientation',function(e){
     // --- La linea: encuadre + porque + contexto ---------------------------
     var framePool = ACTION_FRAMES[ch.id] || [ch.detail || ''];
     var s1 = pickFresh(framePool, 'frame_' + ch.id, recent);
+    /* El nombre y el encuadre salen de pools distintos pero a veces coinciden
+       casi palabra por palabra ("Apagar el ruido un momento" arriba y abajo).
+       Si pasa, se busca otra formulacion del encuadre. */
+    var norm = function(t){ return (t||'').toLowerCase().replace(/[.,;:¡!¿?]/g,'').trim(); };
+    if(framePool.length > 1 && norm(s1) === norm(pill)){
+      for(var fi = 0; fi < framePool.length; fi++){
+        if(norm(framePool[fi]) !== norm(pill)){ s1 = framePool[fi]; break; }
+      }
+    }
 
     var gKey = grupoDominante(ch);
     var area = AREA_LIFE[gKey] || 'lo que hoy pesa';
