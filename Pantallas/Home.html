@@ -62,8 +62,8 @@ window.lxyFuente = function(k){
    El mismo número va en CACHE_VERSION de sw.js: así cada build estrena
    cache y el teléfono nunca puede servirte un HTML viejo.
    ============================================================ */
-window.LXY_BUILD    = 'Alpha 0.0.3.0';
-window.LXY_BUILD_TS = '24/09/2026 · 01:20';
+window.LXY_BUILD    = 'Alpha 0.0.3.1';
+window.LXY_BUILD_TS = '24/09/2026 · 08:10';
 
 (function(){
   var povPrevio = '', povDesde = 0;
@@ -873,9 +873,18 @@ body.chat-open .menu-trigger,body.chat-open .menu-item,body.chat-open .menu-over
    mascara, refraccion de color y estrellas adentro. Se fue entera junto con el
    orbe: el bloque tiene UNA sola superficie y es la card del gesto. */
 .proto-wrap{width:100%}   /* la entrada la hace .proto-wrap entero */
-.proto-title{font-family:var(--f-display);font-size:23px;font-weight:var(--w-medium);color:var(--tx-primary);letter-spacing:-.4px;line-height:1.18;margin-bottom:7px;transition:color .8s}
-.proto-cabecera{display:flex;align-items:flex-end;gap:6px;margin-bottom:12px}
-.proto-overview{flex:1;font-family:var(--f-body);font-size:12.5px;color:rgba(200,210,230,.5);line-height:1.45;letter-spacing:.1px;font-weight:var(--w-regular)}
+
+/* ===== EL MENSAJE DEL DIA, ADENTRO DE LA BURBUJA =====
+   Misma jerarquia de siempre —titulo, el suave, el fuerte— pero dicha por el:
+   ahora vive en su burbuja y no como cartel arriba del Home. */
+.goco-dia{display:none}
+.goco-bubble.dia .goco-dia{display:block}
+.goco-bubble.dia .goco-bubble-text{display:none}
+.goco-dia .proto-title{font-family:var(--f-display);font-size:19px;font-weight:var(--w-medium);color:var(--tx-primary);letter-spacing:-.3px;line-height:1.2;margin-bottom:6px}
+.goco-dia .proto-overview{font-family:var(--f-body);font-size:12px;color:rgba(200,210,230,.5);line-height:1.45;letter-spacing:.1px;margin-bottom:8px}
+.goco-dia .proto-desc{font-family:var(--f-body);font-size:13.5px;color:rgba(232,238,252,.88);line-height:1.5}
+.proto-cabecera{display:flex;align-items:center;gap:6px;margin-top:10px}
+.proto-ciencia-et{font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(190,205,235,.42);font-weight:var(--w-medium)}
 
 .proto-expand{width:22px;height:22px;margin-bottom:-2px;border-radius:50%;background:transparent;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 22px;transition:transform .22s cubic-bezier(.33,0,.2,1),opacity .2s;-webkit-tap-highlight-color:transparent;opacity:.7}
 .proto-expand:active{opacity:1;transform:scale(.92)}
@@ -4037,6 +4046,27 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
 <div class="goco-flash" id="gocoFlash" aria-hidden="true"></div>
 
 <div class="goco-bubble" id="gocoBubble" aria-hidden="true">
+  <!-- EL MENSAJE DEL DIA — los tres textos del protocolo, con su jerarquia:
+       el titulo, el encuadre suave y el porque del gesto que tenes delante.
+       Abajo, la ciencia del foco detras del chevron. Los IDs son los mismos de
+       siempre a proposito: updateProtocolNarrative() los sigue llenando sin
+       enterarse de que se mudaron. -->
+  <div class="goco-dia" id="gocoDia">
+    <div class="proto-title" id="protoTitle">Recuperemos la energía de ayer</div>
+    <div class="proto-overview" id="protoOverview">Hoy vamos por seis gestos chicos.</div>
+    <div class="proto-desc" id="protoDesc">Anoche fue intensa y tu cuerpo todavía está recuperándose.</div>
+    <div class="proto-cabecera">
+      <div class="proto-expand" id="protoExpand">
+        <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <span class="proto-ciencia-et">por qué</span>
+    </div>
+    <div class="proto-detail-outer" id="protoDetailOuter">
+      <div class="proto-detail-inner" id="protoDetailInner">
+        <div class="proto-detail-text" id="protoExplain"></div>
+      </div>
+    </div>
+  </div>
   <div class="goco-bubble-text" id="gocoBubbleText">Aquí estamos.</div>
   <div class="goco-bubble-suggest" id="gocoBubbleSuggest" role="button" tabindex="0">¿qué puedo hacer?</div>
   <div class="goco-bubble-input-row">
@@ -4266,28 +4296,10 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
   </div>
 
   <!-- Card del Copilot eliminada — ahora es burbuja flotante (ver #gocoBurbuja al final del body) -->
-  <!-- EL HERO DEL DIA VA SOBRE EL CIELO, SIN CARD.
-       Titulo, bajada y —colgando de ella— la ciencia del foco. La unica
-       superficie del bloque es la card del gesto.
-       El tercer texto que vivia aca (.proto-desc) se fue: buildProtoDesc()
-       armaba observacion + accion + efecto de la mision actual, que son los
-       mismos tres slots que la envoltura ya parte en frame (la linea del pie,
-       al lado de la carita) y why (el globo). El hero repetia la card entera. -->
+  <!-- El hero del dia ya no vive aca: se mudo adentro de la burbuja de
+       GoCopilot (#gocoDia). Arriba no queda texto propio del Home — cabecera,
+       la card del gesto y los anillos. -->
   <div class="proto-wrap">
-    <div class="proto-title" id="protoTitle">Recuperemos la energía de ayer</div>
-    <div class="proto-cabecera">
-      <div class="proto-overview" id="protoOverview">Hoy vamos por seis gestos chicos.</div>
-      <div class="proto-expand" id="protoExpand">
-        <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
-      </div>
-    </div>
-
-    <div class="proto-detail-outer" id="protoDetailOuter">
-      <div class="proto-detail-inner" id="protoDetailInner">
-        <div class="proto-detail-text" id="protoExplain">Hoy vamos suave. Hidratación, caminatas cortas, y bloques de foco de 40 minutos.</div>
-      </div>
-    </div>
-
     <div class="b-stage" id="stageB"></div>
   </div>
 
@@ -5799,7 +5811,7 @@ trigger.addEventListener('click',function(e){
   e.stopPropagation();
   // Solo abrir burbuja si NO estamos en un swipe-up (swipe se maneja por separado)
   if(typeof window.__showGocoBubble === 'function'){
-    window.__showGocoBubble(false); // false = manual, no auto-hide
+    window.__showGocoBubble(false, 'dia'); // manual, sin auto-hide: el mensaje del dia
   }
 });
 // ===== ESTRELLAS FUGACES (modo éxtasis) =====
@@ -6336,10 +6348,19 @@ window.addEventListener('deviceorientation',function(e){
   var bubbleAutoMode = false; // true cuando aparece sola (mensaje nuevo), false si la abrió long-press
   var bubbleOpen = false;
 
-  function showBubble(autoMode){
+  function showBubble(autoMode, modo){
     if(!gocoBubble) return;
     bubbleAutoMode = !!autoMode;
     bubbleOpen = true;
+
+    /* modo 'dia' = el mensaje del protocolo (titulo + encuadre + porque + la
+       ciencia detras del chevron). Es lo que sale al tocar la carita: queda
+       fijado mientras dure el protocolo, y el protocolo dura hasta las 00:00. */
+    var esDia = (modo === 'dia');
+    gocoBubble.classList.toggle('dia', esDia);
+    if(esDia && window.LXY && window.LXY.updateProtocolNarrative){
+      try{ window.LXY.updateProtocolNarrative(); }catch(e){}
+    }
 
     // Texto de GoCopilot — usa el último observation (el que estaba en gocoText antes)
     var currentText = (typeof getCurrentObservation === 'function') ? getCurrentObservation() : null;
@@ -6347,8 +6368,8 @@ window.addEventListener('deviceorientation',function(e){
       // Fallback: tomar el último de ctx.lastShownIds
       currentText = window.__lastObservationText || 'aquí estamos.';
     }
-    gocoBubbleText.textContent = currentText;
-    gocoBubbleSuggest.textContent = pickSuggestionFor(currentText);
+    if(!esDia) gocoBubbleText.textContent = currentText;
+    gocoBubbleSuggest.textContent = esDia ? 'hablemos de esto' : pickSuggestionFor(currentText);
 
     // Limpiar input y estado de respondiendo
     gocoBubbleInput.value = '';
@@ -6393,6 +6414,30 @@ window.addEventListener('deviceorientation',function(e){
     if(bubbleHideTimer){ clearTimeout(bubbleHideTimer); bubbleHideTimer = null; }
   }
 
+  /* EL VOLADOR — la primera vez que abris la app en el dia, el te saluda con el
+     titulo y el encuadre, en la burbuja liviana. Se va solo a los 7 s y no
+     bloquea nada. Despues queda en la carita: tocandola sale el mensaje
+     completo, que es el fijado del protocolo.
+     §2.5: primera apertura del dia = frase nueva; si volves antes de 30 min,
+     la misma y sin parpadear. Aca alcanza con no repetir el saludo el mismo
+     dia — el fijado esta siempre a un toque. */
+  function saludoDelDia(){
+    var hoy = (typeof lxyToday === 'function') ? lxyToday() : new Date().toISOString().slice(0,10);
+    try{ if(localStorage.getItem('lxy_saludo_dia') === hoy) return; }catch(e){}
+    /* Los textos se leen DENTRO del timeout: el motor tarda en escribirlos y
+       leerlos antes devolvia los de fabrica del markup. */
+    setTimeout(function(){
+      if(window.LXY && window.LXY.updateProtocolNarrative){
+        try{ window.LXY.updateProtocolNarrative(); }catch(e){}
+      }
+      var t = (document.getElementById('protoTitle') || {}).textContent || '';
+      var o = (document.getElementById('protoOverview') || {}).textContent || '';
+      if(!t && !o) return;
+      try{ localStorage.setItem('lxy_saludo_dia', hoy); }catch(e){}
+      if(window.__gocoFlash) window.__gocoFlash('<b>' + t + '</b> ' + o, 7000);
+    }, 1600);
+  }
+
   /* La burbuja liviana: aparece, se queda unos segundos y se va. Si la pesada
      esta abierta no interrumpe — una voz a la vez. */
   window.__gocoFlash = (function(){
@@ -6402,7 +6447,7 @@ window.addEventListener('deviceorientation',function(e){
       if(!el || !txt) return;
       if(bubbleOpen) return;
       clearTimeout(flashTimer);
-      el.textContent = txt;
+      el.innerHTML = txt;                 // admite <b> para el titulo del saludo
       el.setAttribute('aria-hidden', 'false');
       requestAnimationFrame(function(){ el.classList.add('show'); });
       flashTimer = setTimeout(function(){
@@ -6411,6 +6456,37 @@ window.addEventListener('deviceorientation',function(e){
       }, ms || 2400);
     };
   })();
+
+  /* El chevron de la ciencia. Se habia quedado sin handler cuando el mazo
+     reemplazo al orbe: el markup seguia ahi, se veia, y no hacia nada. */
+  (function(){
+    var exp = document.getElementById('protoExpand');
+    var outer = document.getElementById('protoDetailOuter');
+    var inner = document.getElementById('protoDetailInner');
+    if(!exp || !outer || !inner) return;
+    var fila = exp.parentNode;   // toda la fila, tambien el rotulo "por que"
+    fila.addEventListener('click', function(){
+      if(exp.classList.contains('open')){
+        outer.style.height = inner.offsetHeight + 'px';
+        outer.offsetHeight;                       // fuerza el reflow antes de cerrar
+        outer.style.height = '0px';
+        outer.classList.remove('open');
+        exp.classList.remove('open');
+      } else {
+        if(window.LXY && window.LXY.updateProtocolNarrative){
+          try{ window.LXY.updateProtocolNarrative(); }catch(e){}
+        }
+        outer.classList.add('open');
+        outer.style.height = inner.offsetHeight + 'px';
+        exp.classList.add('open');
+        setTimeout(function(){
+          if(exp.classList.contains('open')) outer.style.height = 'auto';
+        }, 500);
+      }
+    });
+  })();
+
+  saludoDelDia();
 
   // Exponer funciones para el tap del trigger (sin menú radial ahora)
   window.__showGocoBubble = showBubble;
@@ -8760,8 +8836,10 @@ window.addEventListener('deviceorientation',function(e){
     var newTitle = titles ? titles[tierLabel(focusG.value)] : 'Hoy nos cuidamos';
     titleEl.textContent = newTitle;
 
-    // La descripcion del hero se fue: buildProtoDesc() arma los mismos tres
-    // slots que la card ya muestra partidos en linea del pie + globo.
+    // El texto fuerte: el porque del gesto que tenes delante. Vive en la
+    // burbuja, no arriba del Home, pero lo escribe el mismo ensamble.
+    var descEl = document.getElementById('protoDesc');
+    if(descEl) descEl.textContent = buildProtoDesc();
 
     // Visión general del día (línea fija de orientación, arriba del hero)
     var overviewEl = document.getElementById('protoOverview');
@@ -9488,7 +9566,7 @@ window.addEventListener('deviceorientation',function(e){
       if(k === 'goco'){
         // Las estrellitas SON el orbe de GoCopilot: mismo gesto que tocar el trigger
         // → abre la burbuja (no el chat directo). La navbar se aparta sola mientras esté abierta.
-        if(window.__showGocoBubble) window.__showGocoBubble(false);
+        if(window.__showGocoBubble) window.__showGocoBubble(false, 'dia');
         else if(window.__openChat) window.__openChat();
         return;
       }

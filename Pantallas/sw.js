@@ -16,7 +16,7 @@
  * podia ser de tres deploys atras. Eso era ver la app "volver a una version
  * vieja" — con los iconos de la barra viejos incluidos.
  * SUBIRLO EN CADA BUILD, junto con LXY_BUILD. */
-var CACHE_VERSION = 'lifexy-Alpha-0.0.3.0';
+var CACHE_VERSION = 'lifexy-Alpha-0.0.3.1';
 var SHELL = [
   './',
   './Home.html',
