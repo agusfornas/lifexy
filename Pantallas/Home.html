@@ -62,8 +62,8 @@ window.lxyFuente = function(k){
    El mismo número va en CACHE_VERSION de sw.js: así cada build estrena
    cache y el teléfono nunca puede servirte un HTML viejo.
    ============================================================ */
-window.LXY_BUILD    = 'Alpha 0.0.3.3';
-window.LXY_BUILD_TS = '24/09/2026 · 09:20';
+window.LXY_BUILD    = 'Alpha 0.0.3.9';
+window.LXY_BUILD_TS = '29/09/2026 · 20:49';
 
 (function(){
   var povPrevio = '', povDesde = 0;
@@ -543,7 +543,7 @@ input, textarea, [contenteditable="true"]{
 /* overscroll-behavior-y:none — sin esto el rebote de iOS arrastra el
    contenedor mas alla de su contenido y deja ver el borde de las capas de
    fondo. El tope del parallax (mas abajo) resuelve la otra mitad del corte. */
-.app{position:relative;width:100%;max-width:480px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-left:7vw;padding-right:7vw;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 104px);gap:18px;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:none}
+.app{position:relative;width:100%;max-width:480px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-left:7vw;padding-right:7vw;padding-bottom:calc(var(--nav-y) + 99px);gap:18px;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:none}
 
 /* ===== MODO ÉXTASIS (día completo) ===== */
 body.ecstasy{transition:background 2s ease}
@@ -1297,7 +1297,7 @@ body.goco-bubble-open .goco-bubble{
 .goco-flash{
   position:fixed;
   right:24px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 92px);
+  bottom: calc(var(--nav-y) + 87px);
   width: min(300px, calc(100vw - 48px));
   z-index: 9997;                      /* debajo de la burbuja del chat, encima de todo lo demas */
   border-radius:20px; border-bottom-right-radius:6px;
@@ -1321,7 +1321,7 @@ body.goco-bubble-open .goco-bubble{
 .goco-bubble{
   position:fixed;
   right:24px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 88px);
+  bottom: calc(var(--nav-y) + 83px);
   width: min(330px, calc(100vw - 48px));
   z-index: 9998;
   pointer-events:none;
@@ -2231,7 +2231,7 @@ body.lxy-quieto:not(.chat-open)  .chat-screen *{
 .pw-locked .pw-text{filter:blur(6px)}
 .pw-lock-msg{margin-top:14px;padding:14px;border-radius:var(--r-sm);background:rgba(170,150,255,.06);border:1px solid rgba(170,150,255,.16);text-align:center}
 .pw-lock-text{font-size:13px;color:rgba(220,228,245,.85);line-height:1.45;margin-bottom:10px}
-.pw-lock-cta{font-size:12px;color:rgba(180,200,255,.95);letter-spacing:.3px;font-weight:500}
+.pw-lock-cta{cursor:pointer;-webkit-tap-highlight-color:transparent;font-size:12px;color:rgba(180,200,255,.95);letter-spacing:.3px;font-weight:500}
 
 /* Share menu */
 .share-list{display:flex;flex-direction:column;gap:8px;margin-top:14px}
@@ -2244,7 +2244,7 @@ body.lxy-quieto:not(.chat-open)  .chat-screen *{
 .share-item-desc{font-size:11px;color:rgba(200,215,240,.5);margin-top:1px}
 
 /* Toast suave */
-.lxy-toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:rgba(20,22,35,.92);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.1);border-radius:var(--r-sm);padding:12px 18px;font-size:13px;color:rgba(235,240,250,.95);box-shadow:0 12px 40px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .3s,transform .4s cubic-bezier(.34,1.56,.64,1);z-index:300;letter-spacing:.2px}
+.lxy-toast{position:fixed;bottom:calc(var(--nav-y) + 85px);left:50%;transform:translateX(-50%) translateY(20px);background:rgba(20,22,35,.92);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.1);border-radius:var(--r-sm);padding:12px 18px;font-size:13px;color:rgba(235,240,250,.95);box-shadow:0 12px 40px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .3s,transform .4s cubic-bezier(.34,1.56,.64,1);z-index:300;letter-spacing:.2px}
 .lxy-toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 
 /* ========================================================================
@@ -2576,8 +2576,14 @@ body.pov-perfil .pov-edge-left{ opacity: 1; }
   --nav-icon: 27px;     /* tamaño del ícono */
   --nav-pad: 7px;       /* aire interno alrededor de los íconos */
   --nav-radius: 30px;   /* redondez de la cápsula */
-  --nav-bottom: 5px;    /* separación del borde inferior de la pantalla */
-  --nav-safe: 0px;      /* respeto al home indicator del iPhone (0 = pegada; env(safe-area-inset-bottom) = respeta el gesto) */
+  --nav-bottom: 24px;   /* aire minimo contra el borde inferior (en pantallas sin barrita de gesto) */
+  --nav-safe: env(safe-area-inset-bottom, 0px); /* la barrita del gesto del iPhone */
+  /* Altura real de la barra: nunca menos que --nav-bottom, y en iPhone 8 px
+     por encima de la barrita del gesto. Antes eran 5 px pegados al borde y la
+     barra parecia apoyada en el marco. Todo lo que flota arriba de la barra
+     (globo de GoCopilot, toast, input del chat, el final del scroll) se mide
+     desde aca, asi que subirla o bajarla es tocar solo este numero. */
+  --nav-y: max(var(--nav-bottom), calc(var(--nav-safe) + 8px));
 
   /* ===== NAVBAR · perillas de TRANSPARENCIA / CRISTAL ===== */
   --nav-tint: 22, 26, 42; /* color base del cristal (RGB) */
@@ -2626,10 +2632,7 @@ body.pov-perfil .pov-edge-left{ opacity: 1; }
 .lxy-navbar{
   position: fixed;
   left: 50%;
-  /* --nav-safe controla cuánto respeta el home indicator del iPhone.
-     0px = pegada al borde real (igual en Visor y móvil).
-     Para respetar la barrita del gesto en iPhone: poné env(safe-area-inset-bottom). */
-  bottom: calc(var(--nav-bottom) + var(--nav-safe, 0px));
+  bottom: var(--nav-y);
   transform: translateX(-50%) scale(var(--nav-scale, 1));
   transform-origin: 50% 100%;
   z-index: 9000;
@@ -2644,7 +2647,7 @@ body.pov-perfil .pov-edge-left{ opacity: 1; }
 /* La navbar es PERSISTENTE: nunca desaparece (ni con burbuja ni con chat).
    En el chat full-screen, el input se eleva para no quedar tapado por la barra. */
 body.chat-open .chat-input-wrap{
-  padding-bottom: calc(env(safe-area-inset-bottom, 8px) + 84px);
+  padding-bottom: calc(var(--nav-y) + 79px);
 }
 /* El orbe/trigger de GoCopilot se retira: su forma vive ahora como ícono de la navbar */
 .menu-trigger{ display: none !important; }
@@ -4399,7 +4402,7 @@ body.pov-mapa .pov-panel-mapa{visibility:visible}
       <div class="reveal-particles"><canvas id="revealCanvas"></canvas></div>
       <div class="reveal-text" id="revealText">Estamos mirando tus días. Pronto vamos a tener algo que contarte.</div>
       <div class="reveal-actions">
-        <div class="reveal-cta">Descubre qué significa <svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7l7 7-7 7"/></svg></div>
+        <div class="reveal-cta"><span id="revealCtaText">Descubre qué significa</span> <svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7l7 7-7 7"/></svg></div>
         <div class="reveal-share">Compartir <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></div>
       </div>
       <div class="reveal-easter" id="revealEaster"><div class="reveal-easter-text">Aquí estamos, capitán</div></div>
@@ -7336,20 +7339,20 @@ window.addEventListener('deviceorientation',function(e){
     <div class="lxy-close" onclick="LXY.closeOverlay('ovPaywall')">×</div>
     <div class="pw-icon"></div>
     <div class="pw-section">
-      <div class="pw-label">Lo que te pasa</div>
+      <div class="pw-label" id="pwQueLabel">Lo que te pasa</div>
       <div class="pw-text" id="pwQue">—</div>
     </div>
     <div class="pw-section" id="pwPorqueSection">
-      <div class="pw-label">Por qué</div>
+      <div class="pw-label" id="pwPorqueLabel">Por qué</div>
       <div class="pw-text" id="pwPorque">—</div>
     </div>
     <div class="pw-section" id="pwRecSection">
-      <div class="pw-label">Qué hacer con esto</div>
+      <div class="pw-label" id="pwRecLabel">Qué hacer con esto</div>
       <div class="pw-text" id="pwRec">—</div>
     </div>
     <div class="pw-lock-msg" id="pwLockMsg" style="display:none">
       <div class="pw-lock-text" id="pwLockText">Hay más de ti esperando.</div>
-      <div class="pw-lock-cta">Saber más →</div>
+      <div class="pw-lock-cta" id="pwLockCta">Saber más →</div>
     </div>
   </div>
 </div>
@@ -7392,7 +7395,9 @@ window.addEventListener('deviceorientation',function(e){
   // Variados a propósito para testear toda la escala visual.
   var userState = {
     name: 'Agus',
-    isPlus: false,         // Free vs Plus
+    // Arranca desde la fuente unica. Antes era false fijo: al recargar, un
+    // usuario Plus volvia a ser Free en el Home hasta tocar algo de planes.
+    isPlus: (function(){ try{ return localStorage.getItem('lxy_user_tier') === 'premium'; }catch(e){ return false; } })(),
     hasGenome: (typeof window.lxyHasGenome === 'function') ? window.lxyHasGenome() : false,
     city: 'Valencia',
 
@@ -7575,22 +7580,148 @@ window.addEventListener('deviceorientation',function(e){
       recom: 'Cinco minutos al sol antes del mediodía es suficiente. Tu cuerpo va a agradecerlo esta noche.'
     },
     {
-      id: 'cafeina_lenta', type: 'genetic', impacto: 0.95,
+      id: 'cafeina_lenta', type: 'genetic', gen: 'CYP1A2', impacto: 0.95,
       contextHour: ['afternoon','evening'],
       contextGroup: null,
-      que: 'Tu cuerpo metaboliza la cafeína 3 veces más lento que la mayoría. Solo el 8% comparte eso.',
-      porque: 'Tu variante genética CYP1A2 codifica para un metabolismo lento de la cafeína. Eso significa que un café a las 16h sigue activo en tu sangre cerca de la medianoche.',
+      /* Decia "3 veces mas lento" y "solo el 8%": el Mapa, con el mismo
+         genotipo (CYP1A2 A;C), dice 46%. Un dato de ADN inventado es lo unico
+         que no se le puede hacer a quien pago por verlo. */
+      que: 'En tu cuerpo, un café a las cuatro de la tarde sigue activo cerca de la medianoche. Tu variante de CYP1A2 lo procesa más lento que en mucha gente.',
+      porque: 'CYP1A2 es la enzima del hígado que desarma la cafeína, y tu variante la hace trabajar más despacio. El café dura más horas en tu sangre de lo que dura en quien la procesa rápido.',
       recom: 'Si tomas café, hazlo antes de las 14h. Después de esa hora, mejor té verde o nada — vas a dormir mejor.'
     },
     {
-      id: 'tension_genetica', type: 'genetic', impacto: 0.85,
+      id: 'tension_genetica', type: 'genetic', gen: 'COMT', impacto: 0.85,
       contextHour: null,
       contextGroup: 'mente',
-      que: 'Procesas el estrés con una respuesta cortisol más prolongada que el 70% de la gente.',
-      porque: 'Tu variante COMT (val/val) hace que tu cuerpo tarde más en bajar el cortisol después de un evento estresante. No es una falla — es un perfil de procesamiento.',
-      recom: 'Las pausas activas largas te sirven más que las cortas. Diez minutos de algo no-mental hacen más por ti que cinco respiraciones.'
+      // Alineada con el Mapa: COMT A;G (mixta), 49%. Antes decia val/val y 70%.
+      que: 'Tu cerebro limpia la dopamina a un ritmo intermedio: aguantas algo de presión sin perder el foco. Es la combinación de la mitad de la gente.',
+      porque: 'COMT regula cuánto dura la dopamina en la corteza. Tu variante mixta te da algo de resistencia al estrés y algo de ventaja en tareas de foco sostenido.',
+      recom: 'Tu concentración rinde mejor con presión moderada, no extrema. Busca retos, no caos.'
     }
   ];
+
+  // ============ CURIOSIDADES · el gancho a Plus de quien no cargó genoma ============
+  /* Sin genoma, la card de Hoy solo podia mostrar observaciones del telefono, y
+     esas ya las dicen el gesto y el globo de GoCopilot: la card repetia "tu vida
+     social bajo" por tercera vez. Ahora, sin genoma, la card cuenta algo que la
+     persona no sabe de si misma y que Plus le puede mostrar.
+
+     Dos clases, mitad de los dias cada una (ver elegirCuriosidad):
+       'mundo' → un dato real de poblacion + el gen que lo explica. Al azar.
+       'tuyo'  → sale de un grupo que viene bajo (value < 50). Habla de algo que
+                 a la persona le esta pasando, en general y sin vigilancia.
+     Las 'tuyo' sin gen son patrones de sus propios dias: Plus los entrega sin
+     necesidad de ADN, que es la promesa que se puede cumplir enseguida.
+
+     Regla: los numeros son reales y cada uno lleva su fuente. Nada medico ni
+     de farmacos (riesgo regulatorio, CLAUDE §5): solo rasgos de la vida diaria.
+     'enTi' es lo que va borroso en Free: dice QUE se desbloquea, no lo afirma. */
+  var CURIOSIDADES = [
+    // ---------- MUNDO ----------
+    { id:'c_lactosa', type:'curiosidad', clase:'mundo', gen:'LCT', impacto:1,
+      // MedlinePlus Genetics: ~65% de la poblacion pierde lactasa tras la infancia.
+      que:'Tu cuerpo puede seguir digiriendo la leche como en la infancia, o no. A dos de cada tres adultos del mundo ya no les pasa. Lo decide el gen LCT.',
+      porque:'Casi todos los mamíferos dejan de fabricar lactasa al terminar de mamar. En algunos humanos, una variante junto al gen LCT dejó ese interruptor encendido, y se extendió entre pueblos que criaban ganado. Por eso la proporción cambia tanto según de dónde vengan tus ancestros.',
+      enTi:'Tu variante de LCT y si tu cuerpo sigue fabricando lactasa de adulto.' },
+    { id:'c_cafeina', type:'curiosidad', clase:'mundo', gen:'CYP1A2', impacto:1,
+      // rs762551: portadores de la variante lenta ~50% (SNPedia, GWAS Catalog).
+      que:'Tu cuerpo puede tardar mucho más que otros en eliminar el café: en casi la mitad de la gente, el de media tarde sigue activo al dormir. Lo decide el gen CYP1A2.',
+      porque:'CYP1A2 es la enzima del hígado que desarma la cafeína. Una sola letra cambia su velocidad: en unos el efecto se va en pocas horas, en otros se queda buena parte de la noche.',
+      enTi:'Tu variante de CYP1A2 y hasta qué hora te conviene el último café.' },
+    { id:'c_cilantro', type:'curiosidad', clase:'mundo', gen:'OR6A2', impacto:.95,
+      // Mauer 2012 (3–21% segun ancestria) · Eriksson 2012, estudio de 23andMe.
+      que:'Si el cilantro te sabe a jabón, no es manía: puede ser un receptor del olfato, el gen OR6A2. Le pasa a entre el 3 y el 21% de la gente.',
+      porque:'La proporción cambia mucho según el origen. OR6A2 detecta los aldehídos del cilantro, que son parientes de los que tiene el jabón. No es el único factor, pero es el más estudiado.',
+      enTi:'Tu versión de OR6A2 y si eres de los que lo sienten a jabón.' },
+    { id:'c_musculo', type:'curiosidad', clase:'mundo', gen:'ACTN3', impacto:.95,
+      // R577X (rs1815739): XX en ~18% de europeos; ~1.500 millones en el mundo.
+      que:'Tu cuerpo puede no fabricar una proteína de los músculos rápidos, como una de cada cinco personas. Es el gen ACTN3, y entre esa gente hay fondistas de élite.',
+      porque:'La alfa-actinina-3 vive solo en las fibras explosivas. Quien tiene dos copias de la variante X no la produce: casi no aparece entre velocistas de élite y sí entre atletas de resistencia.',
+      enTi:'Tu combinación de ACTN3: potencia, resistencia o un poco de cada una.' },
+    { id:'c_amargo', type:'curiosidad', clase:'mundo', gen:'TAS2R38', impacto:.9,
+      // No-gustadores de PTC ~25-30% en europeos (Kim 2003, Science).
+      que:'El brócoli puede saberte mucho más amargo que a otros, o casi nada. Lo decide un receptor del gusto: el gen TAS2R38.',
+      porque:'TAS2R38 detecta un amargor que tienen el brócoli, el repollo y las coles de Bruselas. Según las versiones que heredaste, ese sabor va de imperceptible a insoportable. Explica parte de por qué hay verduras que en la infancia no pasaban.',
+      enTi:'Tus dos copias de TAS2R38 y cuánto amargor percibes.' },
+    { id:'c_alcohol', type:'curiosidad', clase:'mundo', gen:'ALDH2', impacto:.9,
+      // ALDH2*2 (rs671): ~8% de la poblacion mundial; >30% en el este de Asia.
+      que:'Si una copa te enciende la cara en minutos, puede ser el gen ALDH2. Le pasa a una de cada doce personas en el mundo.',
+      porque:'ALDH2 limpia lo que queda del alcohol después del primer paso. Con la variante, eso se acumula y dilata los vasos de la cara. En el este de Asia la tiene más de un tercio de la gente.',
+      enTi:'Tu versión de ALDH2 y cómo procesa tu cuerpo el alcohol.' },
+    { id:'c_olor', type:'curiosidad', clase:'mundo', gen:'ABCC11', impacto:.95,
+      // rs17822931: AA en ~2% de europeos; mayoritaria en Corea y Japon (Rodriguez 2013).
+      que:'Una sola letra del gen ABCC11 decide si alguien casi no tiene olor corporal. ¿De qué lado estás?',
+      porque:'La variante apaga un transportador de las glándulas de la axila: sin él, las bacterias no tienen nada que convertir en olor. En Corea y Japón es la versión más común; entre europeos la tiene alrededor de una persona de cada cincuenta.',
+      enTi:'Tu variante de ABCC11.' },
+    { id:'c_cronotipo', type:'curiosidad', clase:'mundo', gen:'CLOCK', impacto:.85,
+      // Heredabilidad del cronotipo 12-50% (gemelos); Jones 2019: 351 loci.
+      que:'Que te cueste madrugar puede no ser falta de voluntad. Parte del cronotipo se hereda, y genes como CLOCK empujan el reloj hacia un lado.',
+      porque:'Los estudios con gemelos atribuyen a la genética hasta la mitad de las diferencias de horario entre personas. Hay cientos de variantes implicadas; cada una mueve el reloj interno unos minutos, y sumadas se notan.',
+      enTi:'Hacia dónde empujan tu reloj tus variantes de CLOCK.' },
+
+    // ---------- TUYO (sale de un grupo que viene bajo) ----------
+    { id:'t_descanso_reloj', type:'curiosidad', clase:'tuyo', gen:'CLOCK', grupo:'ritmo', impacto:1,
+      que:'El descanso te viene costando. En algunas personas el reloj interno corre más tarde que el del resto, y lo marca en parte el gen CLOCK.',
+      porque:'Cuando el reloj propio no coincide con el horario que toca vivir, se duerme peor aunque se duerman las horas. Saber hacia dónde tira el tuyo cambia qué conviene mover primero.',
+      enTi:'Hacia dónde empuja tu reloj interno tu variante de CLOCK.' },
+    { id:'t_descanso_cafe', type:'curiosidad', clase:'tuyo', gen:'ADORA2A', grupo:'ritmo', impacto:.95,
+      // rs5751876: asociado a sueño alterado por cafeina (Retey 2007).
+      que:'Si el descanso viene flojo, el café puede tener algo que ver. El gen ADORA2A decide cuánto te desvela la cafeína.',
+      porque:'La cafeína bloquea el receptor de adenosina, la señal que nos va dando sueño durante el día. Según tu versión de ADORA2A, esa señal se apaga poco o bastante, con la misma taza.',
+      enTi:'Tu versión de ADORA2A y cuánto le pesa el café a tu sueño.' },
+    { id:'t_mente_comt', type:'curiosidad', clase:'tuyo', gen:'COMT', grupo:'mente', impacto:1,
+      que:'Hay días en que la cabeza no se apaga. El gen COMT marca qué tan rápido se limpia la dopamina, y con eso, cómo te llevas con la presión.',
+      porque:'Una variante de COMT hace que la enzima trabaje hasta cuatro veces más lento. Quien la tiene suele rendir mejor en tareas de concentración y peor bajo presión; a quien no la tiene le pasa lo contrario.',
+      enTi:'Tu combinación de COMT y en qué tipo de exigencia rindes mejor.' },
+    { id:'t_entorno_sol', type:'curiosidad', clase:'tuyo', gen:'GC', grupo:'entorno', impacto:.95,
+      // GC (rs2282679) explica parte de la variacion de vitamina D (Wang 2010, Lancet).
+      que:'Vienes con poco sol. Con la misma luz, no todo el mundo fabrica la misma vitamina D: el gen GC tiene que ver.',
+      porque:'GC fabrica la proteína que transporta la vitamina D por la sangre. Algunas versiones dejan menos disponible con la misma exposición, y a esas personas el sol les rinde un poco menos.',
+      enTi:'Tu versión de GC y cuánto te rinde el sol.' },
+    { id:'t_energia_hora', type:'curiosidad', clase:'tuyo', gen:null, grupo:'vitalidad', impacto:.9,
+      que:'Tu energía tiene una hora del día en la que sube sola. La venimos viendo.',
+      porque:'Cruzamos cómo te mueves y cómo te vienen resultando los días. En mucha gente la energía tiene un pico propio que no coincide con el de la agenda.',
+      enTi:'Tu hora, y qué la adelanta o la apaga.', cta:'Descubre cuál es' },
+    { id:'t_social_recarga', type:'curiosidad', clase:'tuyo', gen:null, grupo:'vinculo', impacto:.9,
+      que:'Hay momentos de la semana en que la gente te recarga más que en otros. Ya se empieza a ver cuáles son los tuyos.',
+      porque:'No todo encuentro rinde igual: depende del día, de la hora y de cómo llegas. Con unas semanas de tus días, esa diferencia se vuelve visible.',
+      enTi:'Tus mejores momentos para estar con gente.', cta:'Descubre cuáles son' }
+  ];
+
+  /* Rota: una nueva en cada apertura y cada vez que se vuelve a la app (ver
+     el visibilitychange de abajo). Se guardan las ultimas cinco para que no
+     vuelva una que se vio recien. */
+  function cardRecientes(){
+    try{ return (JSON.parse(localStorage.getItem('lxy_curiosidad') || '{}') || {}).antes || []; }
+    catch(e){ return []; }
+  }
+  function cardRecordar(id){
+    var r = [id].concat(cardRecientes().filter(function(x){ return x !== id; })).slice(0, 5);
+    try{ localStorage.setItem('lxy_curiosidad', JSON.stringify({ antes:r })); }catch(e){}
+  }
+  function elegirCuriosidad(){
+    var recientes = cardRecientes();
+    var libres = CURIOSIDADES.filter(function(c){ return recientes.indexOf(c.id) < 0; });
+    if(!libres.length) libres = CURIOSIDADES.slice();
+
+    var tuyas = libres.filter(function(c){
+      var g = c.grupo && userState.groups[c.grupo];
+      return c.clase === 'tuyo' && g && g.value < 50;
+    });
+    var mundo = libres.filter(function(c){ return c.clase === 'mundo'; });
+    // Mitad de los dias algo suyo, mitad un dato del mundo. Si no hay de la
+    // clase que toco, va la otra.
+    var cand = (Math.random() < .5 ? tuyas : mundo);
+    if(!cand.length) cand = tuyas.length ? tuyas : (mundo.length ? mundo : libres);
+
+    var total = 0; cand.forEach(function(c){ total += c.impacto; });
+    var r = Math.random() * total, pick = cand[cand.length-1];
+    for(var j=0; j<cand.length; j++){ r -= cand[j].impacto; if(r <= 0){ pick = cand[j]; break; } }
+
+    cardRecordar(pick.id);
+    return pick;
+  }
 
   // ============ FÓRMULA · arg max(Impacto · Frescura · Contexto) ============
   /* Antes esto devolvia solo la ganadora y el Perfil, que necesitaba varias
@@ -7633,9 +7764,53 @@ window.addEventListener('deviceorientation',function(e){
   }
 
   function selectPaywall(){
-    var r = rankPaywall();
-    return r[0] || PAYWALL_POOL[0];
+    if(!userState.hasGenome) return elegirCuriosidad();
+    /* Con genoma, la card de Hoy habla de su ADN. Las observaciones del
+       telefono ya las dicen el gesto y el globo (y siguen rotando en el Perfil). */
+    var todas = rankPaywall().filter(function(p){ return p.type === 'genetic'; });
+    if(!todas.length) todas = rankPaywall();
+    var ant = cardRecientes();
+    var r = todas.filter(function(p){ return ant.indexOf(p.id) < 0; });
+    var pick = r[0] || todas[0] || PAYWALL_POOL[0];
+    cardRecordar(pick.id);
+    return pick;
   }
+
+  /* Con Plus y genoma ya no hay nada que vender: el dato es suyo y vive en el
+     Mapa, con su porque y su que hacer. La card lo lleva hasta su astro. */
+  function irAlMapa(pw){
+    return !!(pw && pw.gen && userState.isPlus && userState.hasGenome);
+  }
+  window.__lxyCardIrAlMapa = function(){
+    var pw = userState.paywall;
+    if(!irAlMapa(pw)) return false;
+    var nav = document.querySelector('.lxy-nav-item[data-nav="mapa"]');
+    if(nav) nav.click();
+    // Despues de la transicion y de la intro del Mapa, que vuelve el scroll arriba.
+    setTimeout(function(){
+      if(typeof window.__mapaIrAGen === 'function'){ try{ window.__mapaIrAGen(pw.gen); }catch(e){} }
+    }, 700);
+    return true;
+  };
+
+  /* Volver a la app despues de un rato cuenta como abrirla: otra card. El
+     umbral evita que cambie por un vistazo corto (el menu de compartir, una
+     notificacion). Cambia con un fundido para que no sea un salto. */
+  var cardOcultaDesde = 0;
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden){ cardOcultaDesde = Date.now(); return; }
+    if(!cardOcultaDesde || Date.now() - cardOcultaDesde < 20000) return;
+    cardOcultaDesde = 0;
+    var rt = document.getElementById('revealText');
+    var acc = document.querySelector('#revealCard .reveal-actions');
+    userState.paywall = selectPaywall();
+    if(!rt){ return; }
+    [rt, acc].forEach(function(el){ if(el){ el.style.transition = 'opacity .35s ease'; el.style.opacity = '0'; } });
+    setTimeout(function(){
+      try{ renderPaywallCard(); }catch(e){}
+      [rt, acc].forEach(function(el){ if(el) el.style.opacity = '1'; });
+    }, 360);
+  });
 
   // Render del card del Home con el "que" del paywall actual
   function renderPaywallCard(){
@@ -7643,6 +7818,10 @@ window.addEventListener('deviceorientation',function(e){
     if(!pw) return;
     var rt = document.getElementById('revealText');
     if(rt) rt.textContent = pw.que;
+    var ct = document.getElementById('revealCtaText');
+    if(ct) ct.textContent = pw.type === 'curiosidad'
+      ? (pw.cta || 'Descubre cómo es en ti')
+      : (irAlMapa(pw) ? 'Verlo en tu mapa' : 'Descubre qué significa');
   }
 
   /* ===== PUENTES PARA EL PERFIL (otro <script>, otro scope) ===== */
@@ -9140,6 +9319,10 @@ window.addEventListener('deviceorientation',function(e){
   // ============ OVERLAY · PAYWALL EXPANDIDO ============
   function openPaywall(){
     var pw = userState.paywall;
+    if(pw && pw.type === 'curiosidad') return openCuriosidad(pw);
+    document.getElementById('pwQueLabel').textContent = 'Lo que te pasa';
+    document.getElementById('pwPorqueLabel').textContent = 'Por qué';
+    document.getElementById('pwRecLabel').textContent = 'Qué hacer con esto';
     document.getElementById('pwQue').textContent = pw.que;
     document.getElementById('pwPorque').textContent = pw.porque;
     document.getElementById('pwRec').textContent = pw.recom;
@@ -9162,10 +9345,74 @@ window.addEventListener('deviceorientation',function(e){
         userState.hasGenome
           ? 'Tu genoma ya está aquí. El qué, el porqué y la recomendación entera te esperan en Plus.'
           : 'Hay más de ti esperando. Cargando tu mapa biológico, esto se vuelve una conversación con tu cuerpo.';
+      setLockCta('plus', 'Ver Plus →');
     }
 
     showOverlay('ovPaywall');
   }
+
+  /* La curiosidad regala el dato y la ciencia (eso es lo que engancha) y guarda
+     lo unico que es de la persona: como es en ella. La promesa tiene que poder
+     cumplirse: sin archivo de ADN, Plus tampoco puede mostrar una variante, y
+     el candado lo dice en vez de dejar que alguien pague para descubrirlo. */
+  function openCuriosidad(c){
+    var mundo = c.clase === 'mundo';
+    document.getElementById('pwQueLabel').textContent = mundo ? 'Un dato' : 'Lo que te viene pasando';
+    document.getElementById('pwPorqueLabel').textContent = 'Qué hay detrás';
+    document.getElementById('pwRecLabel').textContent = c.gen ? 'Cómo es en ti' : 'Lo tuyo';
+    document.getElementById('pwQue').textContent = c.que;
+    document.getElementById('pwPorque').textContent = c.porque;
+
+    var recSection = document.getElementById('pwRecSection');
+    var lockMsg = document.getElementById('pwLockMsg');
+    var lockText = document.getElementById('pwLockText');
+    document.getElementById('pwPorqueSection').classList.remove('pw-locked');
+
+    if(userState.isPlus && !c.gen){
+      // Patron propio: en Plus se muestra. Con datos de prototipo no hay nada
+      // cierto que afirmar todavia, asi que se dice eso y no se inventa.
+      document.getElementById('pwRec').textContent = 'Todavía estamos juntando tus días para decírtelo con certeza. Cuando lo tengamos, va a aparecer aquí.';
+      recSection.classList.remove('pw-locked');
+      lockMsg.style.display = 'none';
+    } else {
+      document.getElementById('pwRec').textContent = c.enTi;
+      recSection.classList.add('pw-locked');
+      lockMsg.style.display = 'block';
+      /* Mismo modelo que el Mapa: subir el ADN es gratis y ya muestra la
+         variante; Plus desbloquea el porque y que hacer con ella. */
+      if(c.gen){
+        lockText.textContent = userState.isPlus
+          ? 'Carga tu archivo de ADN (de 23andMe, AncestryDNA o MyHeritage) y te mostramos tu variante, con su porqué.'
+          : 'Carga tu archivo de ADN (de 23andMe, AncestryDNA o MyHeritage) y mira cuál es tu variante. El porqué y qué hacer con ella, en Plus.';
+        setLockCta('mapa', 'Cargar mi ADN →');
+      } else {
+        lockText.textContent = 'En Plus te mostramos lo que venimos viendo en tus días, con su porqué.';
+        setLockCta('plus', 'Ver Plus →');
+      }
+    }
+    showOverlay('ovPaywall');
+  }
+
+  function setLockCta(accion, texto){
+    var b = document.getElementById('pwLockCta');
+    if(!b) return;
+    b.dataset.accion = accion;
+    b.textContent = texto;
+  }
+  // Antes "Saber más" no hacia nada: era texto con flecha.
+  (function(){
+    var b = document.getElementById('pwLockCta');
+    if(!b) return;
+    b.addEventListener('click', function(){
+      closeOverlay('ovPaywall');
+      if(b.dataset.accion === 'mapa'){
+        var nav = document.querySelector('.lxy-nav-item[data-nav="mapa"]');
+        if(nav) nav.click();
+      } else if(typeof window.__lxyAbrirPlanes === 'function'){
+        try{ window.__lxyAbrirPlanes(); }catch(e){}
+      }
+    });
+  })();
 
   // ============ OVERLAY HELPERS ============
   function showOverlay(id){
@@ -9221,6 +9468,7 @@ window.addEventListener('deviceorientation',function(e){
       if(ctaBtn){
         e.stopPropagation();
         e.preventDefault();
+        if(window.__lxyCardIrAlMapa && window.__lxyCardIrAlMapa()) return;
         openPaywall();
         return;
       }
@@ -10427,8 +10675,9 @@ window.addEventListener('deviceorientation',function(e){
       <div class="plan-feature">La voz de GoCopilot, todos los días</div>
       <div class="plan-feature">Las 5 cards del Home con tus stats</div>
       <div class="plan-feature">Tus 6 gestos del día</div>
+      <div class="plan-feature">Los patrones que tu teléfono ve en tus días</div>
       <div class="plan-feature">Un cristal genético para empezar</div>
-      <div class="plan-feature">5 preguntas por día a GoCopilot</div>
+      <div class="plan-feature">GoCopilot te habla de lo que nota</div>
       <div class="plan-cta disabled" id="planCtaFree">Tu plan actual</div>
     </div>
 
@@ -10444,8 +10693,7 @@ window.addEventListener('deviceorientation',function(e){
       <div class="plan-feature">Todo lo de Free</div>
       <div class="plan-feature">El porqué detrás de cada observación</div>
       <div class="plan-feature">Tu genética completa, traducida a tu idioma</div>
-      <div class="plan-feature">GoCopilot sin límite, y lo que nota solo</div>
-      <div class="plan-feature">Las triangulaciones entre lo que te pasa</div>
+      <div class="plan-feature">Háblale a GoCopilot de lo que quieras</div>
       <div class="plan-cta featured" id="planCtaPlus">Empezar Plus</div>
     </div>
   </div>
@@ -12107,6 +12355,8 @@ function openPlans(){
   sndTap();
   plansModal.classList.add('visible');
 }
+// Puente: el candado de la card de Hoy (otro <script>) abre estos planes.
+window.__lxyAbrirPlanes = openPlans;
 function closePlans(){
   sndUndo();
   plansModal.classList.remove('visible');
@@ -12753,7 +13003,7 @@ function makeBanner(kind){
   let cfg;
   if(kind==='premium'){
     cfg={c:'150,130,255', ic:ICO_CHISPA, t:'El porqué de cada variante',
-      s:'Ves qué gen tienes gratis. Premium te explica por qué te afecta y qué cambiar por ti.',
+      s:'Ves qué gen tienes gratis. Plus te explica por qué te afecta y qué cambiar por ti.',
       cta:'Profundizar el enlace', fn:"window.openApplePaySheet('map')"};
   } else if(kind==='genome'){
     cfg={c:'120,180,240', ic:ICO_HELICE, t:'Tu genoma multiplica el mapa',
@@ -13378,6 +13628,23 @@ function runMapaIntro(){
    dejaba de hacerlo despues de la primera. */
 window.__mapaEnter = function(){
   runMapaIntro();
+};
+
+/* La card de Hoy (Plus con genoma) trae a la persona hasta SU variante: baja
+   el scroll hasta el astro del gen y abre su ficha. Si el gen no esta en el
+   archivo, se queda en el Mapa sin abrir nada. */
+window.__mapaIrAGen = function(gen){
+  var a = null;
+  for(var i=0; i<astros.length; i++){
+    var g = String(astros[i].v.gene || '');
+    if(g === gen || g.split('/').indexOf(gen) >= 0){ a = astros[i]; break; }
+  }
+  if(!a) return;
+  try{
+    var sc = mapScroll.getBoundingClientRect(), r = a.row.getBoundingClientRect();
+    mapScroll.scrollTo({ top: mapScroll.scrollTop + r.top - sc.top - (sc.height - r.height) / 2, behavior:'smooth' });
+  }catch(e){}
+  setTimeout(function(){ openDive(a.v, false, a.card); }, 520);
 };
 
 /* ============ DATA · RECEPCIÓN DE GENOMA REAL ============ */

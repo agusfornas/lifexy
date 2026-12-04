@@ -154,7 +154,7 @@ seguridad que suelta la clase pase lo que pase — si no, la app se queda invisi
 la que dejás (a los 460 ms, cuando la transición ya la sacó de vista) y corre la
 cascada de la que entrás: `__lxyEntradaPanel('hoy'|'perfil')` o `__mapaEnter()`.
 
-**localStorage en uso:** `lxy_user_name`, `lxy_user_tier`, `lxy_visited`, `lxy_home_opens`, `lxy_chat_history`, `lxy_trofeos`, `lxy_cristales` (los cristales acuñados; `lxy_trofeos` es derivado de su cantidad), `lxy_protocolos_vistos` (ventana de 7 días, restricción 4 de MOTOR §2.8), `lxy_estado_dia` (los valores que el día movió — provisional, se reemplaza por HealthKit), `lxy_envoltura_dia` (el texto ensamblado del día, para que el protocolo no se re-rollee al recargar), `lxy_last`, `lxy_genome_state`, `lxy_avatar`, `lxy_foto`, `lxy_opens`. sessionStorage: `lxy_from_onboarding`.
+**localStorage en uso:** `lxy_user_name`, `lxy_user_tier`, `lxy_visited`, `lxy_home_opens`, `lxy_chat_history`, `lxy_trofeos`, `lxy_cristales` (los cristales acuñados; `lxy_trofeos` es derivado de su cantidad), `lxy_protocolos_vistos` (ventana de 7 días, restricción 4 de MOTOR §2.8), `lxy_estado_dia` (los valores que el día movió — provisional, se reemplaza por HealthKit), `lxy_envoltura_dia` (el texto ensamblado del día, para que el protocolo no se re-rollee al recargar), `lxy_curiosidad` (la curiosidad del día de la card de Hoy y las últimas 5, para no repetir), `lxy_last`, `lxy_genome_state`, `lxy_avatar`, `lxy_foto`, `lxy_opens`. sessionStorage: `lxy_from_onboarding`.
 (`lxy_lastPaywall` se lee y nunca se escribe.)
 
 **El dev dock del Mapa (la ruedita ⚙) ya no existe.** Para forzar plan, genoma o
@@ -174,7 +174,7 @@ mano en localStorage.
 7. **Recuperar "momento foco"** — detección del momento foco del día con contadores live. Existía y se perdió.
 8. **Stats invertidas** — MOTOR §1.13 lista solo 3, pero el universo tiene ~15-20+. Marcarlas todas **antes** de la ingesta de datos reales.
 9. **Supabase** — auth + data layer.
-10. **Capacitor + HealthKit / Health Connect** (Fase C). Oportunidad fuerte: Dynamic Island con Live Activities (protocolo en curso, Social esperando, stat crítico).
+10. **App nativa SwiftUI + HealthKit** (Fase C, ver §6). Oportunidad fuerte: Dynamic Island con Live Activities (protocolo en curso, Social esperando, stat crítico).
 11. **LifeXY_Kit.html** — design system documentado, para prototipar copy-pasteando.
 12. **Motor Anexo 2** — la fórmula de Enlace necesita decay por inactividad + boost por interacción (MOTOR §3.5).
 13. **Motor Anexo 3** — los 9 tipos de acción canónicos + coeficiente de inercia η por stat.
@@ -186,10 +186,15 @@ mano en localStorage.
 
 ## 5. NEGOCIO (resumen)
 
+**Dos opciones, nada más: gratis o Plus.** Al usuario el plan pago se llama **Plus**, siempre — nunca "Premium" ni "Pro". En el código la clave interna sigue siendo `'premium'` (`lxy_user_tier`, `applyPremiumEverywhere`): es lo mismo, no un tercer plan.
+
 Freemium. **Lanzamiento $5.99/mes**, solo mensual, con grandfathering por cohorte ($5.99 forever → $6.99 → $7.99 → $9.99). El moat es la profundidad de la relación, no el precio.
 
-**Free:** Home básico, 1 cristal genético, observaciones limitadas, sin síntesis, 5 preguntas/día a GoCopilot.
-**Premium:** perfil genético completo, GoCopilot ilimitado, inferencias pasivas, features sociales, triangulaciones.
+**Free:** Home básico, 1 cristal genético, observaciones limitadas, sin síntesis, GoCopilot que habla (no se le escribe), **las triangulaciones del teléfono** (29/09/2026: sin ellas no hay stats; al usuario se le dicen "patrones").
+**Plus:** perfil genético completo, GoCopilot ilimitado, inferencias pasivas, features sociales.
+
+**La IA es solo de Plus** (decidido 29/09/2026). **En Free no se le habla a GoCopilot: él te habla.** Cuando el motor toma un dato o una triangulación, GoCopilot dice algo (con plantillas y reglas, sin IA; es lo que prueba `Pantallas/GoCopilot_Lab.html`). La única excepción es cuando no pudo entender bien un dato (tier 4-5, MOTOR §1.6): hace una pregunta corta con **dos respuestas de un toque**, nada más. No se arman menús de respuestas. La invitación a Plus es una sola frase, una vez por día como mucho: *"Si quieres contarme más, podemos mejorar nuestro enlace"* → paywall. En Plus se le escribe lo que sea y responde Claude.
+*Pendiente en Home:* el chat (el robot de la barra) hoy deja escribir a cualquiera; en Free tiene que quedar de solo lectura.
 
 **Genética = "turbo" multiplicador, NO entrada requerida.** La app lee todo el HealthKit histórico en onboarding para nunca arrancar vacía. Pharmacogenomics gateada por riesgo regulatorio (EU IVDR).
 
@@ -199,10 +204,21 @@ Freemium. **Lanzamiento $5.99/mes**, solo mensual, con grandfathering por cohort
 
 ## 6. STACK
 
-- **Hoy:** HTML/CSS/JS vanilla, un solo archivo. NO va a testers tal cual.
-- **Para testers:** Capacitor + SwiftUI Material (Liquid Glass real nativo — el CSS web llega al ~75%).
+- **Hoy:** HTML/CSS/JS vanilla, un solo archivo. Es el **laboratorio de diseño**: acá se termina de definir todo, rápido y en el Visor.
+- **Después: nativo SwiftUI, solo iPhone. NO Capacitor** (decidido 29/09/2026). Lo central de LifeXY
+  es nativo sí o sí: HealthKit en segundo plano (*background delivery*, para el auto-completado),
+  Live Activities / Dynamic Island, widgets, notificaciones por detección y Liquid Glass real.
+  Con Capacitor serían dos mundos (web + Swift) sin la ventaja entera de ninguno.
+  - **Orden:** terminar de definir en HTML → validar con Mauricio (PWA) → portar pantalla por
+    pantalla, con el HTML como spec. No portar una pantalla que todavía se mueve.
+  - **Android** (Health Connect) queda para después, como app aparte.
+- **Regla para el nativo: el código va en la app, el contenido en el servidor.** Cada versión nueva
+  pasa por la revisión de Apple (~1-2 días), así que copy de GoCopilot, pools del ensamble, gestos,
+  prompts, precios y límites Free/Premium viven en Supabase y se cambian sin publicar. Las secciones
+  nuevas pueden ir escondidas detrás de un *feature flag* y prenderse después. Desde el día uno:
+  mecanismo de actualización obligatoria, porque siempre conviven versiones viejas.
 - **Backend GoCopilot:** Anthropic API + prompt caching.
-- **Auth + data:** Supabase (planeado). **Salud:** HealthKit / Health Connect (Fase C).
+- **Auth + data:** Supabase (planeado). **Salud:** HealthKit (nativo).
 - **Audio:** Web Audio API (`sndAccept`, `sndUndo`, `sndPortal`, `sndTap`).
 
 ---
@@ -219,7 +235,8 @@ LXY/
 │   ├── Onboarding.html          ← aparte, con redirect desde Home
 │   ├── Perfil.html              ← standalone (el Perfil vivo está dentro de Home.html)
 │   ├── Mapa.html                ← standalone (idem)
-│   └── LifeXY_Lab.html
+│   ├── LifeXY_Lab.html
+│   └── GoCopilot_Lab.html       ← emulador de GoCopilot sin IA: ficha JSON, iniciativas, charla
 │
 ├── Documentos/
 │   ├── CLAUDE_archivo.md        ← lo podado de este archivo

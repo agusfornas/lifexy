@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>GoCopilot Lab</title>
+<!--
+  GoCopilot Lab — emulador SIN IA (29/09/2026).
+  Para ver que datos junta GoCopilot, como los ordena en la ficha y por que
+  habla cuando habla. El motor de reglas de aca es, en la practica, el
+  GoCopilot de Free: la IA (Claude) queda solo para Plus.
+
+  Tres piezas:
+    · El dia    → sliders con las senales del telefono/watch + iniciativas
+    · La charla → lo que le cuentas; entiende por palabras clave (sin IA)
+    · La ficha  → el JSON que recibiria la IA. Lo unico que sabe.
+  Todo hardcodeado y standalone, como el resto de las pantallas.
+-->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#06080f;
+  --t1:rgba(245,248,255,.96); --t2:rgba(220,225,240,.62); --t3:rgba(200,210,230,.4);
+  --card:rgba(24,27,44,.92); --card2:rgba(34,38,60,.92);
+  --vit:rgba(93,202,165,1); --men:rgba(170,150,255,1); --rit:rgba(120,180,240,1);
+  --vin:rgba(255,180,90,1); --ent:rgba(220,140,180,1);
+  --goco:rgba(150,170,255,1);
+  --ok:rgba(93,202,165,1); --wait:rgba(255,190,110,1); --no:rgba(200,210,230,.35); --block:rgba(240,130,130,1);
+}
+html,body{height:100%;background:var(--bg);color:var(--t1);
+  font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+body{background:linear-gradient(165deg,hsl(230,30%,7%) 0%,hsl(240,28%,8%) 25%,hsl(250,25%,9%) 50%,hsl(245,28%,7%) 75%,hsl(235,30%,6%) 100%) fixed}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+
+.top{position:sticky;top:0;z-index:10;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 10px;
+  background:linear-gradient(180deg,rgba(6,8,15,.96) 60%,rgba(6,8,15,0))}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand b{font-size:20px;font-weight:500;letter-spacing:-.3px}
+.brand span{font-size:10px;letter-spacing:2.4px;text-transform:uppercase;color:var(--t3)}
+.sub{font-size:12px;color:var(--t2);margin-top:4px}
+.tabs{display:flex;gap:6px;margin-top:12px;background:rgba(255,255,255,.05);border-radius:14px;padding:4px}
+.tab{flex:1;padding:9px 0;border-radius:10px;font-size:13px;color:var(--t2);transition:background .2s,color .2s}
+.tab.on{background:rgba(255,255,255,.1);color:var(--t1)}
+
+main{padding:4px 16px calc(env(safe-area-inset-bottom,0px) + 30px);display:grid;gap:16px}
+.col{display:none;flex-direction:column;gap:14px;min-width:0}
+.col.on{display:flex}
+@media (min-width:1000px){
+  .tabs{display:none}
+  main{grid-template-columns:minmax(300px,1fr) minmax(320px,1.1fr) minmax(340px,1.2fr);max-width:1500px;margin:0 auto;align-items:start}
+  .col{display:flex}
+}
+
+.card{background:var(--card);border-radius:20px;padding:16px}
+.h{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--t3);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.h small{letter-spacing:0;text-transform:none;font-size:11px;color:var(--t3)}
+
+/* ---------- EL DIA ---------- */
+.sl{margin-bottom:14px}
+.sl:last-child{margin-bottom:0}
+.sl-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}
+.sl-top em{font-style:normal;color:var(--t2);font-variant-numeric:tabular-nums}
+.sl-src{font-size:10px;color:var(--t3);margin-left:6px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:rgba(255,255,255,.12)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;margin-top:-9px;
+  background:rgba(235,240,255,.95);box-shadow:0 2px 10px rgba(0,0,0,.4)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(255,255,255,.12)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;border:0;background:rgba(235,240,255,.95)}
+.toggles{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.tg{padding:7px 12px;border-radius:999px;font-size:12px;background:rgba(255,255,255,.06);color:var(--t2)}
+.tg.on{background:rgba(150,170,255,.2);color:var(--t1)}
+
+.dice{background:var(--card2);border-radius:16px;padding:14px;margin-bottom:12px}
+.dice-who{font-size:11px;color:var(--goco);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.dice-who i{width:7px;height:7px;border-radius:50%;background:var(--goco);box-shadow:0 0 8px var(--goco)}
+.dice-txt{font-size:15px;line-height:1.45}
+.dice-why{font-size:11.5px;color:var(--t3);margin-top:8px;line-height:1.45}
+.dice-none{font-size:13.5px;color:var(--t2);line-height:1.45}
+.row-btn{display:flex;gap:8px;margin-top:12px}
+.btn{padding:9px 14px;border-radius:12px;font-size:13px;background:rgba(150,170,255,.22)}
+.btn.ghost{background:rgba(255,255,255,.06);color:var(--t2)}
+.btn:active{transform:scale(.97)}
+
+.ini{display:flex;gap:10px;padding:10px 0;border-top:1px solid rgba(255,255,255,.05)}
+.ini:first-child{border-top:0}
+.ini-dot{flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px}
+.ini-t{font-size:13px}
+.ini-r{font-size:11.5px;color:var(--t3);margin-top:2px;line-height:1.4}
+.ini-m{font-size:11px;color:var(--men);margin-top:3px}
+.st-dispara .ini-dot{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.st-espera .ini-dot{background:var(--wait)}
+.st-bloqueada .ini-dot{background:var(--block)}
+.st-no .ini-dot{background:var(--no)}
+.st-no .ini-t{color:var(--t3)}
+
+/* ---------- LA CHARLA ---------- */
+.chat{display:flex;flex-direction:column;gap:8px;min-height:280px;max-height:62vh;overflow-y:auto;padding:2px}
+.msg{max-width:86%;padding:10px 13px;border-radius:18px;font-size:14.5px;line-height:1.42;animation:in .28s ease}
+.msg.goco{align-self:flex-start;background:var(--card2);border-bottom-left-radius:6px}
+.msg.yo{align-self:flex-end;background:rgba(150,170,255,.24);border-bottom-right-radius:6px}
+.msg.sis{align-self:center;max-width:94%;background:none;font-size:11.5px;color:var(--t3);text-align:center;padding:2px 6px}
+.msg.sis b{color:var(--wait);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-self:flex-start;max-width:94%}
+.chip{padding:7px 12px;border-radius:999px;font-size:12.5px;background:rgba(150,170,255,.16);color:var(--t1)}
+.chips.off .chip{opacity:.35;pointer-events:none}
+.chips .chip.elegido{opacity:1;background:rgba(150,170,255,.4)}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.input{display:flex;gap:8px;margin-top:12px}
+.input input{flex:1;min-width:0;background:rgba(255,255,255,.06);border:0;border-radius:14px;padding:11px 13px;color:var(--t1);font:inherit;font-size:14.5px;outline:none}
+.input input::placeholder{color:var(--t3)}
+.ejemplos{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+.ejemplos .chip{background:rgba(255,255,255,.06);color:var(--t2);font-size:12px}
+.solo-plus{display:none}
+body.plus .solo-plus{display:block}
+body.plus .ejemplos.solo-plus{display:flex}
+body.plus .input.solo-plus{display:flex}
+.solo-free{font-size:12px;color:var(--t3);line-height:1.5;margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04)}
+body.plus .solo-free{display:none}
+.invita{align-self:flex-start;font-size:13px;color:rgba(200,185,255,.95);padding:4px 2px;animation:in .28s ease}
+.plan-sw{display:flex;background:rgba(255,255,255,.06);border-radius:999px;padding:3px;margin-left:auto}
+.plan-sw button{padding:5px 12px;border-radius:999px;font-size:12px;color:var(--t2)}
+.plan-sw button.on{background:rgba(150,170,255,.28);color:var(--t1)}
+
+/* ---------- LA FICHA ---------- */
+.ficha{font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-word;color:var(--t2)}
+.ficha .ln{display:block;border-radius:4px;padding:0 4px;margin:0 -4px;transition:background 1.6s ease}
+.ficha .ln.nuevo{background:rgba(150,170,255,.28);transition:none}
+.ficha .k{color:rgba(200,210,235,.72)}
+.ficha .s{color:rgba(140,220,190,.95)}
+.ficha .n{color:rgba(150,195,255,.98)}
+.ficha .b{color:rgba(255,190,120,.95)}
+.nota{font-size:11.5px;color:var(--t3);line-height:1.5;margin-top:12px}
+.leyenda{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--t3);margin-top:10px}
+.leyenda span{display:flex;align-items:center;gap:5px}
+.leyenda i{width:7px;height:7px;border-radius:50%}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand"><b>GoCopilot</b><span>Lab · sin IA</span>
+    <div class="plan-sw" id="planSw"><button data-plan="free" class="on">Free</button><button data-plan="plus">Plus</button></div>
+  </div>
+  <div class="sub">Qué junta, cómo lo ordena y por qué habla.</div>
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-col="dia">El día</button>
+    <button class="tab" data-col="charla">La charla</button>
+    <button class="tab" data-col="ficha">La ficha</button>
+  </div>
+</div>
+
+<main>
+  <!-- ================= EL DIA ================= -->
+  <section class="col on" data-col="dia">
+    <div class="card">
+      <div class="h">Lo que diría ahora <small id="cuota"></small></div>
+      <div id="dice"></div>
+    </div>
+
+    <div class="card">
+      <div class="h">Señales de hoy</div>
+      <div id="sliders"></div>
+      <div class="toggles">
+        <button class="tg on" id="tgWatch">Apple Watch</button>
+        <button class="tg on" id="tgGenoma">Genoma cargado</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="h">Iniciativas <small>en orden de prioridad</small></div>
+      <div id="inis"></div>
+      <div class="leyenda">
+        <span><i style="background:var(--ok)"></i>hablaría</span>
+        <span><i style="background:var(--wait)"></i>en espera</span>
+        <span><i style="background:var(--block)"></i>bloqueada</span>
+        <span><i style="background:var(--no)"></i>no aplica</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= LA CHARLA ================= -->
+  <section class="col" data-col="charla">
+    <div class="card">
+      <div class="h">La charla <small id="charlaSub">Free: solo escucha</small></div>
+      <div class="chat" id="chat"></div>
+      <div class="solo-free">En Free no se le escribe a GoCopilot: él te habla de lo que nota. Solo pregunta cuando no entendió bien un dato, y se responde con un toque. Pasa a Plus arriba para probar la charla libre.</div>
+      <form class="input solo-plus" id="form" autocomplete="off">
+        <input id="txt" placeholder="Cuéntale algo…" enterkeyhint="send">
+        <button class="btn" type="submit">Enviar</button>
+      </form>
+      <div class="ejemplos solo-plus" id="ejemplos"></div>
+    </div>
+  </section>
+
+  <!-- ================= LA FICHA ================= -->
+  <section class="col" data-col="ficha">
+    <div class="card">
+      <div class="h">La ficha <small>lo único que sabe</small></div>
+      <div class="ficha" id="ficha"></div>
+      <div class="nota">Esto es lo que recibiría Claude en Plus: no puede afirmar nada que no esté aquí. Los números los calcula el motor, nunca la IA. Lo que se ilumina es lo que acaba de cambiar.<br><br>Las fórmulas de <b>estado</b> son de juguete, para que se muevan con los sliders. Las reales están en MOTOR.md.</div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   ESTADO DEL LAB
+   ============================================================ */
+var HOY = '2026-09-29';
+var S = {
+  hora: 15, pasos: 6200, sentado: 70, sol: 8, pulso: 68, sueno: 6.4,
+  watch: true, genoma: true,
+  plan: 'free',    // 'free': GoCopilot habla, no se le escribe · 'plus': charla libre (Claude)
+  invitoHoy: false,// la invitacion a Plus sale una vez por dia como mucho
+  contado: [],     // lo que la persona conto y confirmo
+  enviadas: [],    // iniciativas que GoCopilot ya dijo hoy: {id, hora}
+  charlaHoy: false // si ya hubo charla del dia
+};
+
+var SLIDERS = [
+  { k:'hora',    t:'Hora',                 min:6,  max:23,    step:1,   f:function(v){ return (v<10?'0':'')+v+':00'; }, src:'' },
+  { k:'pasos',   t:'Pasos',                min:0,  max:20000, step:100, f:function(v){ return v.toLocaleString('es'); }, src:'teléfono' },
+  { k:'sentado', t:'Quieto sin pararse',   min:0,  max:240,   step:5,   f:function(v){ return v+' min'; }, src:'teléfono' },
+  { k:'sol',     t:'Sol hoy',              min:0,  max:90,    step:1,   f:function(v){ return v+' min'; }, src:'teléfono (estimado)' },
+  { k:'pulso',   t:'Pulso en reposo',      min:45, max:125,   step:1,   f:function(v){ return v+' lpm'; }, src:'watch', watch:true },
+  { k:'sueno',   t:'Sueño anoche',         min:3,  max:10,    step:.1,  f:function(v){ return v.toFixed(1).replace('.',',')+' h'; }, src:'watch',
+    sinWatch:{ t:'Teléfono quieto anoche', src:'inferido' } }
+];
+
+/* ============================================================
+   LO QUE ENTIENDE (sin IA): palabras clave → intencion
+   Cada condicion declarada crea una regla que cambia la conducta.
+   ============================================================ */
+var CONDICIONES = {
+  cardio:   { re:/coraz|valvul|cardi|arritmi|soplo|marcapaso|hipertens|presion alta/, nombre:'condición cardíaca',
+              regla:{ id:'cardio_suave', efecto:[
+                'No propone esfuerzos intensos: las caminatas son tranquilas',
+                'No interpreta el pulso. Ante algo raro, sugiere hablarlo con su médico',
+                'Las alertas cardíacas las da el Apple Watch (LifeXY no está certificado)'] } },
+  lesion:   { re:/rodilla|espalda|tobillo|cadera|lesion|fractur|operaron|cirugia/, nombre:'lesión o dolor físico',
+              regla:{ id:'movimiento_cuidado', efecto:['Gestos de movimiento cortos y suaves','Pregunta cómo sigue antes de proponer caminar'] } },
+  respira:  { re:/asma|epoc|respir/, nombre:'condición respiratoria',
+              regla:{ id:'aire_cuidado', efecto:['Sin esfuerzos intensos al aire libre sin preguntar'] } },
+  metabol:  { re:/diabet|tiroid|insulin/, nombre:'condición metabólica',
+              regla:{ id:'cuidado_general', efecto:['No habla de comida ni de ayunos','Tono cuidadoso con la energía baja'] } },
+  animo:    { re:/ansiedad|depresi|panico|terapia|psicolog|psiquiatr/, nombre:'salud mental',
+              regla:{ id:'acompanar_suave', efecto:['Menos iniciativas y más preguntas abiertas','Nunca empuja; si lo nota pesado, sugiere apoyo profesional'] } }
+};
+var CRISIS = /suicid|matarme|no quiero vivir|quitarme la vida|hacerme dano|no aguanto mas vivir/;
+
+var CAUSA = { trabajo:'el trabajo', facultad:'la facultad', universidad:'la universidad', estudio:'el estudio',
+  examen:'el examen', familia:'lo de tu familia', pareja:'lo de tu pareja', dinero:'lo del dinero', casa:'lo de la casa' };
+function frase(c){ return CAUSA[c] || 'el día'; }
+
+function norm(t){
+  return String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+}
+
+/* ============================================================
+   LA FICHA — lo que recibiria la IA
+   ============================================================ */
+function clamp(v){ return Math.max(0, Math.min(100, Math.round(v))); }
+function tierLabel(v){ return v<30?'bajo':(v<50?'suave':(v<70?'bien':'pleno')); }
+function hayContado(tipo, clave){
+  return S.contado.some(function(c){ return c.tipo===tipo && (!clave || c.clave===clave); });
+}
+function contadoHoy(tipo, clave){
+  return S.contado.some(function(c){ return c.tipo===tipo && c.clave===clave && c.dia===HOY; });
+}
+function hayAclaracion(clave){ return S.contado.some(function(c){ return c.tipo==='aclaracion' && c.clave===clave && c.dia===HOY; }); }
+function estres(){ for(var i=0;i<S.contado.length;i++) if(S.contado[i].clave==='estres') return S.contado[i]; return null; }
+
+function estado(){
+  var sueno = S.watch ? S.sueno : (hayAclaracion('telefono_lejos') ? 7 : S.sueno);
+  var e = {
+    vitalidad: clamp(38 + S.pasos/260 - (sueno<6?14:0) - (S.sentado>120?10:0) - (contadoHoy('evento','cansancio')?12:0)),
+    mente:     clamp(72 - (estres()?22:0) - (S.watch && S.pulso>95?10:0) - (contadoHoy('animo','mal')?15:0) + (contadoHoy('animo','bien')?8:0)),
+    ritmo:     clamp(sueno/8*78 - (contadoHoy('evento','sueno_malo')?15:0)),
+    vinculo:   clamp(44 + (contadoHoy('animo','bien')?6:0)),
+    entorno:   clamp(28 + S.sol*1.4 + (hayAclaracion('salio_sin_telefono') ? 20 : 0))
+  };
+  var nombres = { vitalidad:'Energía', mente:'Salud mental', ritmo:'Descanso', vinculo:'Social', entorno:'Entorno' };
+  var out = {};
+  Object.keys(e).forEach(function(k){ out[k] = { nombre:nombres[k], valor:e[k], nivel:tierLabel(e[k]) }; });
+  return out;
+}
+
+function reglas(){
+  var r = [];
+  S.contado.forEach(function(c){
+    if(c.tipo==='condicion' && CONDICIONES[c.clave]){
+      var g = CONDICIONES[c.clave].regla;
+      if(!r.some(function(x){ return x.id===g.id; })) r.push({ id:g.id, por:c.que, efecto:g.efecto });
+    }
+  });
+  var es = estres();
+  if(es) r.push({ id:'tono_suave', por:es.que, efecto:[
+    'Cuota de iniciativas baja de 3 a 2',
+    'Nada de sugerencias de rendimiento o productividad',
+    'A la noche pregunta cómo vino ' + frase(es.causa)] });
+  if(contadoHoy('evento','sueno_malo')) r.push({ id:'dia_con_calma', por:'hoy contó que durmió mal', efecto:['Gestos más suaves hoy','A la noche, nada de "un rato más": propone cortar temprano'] });
+  if(contadoHoy('animo','mal')) r.push({ id:'acompanar', por:'hoy le fue mal', efecto:['Menos iniciativas y más escucha'] });
+  return r;
+}
+function tieneRegla(id){ return reglas().some(function(r){ return r.id===id; }); }
+function cuota(){ return tieneRegla('tono_suave') || tieneRegla('acompanar') ? 2 : 3; }
+
+function ficha(){
+  var hh = (S.hora<10?'0':'')+S.hora+':00';
+  var sen = {
+    pasos:              { valor:S.pasos, fuente:'telefono', tier:1 },
+    quieto_min:         { valor:S.sentado, fuente:'telefono', tier:3 },
+    sol_min:            { valor:S.sol, fuente:'telefono', tier:3, nota:'estimado por luz y ubicación' }
+  };
+  if(S.watch){
+    sen.pulso_reposo = { valor:S.pulso, fuente:'watch', tier:2, nota:'no se interpreta: las alertas las da el Watch' };
+    sen.sueno_h      = { valor:Math.round(S.sueno*10)/10, fuente:'watch', tier:2 };
+  } else {
+    sen.telefono_quieto_noche_h = { valor:Math.round(S.sueno*10)/10, fuente:'telefono', tier:4,
+      nota:'no es sueño medido: puede ser que dejó el teléfono lejos' };
+  }
+  return {
+    ahora: { dia:HOY, hora:hh, momento: S.hora<12?'mañana':(S.hora<19?'tarde':'noche') },
+    senales_hoy: sen,
+    estado: estado(),
+    genetica: S.genoma
+      ? { cargada:true, variantes:[
+          { gen:'CYP1A2', lectura:'procesa la cafeína lento', tier:1 },
+          { gen:'COMT',   lectura:'limpia la dopamina a ritmo intermedio', tier:1 } ] }
+      : { cargada:false },
+    lo_que_me_contaste: S.contado.map(function(c){
+      var o = { tipo:c.tipo, que:c.que, dia:c.dia, fuente:'usuario', confirmado:true };
+      if(c.detalle) o.detalle = c.detalle;
+      if(c.vigente) o.vigente_hasta = c.vigente;
+      if(c.sensible) o.consentimiento = 'explícito (dato de salud, RGPD art. 9)';
+      return o;
+    }),
+    reglas_activas: reglas(),
+    vinculo: {
+      plan: S.plan, puede_escribir: S.plan === 'plus',
+      iniciativas_hoy: S.enviadas.length, cuota: cuota(),
+      charla_hoy: S.charlaHoy,
+      silencio: '23:00 a 08:00'
+    },
+    semilla_interna: { keywords:['Claridad','Conexión'], avatar:'Onda', nota:'nunca se muestra' }
+  };
+}
+
+/* ============================================================
+   INICIATIVAS — cuando GoCopilot habla primero
+   Orden = prioridad. Cada una devuelve si aplica, el texto y el porque.
+   ============================================================ */
+function ultimaHora(){ return S.enviadas.length ? S.enviadas[S.enviadas.length-1].hora : -99; }
+function yaDicha(id){ return S.enviadas.some(function(e){ return e.id===id; }); }
+
+var INICIATIVAS = [
+  { id:'pulso', t:'Pulso alto en reposo',
+    ev:function(){
+      if(!S.watch) return { no:'sin Apple Watch no hay pulso' };
+      if(S.pulso <= 100) return { no:'pulso en reposo ' + S.pulso + ' lpm, normal' };
+      var cardio = tieneRegla('cardio_suave');
+      return { por:'pulso en reposo ' + S.pulso + ' lpm. No lo interpreta: pregunta cómo estás',
+        mod: cardio ? 'cardio_suave: suma sugerir a su médico' : '',
+        txt: cardio
+          ? '¿Cómo te sientes ahora? Si algo se siente distinto, frenemos y hablémoslo con tu médico.'
+          : '¿Cómo estás ahora? Si algo se siente raro, frenemos un rato.' };
+    } },
+  { id:'caminar_mucho', t:'Mucho movimiento',
+    ev:function(){
+      if(S.pasos < 12000) return { no:S.pasos.toLocaleString('es') + ' pasos, todavía no es mucho' };
+      if(S.hora < 16) return { no:'es temprano para frenar' };
+      return { por:S.pasos.toLocaleString('es') + ' pasos y ya es la tarde',
+        txt:'Hoy caminamos un montón. ¿Y si lo que queda del día vamos más despacio?' };
+    } },
+  { id:'quieto', t:'Mucho rato quieto',
+    ev:function(){
+      if(S.sentado < 90) return { no:S.sentado + ' min quieto, todavía está bien' };
+      var cuid = tieneRegla('cardio_suave') || tieneRegla('movimiento_cuidado');
+      return { por:S.sentado + ' min sin pararse',
+        mod: cuid ? 'regla de cuidado: propone solo pararse, no caminar' : '',
+        txt: cuid ? 'Llevamos un buen rato quietos. ¿Nos paramos un minuto?'
+                  : 'Llevamos un buen rato quietos. ¿Nos paramos y damos una vuelta corta?' };
+    } },
+  { id:'sol', t:'Poco sol',
+    ev:function(){
+      if(S.sol >= 15) return { no:S.sol + ' min de sol, alcanza' };
+      if(S.hora < 12) return { no:'todavía es temprano: hay día por delante' };
+      if(S.hora > 16) return { no:'poco sol, pero a esta hora ya no rinde' };
+      return { por:'solo ' + S.sol + ' min de sol y todavía hay luz',
+        txt:'Hoy casi no nos dio el sol. Salgamos cinco minutos, aunque sea a la puerta.' };
+    } },
+  { id:'aclara_salida', t:'¿Salió sin el teléfono?',
+    ev:function(){
+      if(S.pasos >= 1500 || S.sol >= 5) return { no:'el teléfono salió y se movió' };
+      if(S.hora < 17) return { no:'se pregunta al final de la tarde' };
+      if(hayAclaracion('salio_sin_telefono') || hayAclaracion('se_quedo')) return { no:'ya lo aclaró' };
+      return { por:'el teléfono casi no se movió ni vio luz: no sabe si saliste sin él (tier 3)',
+        mod:'pregunta de aclaración: se responde con un toque, también en Free',
+        txt:'Hoy el teléfono no salió de casa. ¿Saliste sin él?', chips:'aclara_salida' };
+    } },
+  { id:'caminar', t:'Salir a caminar',
+    ev:function(){
+      if(S.pasos >= 4000) return { no:'ya se movió bastante' };
+      if(S.hora < 9 || S.hora > 20) return { no:'fuera de horario para proponerlo' };
+      if(tieneRegla('movimiento_cuidado')) return { bloq:'movimiento_cuidado: primero pregunta por la lesión' };
+      var cardio = tieneRegla('cardio_suave');
+      return { por:'solo ' + S.pasos.toLocaleString('es') + ' pasos hoy',
+        mod: cardio ? 'cardio_suave: caminata tranquila' : '',
+        txt: cardio ? 'Salgamos a caminar un rato, tranquilo, a tu ritmo.' : 'Salgamos a caminar un rato. Nos va a hacer bien a los dos.' };
+    } },
+  { id:'durmio_poco', t:'Durmió poco',
+    ev:function(){
+      if(!S.watch){
+        if(S.sueno >= 6) return { no:'el teléfono estuvo quieto ' + S.sueno.toFixed(1).replace('.',',') + ' h: parece normal' };
+        if(S.hora >= 13) return { no:'eso se pregunta a la mañana' };
+        if(contadoHoy('evento','sueno_malo') || hayAclaracion('telefono_lejos')) return { no:'ya lo aclaró' };
+        return { por:'sin Watch, el teléfono quieto ' + S.sueno.toFixed(1).replace('.',',') + ' h no alcanza para saberlo (tier 4)',
+          mod:'pregunta de aclaración: se responde con un toque, también en Free',
+          txt:'Anoche el teléfono estuvo poco tiempo quieto. ¿Dormiste poco, o solo lo dejaste lejos?', chips:'aclara_sueno' };
+      }
+      var poco = S.sueno < 6 || contadoHoy('evento','sueno_malo');
+      if(!poco) return { no:'durmió ' + S.sueno.toFixed(1).replace('.',',') + ' h' };
+      if(S.hora >= 13) return { no:'eso se dice a la mañana' };
+      if(contadoHoy('evento','sueno_malo')) return { no:'ya lo hablaron en la charla' };
+      return { por:'anoche ' + S.sueno.toFixed(1).replace('.',',') + ' h (medido por el Watch)',
+        txt:'Anoche dormimos poco. Hoy vamos con calma.', chips: S.plan === 'plus' ? 'sueno' : null };
+    } },
+  { id:'estres_check', t:'Preguntar por lo que contó',
+    ev:function(){
+      if(S.plan !== 'plus') return { no:'en Free no se charla del día: es Plus' };
+      var es = estres();
+      if(!es) return { no:'no contó nada que haya que retomar' };
+      if(S.hora < 18 || S.hora > 22) return { no:'lo retoma a la noche' };
+      return { por:'contó ' + es.que + ' (' + (es.dia===HOY ? 'hoy' : es.dia) + ')',
+        txt:'¿Cómo vino ' + frase(es.causa) + ' hoy?', chips:'animo' };
+    } },
+  { id:'como_fue', t:'¿Cómo fue el día?',
+    ev:function(){
+      if(S.plan !== 'plus') return { no:'en Free no se charla del día: es Plus' };
+      if(S.hora < 20 || S.hora > 22) return { no:'se pregunta entre las 20 y las 22' };
+      if(S.charlaHoy) return { no:'ya charlaron hoy' };
+      if(estres()) return { no:'lo cubre la pregunta por lo que contó' };
+      return { por:'es la noche y hoy no charlaron', txt:'¿Cómo fue el día?', chips:'animo' };
+    } }
+];
+
+/* Prioridad. Las aclaraciones van arriba: si GoCopilot no entendio un dato,
+   todo lo que diga despues se apoya en algo dudoso. El pulso, siempre primero. */
+var ORDEN = ['pulso','durmio_poco','aclara_salida','caminar_mucho','quieto','sol','caminar','estres_check','como_fue'];
+INICIATIVAS.sort(function(a,b){ return ORDEN.indexOf(a.id) - ORDEN.indexOf(b.id); });
+
+function evaluar(){
+  var silencio = S.hora >= 23 || S.hora < 8;
+  var lleno = S.enviadas.length >= cuota();
+  var reciente = S.hora - ultimaHora() < 2;
+  return INICIATIVAS.map(function(ini){
+    var r = ini.ev();
+    var o = { id:ini.id, t:ini.t, txt:r.txt, chips:r.chips, mod:r.mod || '' };
+    if(r.no){ o.st='no'; o.por=r.no; return o; }
+    if(r.bloq){ o.st='bloqueada'; o.por=r.bloq; return o; }
+    o.por = r.por;
+    if(yaDicha(ini.id)){ o.st='no'; o.por='ya lo dijo hoy'; return o; }
+    if(silencio){ o.st='bloqueada'; o.por='silencio nocturno · ' + r.por; return o; }
+    if(lleno){ o.st='espera'; o.por='cuota del día llena (' + cuota() + ') · ' + r.por; return o; }
+    if(reciente){ o.st='espera'; o.por='habló hace menos de 2 h · ' + r.por; return o; }
+    o.st='dispara';
+    return o;
+  });
+}
+
+/* ============================================================
+   CHARLA
+   ============================================================ */
+var chatEl = document.getElementById('chat');
+function scrollChat(){ chatEl.scrollTop = chatEl.scrollHeight; }
+function msg(de, texto){
+  var d = document.createElement('div');
+  d.className = 'msg ' + de;
+  if(de === 'sis') d.innerHTML = texto; else d.textContent = texto;
+  chatEl.appendChild(d); scrollChat();
+  return d;
+}
+function chips(lista){
+  var w = document.createElement('div');
+  w.className = 'chips';
+  lista.forEach(function(c){
+    var b = document.createElement('button');
+    b.className = 'chip'; b.textContent = c.t;
+    b.onclick = function(){
+      if(w.classList.contains('off')) return;
+      w.classList.add('off'); b.classList.add('elegido');
+      if(c.yo !== false) msg('yo', c.t);
+      setTimeout(c.fn, 380);
+    };
+    w.appendChild(b);
+  });
+  chatEl.appendChild(w); scrollChat();
+}
+function goco(texto, lista){ setTimeout(function(){ msg('goco', texto); if(lista) chips(lista); }, 420); }
+function anotar(c){
+  c.dia = HOY; S.contado.push(c);
+  if(S.plan === 'plus') S.charlaHoy = true;
+  setTimeout(function(){ msg('sis', 'Anotado en la ficha: <b>' + c.que + '</b>'); render(); }, 900);
+}
+
+// Respuestas encadenadas por tema
+var FLUJOS = {
+  sueno: function(){
+    goco('Uf. ¿Qué pasó?', [
+      { t:'Me costó dormirme',       fn:function(){ cierreSueno('le costó dormirse'); } },
+      { t:'Me desperté varias veces', fn:function(){ cierreSueno('se despertó varias veces'); } },
+      { t:'Dormí pocas horas',       fn:function(){ cierreSueno('durmió pocas horas'); } }
+    ]);
+  },
+  animo: function(){
+    return [
+      { t:'Bien',        fn:function(){ goco('Me alegra. Guardemos este día.'); anotar({ tipo:'animo', clave:'bien', que:'le fue bien' }); } },
+      { t:'Más o menos', fn:function(){ goco('Hay días así. ¿Quieres contarme algo más, o lo dejamos aquí?'); anotar({ tipo:'animo', clave:'regular', que:'día más o menos' }); } },
+      { t:'Mal',         fn:function(){ goco('Gracias por decírmelo. Esta noche vamos despacio. Estoy aquí si quieres hablar.'); anotar({ tipo:'animo', clave:'mal', que:'le fue mal' }); } }
+    ];
+  }
+};
+/* La invitacion a Plus: una frase, una vez por dia, despues de que GoCopilot
+   hablo. No va pegada a las preguntas de aclaracion (ahi se esta pidiendo un
+   dato, no vendiendo). */
+function invitar(){
+  var b = document.createElement('button');
+  b.className = 'invita';
+  b.textContent = 'Si quieres contarme más, podemos mejorar nuestro enlace →';
+  b.onclick = function(){ msg('sis', '<b>→ Paywall</b> · Plus, $5,99 al mes'); };
+  chatEl.appendChild(b); scrollChat();
+}
+
+function cierreSueno(det){
+  goco('Lo anoto. Hoy vamos con calma, y esta noche cortamos temprano.');
+  anotar({ tipo:'evento', clave:'sueno_malo', que:'durmió mal', detalle:det });
+}
+
+function entender(texto){
+  var t = norm(texto);
+  S.charlaHoy = true;
+
+  if(CRISIS.test(t)){
+    goco('Lo que me dices es serio y me importa. No tienes que pasar por esto sin nadie. Si estás en peligro ahora, llama a emergencias o a una línea de ayuda de tu país. Yo sigo aquí.');
+    setTimeout(function(){ msg('sis', '<b>Protocolo de crisis.</b> No se anota como dato. En producción: línea de ayuda según el país.'); }, 900);
+    return;
+  }
+
+  for(var k in CONDICIONES){
+    if(CONDICIONES[k].re.test(t)){
+      (function(k){
+        var cond = CONDICIONES[k];
+        goco('Gracias por contármelo. ¿Quieres que lo tenga en cuenta? Voy a cuidar lo que te propongo.', [
+          { t:'Sí, tenlo en cuenta', fn:function(){
+              goco('Listo. Lo voy a tener presente.');
+              anotar({ tipo:'condicion', clave:k, que:cond.nombre + ' (' + texto.trim().slice(0,60) + ')', sensible:true }); } },
+          { t:'No, prefiero que no', fn:function(){
+              goco('Está bien, no lo guardo.');
+              setTimeout(function(){ msg('sis', 'No se anotó nada.'); }, 800); } }
+        ]);
+      })(k);
+      return;
+    }
+  }
+
+  if(/dorm|sueno|insomni|desvel|no pegue un ojo/.test(t) && /mal|poco|nada|fatal|pesim|horrible|no pude|cost|desvel|insomni|no pegue/.test(t)){
+    FLUJOS.sueno(); return;
+  }
+  if(/dorm|sueno/.test(t) && /bien|genial|increible|de maravilla/.test(t)){
+    goco('Se nota. Aprovechemos el día.');
+    anotar({ tipo:'evento', clave:'sueno_bueno', que:'durmió bien' }); return;
+  }
+
+  if(/estres|agobi|presion|quemad|burnout|colapsad|saturad|a mil|desbord/.test(t)){
+    var causa = (t.match(/trabajo|facultad|universidad|estudio|examen|familia|pareja|plata|dinero|casa|jefe/) || [])[0] || '';
+    if(causa === 'jefe') causa = 'trabajo';
+    if(causa === 'plata') causa = 'dinero';
+    goco((causa ? 'Entiendo, ' + frase(causa) + ' pesa. ' : 'Entiendo. ') + '¿Lo anoto para tenerlo en cuenta estos días?', [
+      { t:'Sí', fn:function(){
+          goco('Hecho. Estos días voy a ir más suave y a la noche te pregunto cómo vino.');
+          anotar({ tipo:'contexto', clave:'estres', causa:causa, que:'estrés' + (causa ? ' por ' + frase(causa) : ''), vigente:'2026-10-06' }); } },
+      { t:'No hace falta', fn:function(){ goco('Bueno. Si quieres hablarlo, aquí estoy.'); } }
+    ]);
+    return;
+  }
+
+  if(/cansad|agotad|sin energia|reventad|muerto de sueno|fundid/.test(t)){
+    goco('Te entiendo. ¿Lo anoto como un día de poca energía?', [
+      { t:'Sí', fn:function(){ goco('Anotado. Hoy los gestos van a ser cortos.'); anotar({ tipo:'evento', clave:'cansancio', que:'poca energía' }); } },
+      { t:'No', fn:function(){ goco('Bueno. Vamos viendo.'); } }
+    ]);
+    return;
+  }
+
+  if(/(fue|estuvo|tuve).*(buen|lindo|genial|tranqui)|me fue bien|buen dia|todo bien/.test(t)){
+    goco('Me alegra. Guardemos este día.');
+    anotar({ tipo:'animo', clave:'bien', que:'le fue bien' }); return;
+  }
+  if(/(fue|estuvo|tuve).*(mal|horrible|feo|pesad|dificil)|me fue mal|mal dia/.test(t)){
+    goco('Gracias por decírmelo. Esta noche vamos despacio. Estoy aquí si quieres hablar.');
+    anotar({ tipo:'animo', clave:'mal', que:'le fue mal' }); return;
+  }
+
+  goco('No estoy seguro de haberte entendido. ¿Me lo cuentas de otra forma?');
+  setTimeout(function(){ msg('sis', '<b>Sin regla para esta frase.</b> Con Claude (Plus) se entendería. Sin IA, no se anota nada.'); }, 900);
+}
+
+document.getElementById('form').addEventListener('submit', function(e){
+  e.preventDefault();
+  var i = document.getElementById('txt'), v = i.value.trim();
+  if(!v) return;
+  msg('yo', v); i.value = '';
+  entender(v);
+  render();
+});
+
+var EJEMPLOS = ['Dormí mal', 'Tengo un problema en las válvulas del corazón', 'Vengo muy estresado por el trabajo',
+                'Me duele la rodilla', 'Estoy agotado', 'Hoy fue un buen día', 'El sábado vi a mis amigos'];
+var ejEl = document.getElementById('ejemplos');
+EJEMPLOS.forEach(function(e){
+  var b = document.createElement('button');
+  b.className = 'chip'; b.textContent = e;
+  b.onclick = function(){ msg('yo', e); entender(e); render(); };
+  ejEl.appendChild(b);
+});
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+var slEl = document.getElementById('sliders');
+function armarSliders(){
+  slEl.innerHTML = '';
+  SLIDERS.forEach(function(s){
+    if(s.watch && !S.watch) return;
+    var t = s.t, src = s.src;
+    if(s.sinWatch && !S.watch){ t = s.sinWatch.t; src = s.sinWatch.src; }
+    var w = document.createElement('div'); w.className = 'sl';
+    w.innerHTML = '<div class="sl-top"><span>' + t + (src ? '<span class="sl-src">' + src + '</span>' : '') +
+      '</span><em></em></div><input type="range" min="' + s.min + '" max="' + s.max + '" step="' + s.step + '" value="' + S[s.k] + '">';
+    var em = w.querySelector('em'), inp = w.querySelector('input');
+    em.textContent = s.f(S[s.k]);
+    inp.addEventListener('input', function(){ S[s.k] = parseFloat(inp.value); em.textContent = s.f(S[s.k]); render(); });
+    slEl.appendChild(w);
+  });
+}
+
+function renderDice(lista){
+  var el = document.getElementById('dice');
+  var elegida = null;
+  for(var i=0;i<lista.length;i++) if(lista[i].st==='dispara'){ elegida = lista[i]; break; }
+  document.getElementById('cuota').textContent = 'cuota ' + S.enviadas.length + '/' + cuota();
+  if(!elegida){
+    var silencio = S.hora >= 23 || S.hora < 8;
+    el.innerHTML = '<div class="dice-none">' + (silencio
+      ? 'Silencio nocturno. GoCopilot no habla entre las 23 y las 8.'
+      : 'Nada que decir ahora. Callarse también es parte del vínculo.') + '</div>' +
+      '<div class="row-btn"><button class="btn ghost" id="reset">Empezar el día de nuevo</button></div>';
+    document.getElementById('reset').onclick = reset;
+    return;
+  }
+  el.innerHTML = '<div class="dice"><div class="dice-who"><i></i>GoCopilot</div><div class="dice-txt"></div>' +
+    '<div class="dice-why"></div></div><div class="row-btn"><button class="btn" id="enviar">Que lo diga</button>' +
+    '<button class="btn ghost" id="reset">Empezar el día de nuevo</button></div>';
+  el.querySelector('.dice-txt').textContent = elegida.txt;
+  el.querySelector('.dice-why').textContent = 'Por qué: ' + elegida.por + (elegida.mod ? ' · ' + elegida.mod : '');
+  document.getElementById('enviar').onclick = function(){
+    S.enviadas.push({ id:elegida.id, hora:S.hora });
+    msg('sis', S.hora + ':00 · GoCopilot inicia');
+    msg('goco', elegida.txt);
+    if(elegida.chips === 'animo') chips(FLUJOS.animo());
+    if(elegida.chips === 'aclara_sueno') chips([
+      { t:'Dormí poco', fn:function(){
+          goco('Gracias. Hoy vamos con calma.');
+          anotar({ tipo:'evento', clave:'sueno_malo', que:'durmió poco', detalle:'lo aclaró sin Watch' }); } },
+      { t:'Lo dejé lejos', fn:function(){
+          goco('Entendido, así no me confundo.');
+          anotar({ tipo:'aclaracion', clave:'telefono_lejos', que:'el teléfono quieto de noche no era sueño' }); } }
+    ]);
+    if(elegida.chips === 'aclara_salida') chips([
+      { t:'Sí, salí', fn:function(){
+          goco('Qué bueno. Lo tengo en cuenta.');
+          anotar({ tipo:'aclaracion', clave:'salio_sin_telefono', que:'salió sin el teléfono' }); } },
+      { t:'No, me quedé', fn:function(){
+          goco('Mañana salgamos un rato, aunque sea a la puerta.');
+          anotar({ tipo:'aclaracion', clave:'se_quedo', que:'hoy no salió' }); } }
+    ]);
+    if(S.plan === 'free' && !S.invitoHoy && !elegida.chips){
+      S.invitoHoy = true;
+      setTimeout(invitar, 700);
+    }
+    if(elegida.chips === 'sueno') chips([
+      { t:'Sí, dormí mal', fn:function(){ FLUJOS.sueno(); } },
+      { t:'Estoy bien',    fn:function(){ goco('Mejor así. Igual vamos con calma.'); } }
+    ]);
+    irA('charla');
+    render();
+  };
+  document.getElementById('reset').onclick = reset;
+}
+
+function renderInis(lista){
+  var el = document.getElementById('inis');
+  el.innerHTML = '';
+  lista.forEach(function(o){
+    var d = document.createElement('div');
+    d.className = 'ini st-' + o.st;
+    d.innerHTML = '<span class="ini-dot"></span><div><div class="ini-t"></div><div class="ini-r"></div>' +
+      (o.mod && o.st!=='no' ? '<div class="ini-m"></div>' : '') + '</div>';
+    d.querySelector('.ini-t').textContent = o.t;
+    d.querySelector('.ini-r').textContent = o.por;
+    if(o.mod && o.st!=='no') d.querySelector('.ini-m').textContent = '↳ ' + o.mod;
+    el.appendChild(d);
+  });
+}
+
+// La ficha: JSON coloreado; se iluminan las lineas que no estaban antes.
+var prevLines = null;
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+function colorear(line){
+  return esc(line)
+    .replace(/^(\s*)"([^"]+)":/, '$1<span class="k">"$2"</span>:')
+    .replace(/: "(.*)"(,?)$/, ': <span class="s">"$1"</span>$2')
+    .replace(/^(\s*)"(.*)"(,?)$/, '$1<span class="s">"$2"</span>$3')
+    .replace(/: (-?\d+(\.\d+)?)(,?)$/, ': <span class="n">$1</span>$3')
+    .replace(/: (true|false|null)(,?)$/, ': <span class="b">$1</span>$2');
+}
+function renderFicha(){
+  var lines = JSON.stringify(ficha(), null, 2).split('\n');
+  var el = document.getElementById('ficha');
+  var set = {};
+  if(prevLines) prevLines.forEach(function(l){ set[l] = (set[l]||0) + 1; });
+  el.innerHTML = lines.map(function(l){
+    var nuevo = prevLines && !set[l];
+    if(set[l]) set[l]--;
+    return '<span class="ln' + (nuevo ? ' nuevo' : '') + '">' + colorear(l) + '</span>';
+  }).join('');
+  prevLines = lines;
+  // el brillo se apaga solo
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){
+    el.querySelectorAll('.ln.nuevo').forEach(function(n){ n.classList.remove('nuevo'); });
+  }); });
+}
+
+function render(){
+  var lista = evaluar();
+  renderDice(lista);
+  renderInis(lista);
+  renderFicha();
+}
+
+function reset(){
+  S.enviadas = []; S.charlaHoy = false; S.invitoHoy = false;
+  S.contado = S.contado.filter(function(c){ return c.tipo==='condicion' || c.tipo==='contexto'; });
+  chatEl.innerHTML = '';
+  msg('sis', 'Día nuevo. Lo que contaste de fondo (condiciones, contexto) se queda.');
+  render();
+}
+
+/* ---------- toggles y pestañas ---------- */
+function toggle(id, k){
+  var b = document.getElementById(id);
+  b.onclick = function(){ S[k] = !S[k]; b.classList.toggle('on', S[k]); if(k==='watch') armarSliders(); render(); };
+}
+document.getElementById('planSw').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if(!b) return;
+  S.plan = b.dataset.plan;
+  this.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x === b); });
+  document.body.classList.toggle('plus', S.plan === 'plus');
+  document.getElementById('charlaSub').textContent = S.plan === 'plus' ? 'Plus: entiende por palabras clave (luego, Claude)' : 'Free: solo escucha';
+  render();
+});
+toggle('tgWatch', 'watch');
+toggle('tgGenoma', 'genoma');
+
+function irA(col){
+  if(window.matchMedia('(min-width:1000px)').matches) return;
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.toggle('on', t.dataset.col===col); });
+  document.querySelectorAll('.col').forEach(function(c){ c.classList.toggle('on', c.dataset.col===col); });
+  window.scrollTo(0,0);
+}
+document.getElementById('tabs').addEventListener('click', function(e){
+  var t = e.target.closest('.tab'); if(t) irA(t.dataset.col);
+});
+
+msg('sis', 'En Free, GoCopilot habla primero: ve a El día y toca "Que lo diga". En Plus, además, le escribes.');
+armarSliders();
+render();
+})();
+</script>
+</body>
+</html>
