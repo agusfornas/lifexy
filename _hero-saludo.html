@@ -1,0 +1,231 @@
+<!doctype html><html lang="es"><meta charset="utf-8">
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>El mensaje del dia que se retira</title>
+<style>
+/* Reset global copiado del Home: sin esto las cards desbordan y la captura miente */
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:#06080f;color:#fff;-webkit-font-smoothing:antialiased;overflow-x:hidden;
+  user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+  font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','SF Pro Text','Helvetica Neue',sans-serif}
+body{min-height:100vh;background-image:
+  radial-gradient(1.1px 1.1px at 34px 70px,rgba(255,255,255,.75),transparent),
+  radial-gradient(1.5px 1.5px at 240px 130px,rgba(190,210,255,.8),transparent),
+  radial-gradient(1px 1px at 120px 300px,rgba(255,255,255,.6),transparent),
+  radial-gradient(1.3px 1.3px at 300px 420px,rgba(255,255,255,.7),transparent),
+  radial-gradient(1px 1px at 60px 520px,rgba(200,215,255,.6),transparent),
+  radial-gradient(1.4px 1.4px at 200px 640px,rgba(255,255,255,.65),transparent),
+  radial-gradient(circle at 78% 12%,rgba(120,90,220,.20),transparent 58%),
+  radial-gradient(circle at 12% 62%,rgba(70,110,200,.16),transparent 55%),
+  linear-gradient(165deg,hsl(230,30%,7%) 0%,hsl(240,28%,8%) 25%,hsl(250,25%,9%) 50%,hsl(245,28%,7%) 75%,hsl(235,30%,6%) 100%);
+  background-attachment:fixed}
+
+:root{ --sf: rgba(31,34,54,.90); --tx: rgba(245,248,255,.96); --gc: 255,180,90 }
+
+.pantalla{position:relative;width:100%;max-width:480px;min-height:100vh;margin:0 auto;padding:22px 7vw 120px;overflow:hidden}
+
+/* --- barra del ensayo --- */
+.mando{display:flex;gap:8px;margin-bottom:18px}
+.mando button{flex:1;padding:9px 10px;border-radius:50px;border:none;cursor:pointer;font-family:inherit;
+  font-size:11.5px;letter-spacing:.2px;background:rgba(255,255,255,.06);color:rgba(220,228,245,.75)}
+.mando button:active{background:rgba(255,255,255,.11)}
+.pista{font-size:11px;line-height:1.5;color:rgba(200,210,230,.38);margin-bottom:20px;font-weight:300}
+
+/* --- cabecera del Home --- */
+.cab{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:18px;
+  padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.06)}
+.marca{font-size:10px;letter-spacing:3px;color:rgba(180,200,240,.32);font-weight:500;margin-bottom:3px}
+.hola{font-size:19px;font-weight:400;color:rgba(245,248,255,.9);letter-spacing:-.3px}
+.fecha{font-size:10px;letter-spacing:1.6px;color:rgba(180,200,240,.35);font-weight:500;text-transform:uppercase}
+
+/* --- la card del gesto --- */
+.card{position:relative;border-radius:20px;background:var(--sf);padding:16px 18px 18px;display:flex;flex-direction:column;margin-bottom:18px}
+.card .ico{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(var(--gc),.14)}
+.card .ico svg{width:22px;height:22px;fill:none;stroke:rgba(var(--gc),.95);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.card .fila{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-top:12px}
+.card .nom{font-size:18px;font-weight:500;color:var(--tx);letter-spacing:-.2px;line-height:1.15}
+.card .meta{font-size:11.5px;color:rgba(200,210,235,.55);letter-spacing:.4px;margin-top:5px}
+.card .check{width:46px;height:46px;flex:0 0 46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(var(--gc),.13)}
+.card .check svg{width:22px;height:22px;fill:none;stroke:rgba(var(--gc),.95);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.card .pie{display:flex;margin-top:12px}
+
+/* --- los anillos --- */
+.anillos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.anillo{border-radius:20px;background:var(--sf);min-height:118px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:8px}
+.anillo .aro{width:56px;height:56px;border-radius:50%;border:4px solid rgba(var(--ac),.22);
+  border-top-color:rgba(var(--ac),.9);border-right-color:rgba(var(--ac),.9);transform:rotate(35deg)}
+.anillo .nom{font-size:11px;color:rgba(220,228,245,.7)}
+
+/* --- la carita --- */
+.cara{width:32px;height:32px;flex:0 0 32px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.05);color:rgba(206,216,238,.62)}
+.cara svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+
+/* --- la barra de abajo --- */
+.barra{position:fixed;left:50%;transform:translateX(-50%);bottom:26px;display:flex;gap:6px;padding:7px;
+  border-radius:50px;background:rgba(24,27,44,.88);z-index:40}
+.barra .tab{width:56px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:40px;
+  color:rgba(206,216,238,.45);cursor:pointer;position:relative}
+.barra .tab.on{background:rgba(255,255,255,.07);color:rgba(245,248,255,.95)}
+.barra .tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+/* el rastro: el punto que dice "tengo algo guardado para vos" */
+.barra .tab .punto{position:absolute;top:8px;right:12px;width:6px;height:6px;border-radius:50%;
+  background:rgba(175,198,255,.95);box-shadow:0 0 8px rgba(140,170,255,.8);opacity:0;transition:opacity .4s}
+.barra .tab.tiene .punto{opacity:1;animation:latir 2.4s ease-in-out infinite}
+@keyframes latir{0%,100%{transform:scale(1);opacity:.75}50%{transform:scale(1.25);opacity:1}}
+
+/* ============================================================
+   A · EL SALUDO QUE SE RETIRA
+   Va por ARRIBA: position absolute, no empuja nada. Cuando se va, el Home
+   no salta — ya estaba puesto abajo. Se repliega hacia la carita de la
+   barra, que es de donde se lo vuelve a sacar.
+   ============================================================ */
+.saludo{position:absolute;left:7vw;right:7vw;top:96px;z-index:30;display:flex;gap:11px;align-items:flex-start;
+  opacity:0;transform:translateY(-14px);pointer-events:none;
+  transition:opacity .5s ease,transform .6s cubic-bezier(.33,0,.2,1)}
+.saludo.entra{opacity:1;transform:none;pointer-events:auto}
+.saludo.sale{opacity:0;transform:translate(34vw, 64vh) scale(.25);transition:opacity .55s ease,transform .75s cubic-bezier(.4,0,.6,1)}
+.saludo .dice{flex:1;font-size:15px;line-height:1.45;color:rgba(240,245,255,.94);letter-spacing:-.15px;
+  text-shadow:0 2px 18px rgba(6,8,15,.9), 0 0 32px rgba(6,8,15,.7)}
+.saludo .dice b{font-weight:500;color:var(--tx)}
+.saludo .cerrar{font-size:11px;color:rgba(200,210,235,.45);margin-top:9px;cursor:pointer}
+
+/* Debajo del saludo, el contenido se apaga apenas. No se desenfoca ni se
+   bloquea el scroll: es un mensaje, no un modal. */
+.contenido{transition:opacity .5s ease,filter .5s ease}
+.contenido.atenuado{opacity:.35}
+
+/* ============================================================
+   B · LA BURBUJA DE SIEMPRE — la que ya existe en el Home, anclada a la barra
+   ============================================================ */
+.burbuja{position:fixed;right:24px;bottom:96px;width:min(320px,calc(100vw - 48px));z-index:35;
+  border-radius:20px;background:rgba(40,44,62,.96);padding:15px 17px;
+  opacity:0;transform:translateY(14px) scale(.94);transform-origin:100% 100%;pointer-events:none;
+  transition:opacity .45s ease,transform .5s cubic-bezier(.34,1.4,.64,1)}
+.burbuja.entra{opacity:1;transform:none;pointer-events:auto}
+.burbuja.sale{opacity:0;transform:translateY(10px) scale(.9)}
+.burbuja .dice{font-size:13.5px;line-height:1.5;color:rgba(240,245,255,.92)}
+.burbuja .dice b{font-weight:500;color:var(--tx)}
+.burbuja .cerrar{font-size:11px;color:rgba(200,210,235,.4);margin-top:10px;cursor:pointer}
+</style>
+
+<div class="pantalla">
+  <div class="mando">
+    <button id="verA">A · saludo arriba</button>
+    <button id="verB">B · burbuja de la barra</button>
+  </div>
+  <div class="pista">Las dos aparecen solas, se quedan siete segundos y se repliegan hacia la carita
+  de la barra, que queda con un punto. Tocá la carita para traerlo de vuelta.</div>
+
+  <div class="contenido" id="contenido">
+    <div class="cab">
+      <div>
+        <div class="marca">L I F E X Y</div>
+        <div class="hola">Buenas, Agustín</div>
+      </div>
+      <div class="fecha">Jue 24 Sep</div>
+    </div>
+
+    <div class="card">
+      <div class="ico" id="icoCard"></div>
+      <div class="fila">
+        <div>
+          <div class="nom">Un mensaje corto</div>
+          <div class="meta">2 min · Vida social</div>
+        </div>
+        <div class="check" id="checkCard"></div>
+      </div>
+      <div class="pie"><div class="cara" data-cara></div></div>
+    </div>
+
+    <div class="anillos">
+      <div class="anillo" style="--ac:255,180,90"><div class="aro"></div><div class="nom">Social</div></div>
+      <div class="anillo" style="--ac:120,180,240"><div class="aro"></div><div class="nom">Descanso</div></div>
+      <div class="anillo" style="--ac:93,202,165"><div class="aro"></div><div class="nom">Energía</div></div>
+    </div>
+  </div>
+
+  <!-- A -->
+  <div class="saludo" id="saludo">
+    <div class="cara" data-cara></div>
+    <div>
+      <div class="dice"><b>Reconectemos hoy.</b> Siento que estás con pocas idas y vueltas con tu gente, y es de lo que más te devuelve.</div>
+      <div class="cerrar" id="cerrarA">entendido</div>
+    </div>
+  </div>
+
+  <!-- B -->
+  <div class="burbuja" id="burbuja">
+    <div class="dice"><b>Reconectemos hoy.</b> Siento que estás con pocas idas y vueltas con tu gente, y es de lo que más te devuelve.</div>
+    <div class="cerrar" id="cerrarB">entendido</div>
+  </div>
+
+  <div class="barra">
+    <div class="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div>
+    <div class="tab on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.1"/></svg></div>
+    <div class="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.7"/><path d="M5.5 19.6c0-3.7 2.9-6.1 6.5-6.1s6.5 2.4 6.5 6.1"/></svg></div>
+    <div class="tab" id="tabGoco"><span class="punto"></span></div>
+  </div>
+</div>
+
+<script>
+var CARA = '<svg viewBox="0 0 24 24">' +
+  '<circle cx="12" cy="3.4" r="1.15" fill="currentColor" stroke="none"/>' +
+  '<path d="M12 4.7v2.2"/>' +
+  '<rect x="4.3" y="6.9" width="15.4" height="12.8" rx="4.2"/>' +
+  '<path d="M4.3 12.2H3M19.7 12.2H21"/>' +
+  '<circle cx="9.2" cy="12.3" r="1.2" fill="currentColor" stroke="none"/>' +
+  '<circle cx="14.8" cy="12.3" r="1.2" fill="currentColor" stroke="none"/>' +
+  '<path d="M9.6 16.2h4.8"/></svg>';
+
+document.querySelectorAll('[data-cara]').forEach(function(c){ c.innerHTML = CARA; });
+document.getElementById('tabGoco').insertAdjacentHTML('beforeend', CARA);
+document.getElementById('icoCard').innerHTML = '<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+document.getElementById('checkCard').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 12.5 9.5 18 20 6.5"/></svg>';
+
+var saludo = document.getElementById('saludo'), burbuja = document.getElementById('burbuja'),
+    contenido = document.getElementById('contenido'), tabGoco = document.getElementById('tabGoco'),
+    reloj = null, ultimo = 'A';
+
+function mostrar(cual){
+  ultimo = cual;
+  ocultarYa();
+  // El saludo se ancla justo debajo de la cabecera del Home, no a una altura fija:
+  // en el ensayo hay botones arriba que en la app no existen.
+  var cab = document.querySelector('.cab');
+  if(cab) saludo.style.top = (cab.offsetTop + cab.offsetHeight + 12) + 'px';
+  tabGoco.classList.remove('tiene');
+  var el = cual === 'A' ? saludo : burbuja;
+  if(cual === 'A') contenido.classList.add('atenuado');
+  requestAnimationFrame(function(){ el.classList.add('entra'); });
+  clearTimeout(reloj);
+  reloj = setTimeout(function(){ retirar(cual); }, 7000);   // se va solo
+}
+
+/* Se repliega hacia la carita de la barra: de ahi se lo vuelve a sacar, y ese
+   punto es el rastro que queda. Sin rastro, el porque del dia se pierde. */
+function retirar(cual){
+  clearTimeout(reloj);
+  var el = cual === 'A' ? saludo : burbuja;
+  el.classList.remove('entra');
+  el.classList.add('sale');
+  contenido.classList.remove('atenuado');
+  setTimeout(function(){
+    el.classList.remove('sale');
+    tabGoco.classList.add('tiene');
+  }, 800);
+}
+function ocultarYa(){
+  [saludo, burbuja].forEach(function(el){ el.classList.remove('entra','sale'); });
+  contenido.classList.remove('atenuado');
+}
+
+document.getElementById('verA').addEventListener('click', function(){ mostrar('A'); });
+document.getElementById('verB').addEventListener('click', function(){ mostrar('B'); });
+document.getElementById('cerrarA').addEventListener('click', function(){ retirar('A'); });
+document.getElementById('cerrarB').addEventListener('click', function(){ retirar('B'); });
+tabGoco.addEventListener('click', function(){ mostrar(ultimo); });
+
+setTimeout(function(){ mostrar('A'); }, 700);   // al abrir, habla el
+</script>
+</html>

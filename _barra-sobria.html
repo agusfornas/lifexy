@@ -1,0 +1,163 @@
+<!doctype html><html lang="es"><meta charset="utf-8">
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Barra sobria</title>
+<style>
+/* Reset global copiado del Home: sin esto las cards desbordan y la captura miente */
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:#06080f;color:#fff;-webkit-font-smoothing:antialiased;overflow-x:hidden;
+  user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+  font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','SF Pro Text','Helvetica Neue',sans-serif}
+body{min-height:100vh;background-image:
+  radial-gradient(1.1px 1.1px at 34px 70px,rgba(255,255,255,.75),transparent),
+  radial-gradient(1.5px 1.5px at 240px 130px,rgba(190,210,255,.8),transparent),
+  radial-gradient(1px 1px at 120px 300px,rgba(255,255,255,.6),transparent),
+  radial-gradient(1.3px 1.3px at 300px 420px,rgba(255,255,255,.7),transparent),
+  radial-gradient(1px 1px at 60px 520px,rgba(200,215,255,.6),transparent),
+  radial-gradient(1.4px 1.4px at 200px 640px,rgba(255,255,255,.65),transparent),
+  radial-gradient(circle at 78% 12%,rgba(120,90,220,.20),transparent 58%),
+  radial-gradient(circle at 12% 62%,rgba(70,110,200,.16),transparent 55%),
+  linear-gradient(165deg,hsl(230,30%,7%) 0%,hsl(240,28%,8%) 25%,hsl(250,25%,9%) 50%,hsl(245,28%,7%) 75%,hsl(235,30%,6%) 100%);
+  background-attachment:fixed}
+
+:root{ --sf: rgba(31,34,54,.90); --tx: rgba(245,248,255,.96) }
+.pantalla{position:relative;width:100%;max-width:480px;min-height:100vh;margin:0 auto;padding:20px 7vw 150px}
+
+/* --- mando del ensayo --- */
+.mando{position:sticky;top:0;z-index:30;padding:10px 0 12px;margin:0 -7vw 14px;padding-left:7vw;padding-right:7vw;
+  background:linear-gradient(180deg,rgba(8,10,18,.96) 70%,rgba(8,10,18,0))}
+.et{font-size:9.5px;letter-spacing:2px;text-transform:uppercase;color:rgba(180,200,240,.3);font-weight:500;margin-bottom:6px}
+.ops{display:flex;gap:6px}
+.ops button{flex:1;padding:8px 6px;border-radius:50px;border:none;cursor:pointer;font-family:inherit;
+  font-size:11px;letter-spacing:.2px;background:rgba(255,255,255,.05);color:rgba(210,220,240,.6)}
+.ops button.on{background:rgba(140,170,255,.18);color:rgba(235,242,255,.95)}
+.pista{font-size:11px;line-height:1.5;color:rgba(200,210,230,.45);margin-top:10px;font-weight:300;min-height:50px}
+
+/* --- contenido de relleno: plano, sin filo, con color para ver que pasa por debajo --- */
+.card{border-radius:20px;background:var(--sf);padding:16px 18px;margin-bottom:12px;display:flex;gap:14px;align-items:center}
+.card .ico{width:44px;height:44px;flex:0 0 44px;border-radius:50%;background:rgba(var(--gc),.16);display:flex;align-items:center;justify-content:center}
+.card .ico i{width:16px;height:16px;border-radius:50%;background:rgba(var(--gc),.9)}
+.card .nom{font-size:16px;font-weight:500;color:var(--tx)}
+.card .meta{font-size:11.5px;color:rgba(200,210,235,.55);margin-top:4px}
+.bloque{height:120px;border-radius:20px;margin-bottom:12px;
+  background:linear-gradient(120deg,rgba(var(--gc),.55),rgba(var(--gc2),.35))}
+.texto{font-size:15px;line-height:1.5;color:rgba(230,236,250,.85);font-weight:300;margin:6px 2px 18px}
+
+/* ============================================================
+   LA BARRA — misma estructura que .lxy-nav de Home.html
+   ============================================================ */
+.navbar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:40}
+.nav{position:relative;display:flex;padding:7px;border-radius:30px;transition:background .4s,box-shadow .4s,border-color .4s}
+.nav::before{content:'';position:absolute;inset:0;border-radius:30px;pointer-events:none;transition:opacity .4s}
+.pill{position:absolute;top:7px;bottom:7px;left:7px;width:calc((100% - 14px) / 4);border-radius:23px;z-index:1;
+  transition:transform .52s cubic-bezier(.4,1.28,.5,1),background .4s,box-shadow .4s}
+.item{position:relative;z-index:2;width:62px;height:54px;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  color:rgba(206,216,238,.5);transition:color .32s,transform .18s cubic-bezier(.34,1.56,.64,1)}
+.item:active{transform:scale(.86)}
+.item svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;transition:filter .32s}
+.nav[data-active="mapa"]   .pill{transform:translateX(0%)}
+.nav[data-active="hoy"]    .pill{transform:translateX(100%)}
+.nav[data-active="perfil"] .pill{transform:translateX(200%)}
+.nav[data-active="goco"]   .pill{transform:translateX(300%)}
+
+/* ---------- 1 · LIQUID (lo que hay hoy, copiado tal cual) ---------- */
+.v-liquid .nav{
+  background:rgba(22,26,42,.38);
+  backdrop-filter:blur(30px) saturate(1.8);-webkit-backdrop-filter:blur(30px) saturate(1.8);
+  border:1px solid rgba(255,255,255,.11);
+  box-shadow:0 10px 34px rgba(0,0,0,.42),0 2px 10px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 1px rgba(0,0,0,.22)}
+.v-liquid .nav::before{background:linear-gradient(180deg,rgba(255,255,255,.104) 0%,rgba(255,255,255,0) 42%)}
+.v-liquid .item.active{color:rgba(245,248,255,.98)}
+.v-liquid .item.active svg{filter:drop-shadow(0 0 5px currentColor)}
+.v-liquid .nav[data-active="mapa"]   .pill{background:rgba(120,180,240,.20);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 0 18px rgba(120,180,240,.38)}
+.v-liquid .nav[data-active="mapa"]   .item.active{color:rgba(150,200,255,.98)}
+.v-liquid .nav[data-active="hoy"]    .pill{background:rgba(235,238,252,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 0 16px rgba(220,225,245,.28)}
+.v-liquid .nav[data-active="perfil"] .pill{background:rgba(180,160,250,.20);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 0 18px rgba(180,160,250,.38)}
+.v-liquid .nav[data-active="perfil"] .item.active{color:rgba(200,182,255,.98)}
+.v-liquid .nav[data-active="goco"]   .pill{background:rgba(140,175,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 0 20px rgba(140,175,255,.42)}
+.v-liquid .nav[data-active="goco"]   .item.active{color:rgba(175,198,255,.99)}
+
+/* ---------- 2 · SOBRIO — el cristal sin la joyeria ----------
+   Queda: el blur (lo que pasa por debajo se ve como mancha de color, no como texto).
+   Se va: borde, reflejo perlado, sombra doble, brillo interno, halo de la pildora
+   y resplandor del icono. El color del panel sobrevive solo en el icono activo. */
+.v-sobrio .nav{
+  background:rgba(22,25,40,.78);
+  backdrop-filter:blur(24px) saturate(1.3);-webkit-backdrop-filter:blur(24px) saturate(1.3);
+  border:1px solid transparent;
+  box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.v-sobrio .nav::before{opacity:0}
+.v-sobrio .pill{background:rgba(255,255,255,.08);box-shadow:none}
+.v-sobrio .item.active{color:rgba(245,248,255,.96)}
+.v-sobrio .nav[data-active="mapa"]   .item.active{color:rgba(150,200,255,.96)}
+.v-sobrio .nav[data-active="perfil"] .item.active{color:rgba(200,182,255,.96)}
+.v-sobrio .nav[data-active="goco"]   .item.active{color:rgba(175,198,255,.96)}
+
+/* ---------- 3 · PLANO — el del ensayo del mazo ---------- */
+.v-plano .nav{background:rgba(24,27,44,.88);border:1px solid transparent;box-shadow:none}
+.v-plano .nav::before{opacity:0}
+.v-plano .pill{background:rgba(255,255,255,.07);box-shadow:none}
+.v-plano .item.active{color:rgba(245,248,255,.95)}
+</style>
+
+<div class="pantalla v-sobrio" id="pantalla">
+  <div class="mando">
+    <div class="et">Barra</div>
+    <div class="ops" id="ops">
+      <button data-v="liquid">Liquid (hoy)</button>
+      <button data-v="sobrio" class="on">Cristal sobrio</button>
+      <button data-v="plano">Plano</button>
+    </div>
+    <div class="pista" id="pista"></div>
+  </div>
+
+  <div class="card" style="--gc:93,202,165"><div class="ico"><i></i></div><div><div class="nom">Una caminata corta</div><div class="meta">10 min · Energía</div></div></div>
+  <div class="card" style="--gc:255,180,90"><div class="ico"><i></i></div><div><div class="nom">Un mensaje corto</div><div class="meta">2 min · Vida social</div></div></div>
+  <div class="bloque" style="--gc:170,150,255;--gc2:120,180,240"></div>
+  <div class="texto">Scrollea despacio y mira la barra cuando pasa algo por debajo: ahí es donde se nota la diferencia entre las tres. Sobre el fondo vacío casi no se distinguen.</div>
+  <div class="card" style="--gc:220,140,180"><div class="ico"><i></i></div><div><div class="nom">Diez minutos de sol</div><div class="meta">A la mañana · Entorno</div></div></div>
+  <div class="card" style="--gc:120,180,240"><div class="ico"><i></i></div><div><div class="nom">Dormir a horario</div><div class="meta">Antes de las 12 · Descanso</div></div></div>
+  <div class="bloque" style="--gc:255,180,90;--gc2:220,140,180"></div>
+  <div class="texto">Tus noches vienen más parejas esta semana. Algo de lo que estamos haciendo funciona, y se nota en cómo arrancas las mañanas.</div>
+  <div class="card" style="--gc:170,150,255"><div class="ico"><i></i></div><div><div class="nom">Un rato en silencio</div><div class="meta">5 min · Salud mental</div></div></div>
+  <div class="bloque" style="--gc:93,202,165;--gc2:120,180,240"></div>
+  <div class="card" style="--gc:93,202,165"><div class="ico"><i></i></div><div><div class="nom">Un vaso de agua</div><div class="meta">Al levantarte · Energía</div></div></div>
+  <div class="texto">Toca los íconos de la barra para ver cómo se mueve la píldora y qué pasa con el color de cada panel.</div>
+</div>
+
+<div class="navbar">
+  <div class="nav" id="nav" data-active="hoy">
+    <div class="pill"></div>
+    <div class="item" data-nav="mapa"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.7 2.6 15.3 0 18M12 3c-2.6 2.7-2.6 15.3 0 18"/></svg></div>
+    <div class="item active" data-nav="hoy"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.1"/></svg></div>
+    <div class="item" data-nav="perfil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.7"/><path d="M5.5 19.6c0-3.7 2.9-6.1 6.5-6.1s6.5 2.4 6.5 6.1"/></svg></div>
+    <div class="item" data-nav="goco"><svg viewBox="0 0 24 24"><circle cx="12" cy="3.4" r="1.15" fill="currentColor" stroke="none"/><path d="M12 4.7v2.2"/><rect x="4.3" y="6.9" width="15.4" height="12.8" rx="4.2"/><path d="M4.3 12.2H3M19.7 12.2H21"/><circle cx="9.2" cy="12.3" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.8" cy="12.3" r="1.2" fill="currentColor" stroke="none"/><path d="M9.6 16.2h4.8"/></svg></div>
+  </div>
+</div>
+
+<script>
+var PISTAS = {
+  liquid:'La de hoy: fondo al 38 % con blur fuerte, borde blanco, reflejo perlado arriba, dos sombras, píldora con halo de color y el ícono activo que brilla.',
+  sobrio:'Mismo cristal, sin adornos. Fondo al 78 % con blur más suave: lo de abajo se ve como una mancha de color, no como texto. Sin borde, sin reflejo, sin halo. El color del panel queda solo en el ícono activo.',
+  plano:'La del ensayo del mazo: color sólido al 88 %, sin blur, sin nada. Lo de abajo se ve apenas oscurecido, con bordes nítidos.'
+};
+var pantalla = document.getElementById('pantalla'), nav = document.getElementById('nav'), pista = document.getElementById('pista');
+var navbar = document.querySelector('.navbar');
+
+function version(v){
+  pantalla.className = 'pantalla v-' + v;
+  navbar.className = 'navbar v-' + v;
+  pista.textContent = PISTAS[v];
+}
+document.getElementById('ops').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if(!b) return;
+  this.querySelectorAll('button').forEach(function(x){ x.classList.remove('on'); });
+  b.classList.add('on'); version(b.dataset.v);
+});
+nav.addEventListener('click', function(e){
+  var it = e.target.closest('.item'); if(!it) return;
+  nav.querySelectorAll('.item').forEach(function(x){ x.classList.remove('active'); });
+  it.classList.add('active'); nav.dataset.active = it.dataset.nav;
+});
+version('sobrio');
+</script>
+</html>

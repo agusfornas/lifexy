@@ -1,0 +1,198 @@
+<!doctype html><html lang="es"><meta charset="utf-8">
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>El hero, con la voz de GoCopilot</title>
+<style>
+/* Reset global copiado del Home: sin esto las cards desbordan y la captura miente */
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:#06080f;color:#fff;-webkit-font-smoothing:antialiased;overflow-x:hidden;
+  user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+  font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','SF Pro Text','Helvetica Neue',sans-serif}
+body{min-height:100vh;background-image:
+  radial-gradient(1.1px 1.1px at 34px 70px,rgba(255,255,255,.75),transparent),
+  radial-gradient(1.5px 1.5px at 240px 130px,rgba(190,210,255,.8),transparent),
+  radial-gradient(1px 1px at 120px 300px,rgba(255,255,255,.6),transparent),
+  radial-gradient(1.3px 1.3px at 300px 420px,rgba(255,255,255,.7),transparent),
+  radial-gradient(1px 1px at 60px 520px,rgba(200,215,255,.6),transparent),
+  radial-gradient(1.4px 1.4px at 200px 640px,rgba(255,255,255,.65),transparent),
+  radial-gradient(1.2px 1.2px at 330px 760px,rgba(255,255,255,.6),transparent),
+  radial-gradient(1px 1px at 90px 900px,rgba(210,220,255,.55),transparent),
+  radial-gradient(circle at 78% 12%,rgba(120,90,220,.20),transparent 58%),
+  radial-gradient(circle at 12% 62%,rgba(70,110,200,.16),transparent 55%),
+  linear-gradient(165deg,hsl(230,30%,7%) 0%,hsl(240,28%,8%) 25%,hsl(250,25%,9%) 50%,hsl(245,28%,7%) 75%,hsl(235,30%,6%) 100%);
+  background-attachment:fixed}
+
+:root{
+  --sf: rgba(31,34,54,.90);          /* la superficie sin filo del Home */
+  --tx: rgba(245,248,255,.96);
+  --gc: 255,180,90;                   /* vinculo — el foco del dia de ejemplo */
+}
+.app{position:relative;width:100%;max-width:480px;margin:0 auto;padding:22px 7vw 120px}
+
+/* --- rotulos del ensayo (no son parte de la app) --- */
+.rotulo{margin:40px 0 4px;display:flex;align-items:baseline;gap:8px}
+.rotulo:first-of-type{margin-top:4px}
+.rotulo .letra{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:rgba(180,200,240,.34);font-weight:500}
+.rotulo .alto{margin-left:auto;font-size:10.5px;color:rgba(180,200,240,.28);font-variant-numeric:tabular-nums}
+.nota{font-size:11.5px;line-height:1.5;color:rgba(200,210,230,.42);margin-bottom:16px;font-weight:300}
+.intro{font-size:12px;line-height:1.55;color:rgba(200,210,230,.5);font-weight:300;margin-bottom:4px}
+
+/* ===== LA CARITA ===== */
+.cara{width:32px;height:32px;flex:0 0 32px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.05);color:rgba(206,216,238,.62);transition:color .3s,background .3s}
+.cara svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+
+/* ===== EL CHEVRON DE LA CIENCIA ===== */
+.chev{width:22px;height:22px;flex:0 0 22px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;opacity:.7;transition:transform .22s cubic-bezier(.33,0,.2,1),opacity .2s}
+.chev svg{width:14px;height:14px;stroke:rgba(210,220,245,.7);stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.chev.open{transform:rotate(180deg);opacity:.9}
+.ciencia{display:none;font-size:12.5px;line-height:1.55;color:rgba(210,220,240,.58);
+  padding:8px 12px;border-left:1px solid rgba(170,150,255,.2);margin:2px 0 14px}
+.ciencia.open{display:block}
+
+/* ===== A · UN SOLO MENSAJE ===== */
+.hero-a{display:flex;gap:11px;align-items:flex-start;margin-bottom:16px}
+.hero-a .dice{flex:1;font-size:15px;line-height:1.45;color:rgba(240,245,255,.92);letter-spacing:-.15px}
+.hero-a .dice b{font-weight:500;color:var(--tx)}
+
+/* ===== B · TITULO CON VOZ ===== */
+.hero-b{margin-bottom:16px}
+.hero-b .fila{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.hero-b .titulo{font-size:23px;font-weight:500;color:var(--tx);letter-spacing:-.4px;line-height:1.18}
+.hero-b .obs{display:flex;align-items:flex-end;gap:6px}
+.hero-b .obs p{flex:1;font-size:13.5px;line-height:1.45;color:rgba(225,232,248,.7)}
+
+/* ===== C · GLOBO DEL DIA ===== */
+.hero-c{display:flex;gap:11px;align-items:flex-start;margin-bottom:16px}
+.hero-c .col{flex:1}
+.hero-c .globo{background:rgba(44,48,68,.95);border-radius:18px;border-top-left-radius:6px;padding:13px 15px;
+  font-size:13.5px;line-height:1.5;color:rgba(240,245,255,.9);letter-spacing:-.1px}
+.hero-c .globo b{font-weight:500;color:var(--tx)}
+.hero-c .pie{display:flex;justify-content:flex-end;margin-top:4px}
+
+/* ===== LA CARD DEL GESTO (igual que en el Home, con la carita sola) ===== */
+.card{position:relative;border-radius:20px;background:var(--sf);padding:16px 18px 18px;
+  display:flex;flex-direction:column;overflow:hidden}
+.card .top{display:flex;align-items:flex-start;justify-content:space-between}
+.card .ico{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:rgba(var(--gc),.14)}
+.card .ico svg{width:22px;height:22px;fill:none;stroke:rgba(var(--gc),.95);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.card .fila{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-top:12px}
+.card .nom{font-size:18px;font-weight:500;color:var(--tx);letter-spacing:-.2px;line-height:1.15}
+.card .meta{font-size:11.5px;color:rgba(200,210,235,.55);letter-spacing:.4px;margin-top:5px}
+.card .check{width:46px;height:46px;flex:0 0 46px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:rgba(var(--gc),.13)}
+.card .check svg{width:22px;height:22px;fill:none;stroke:rgba(var(--gc),.95);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.card .pie{display:flex;align-items:center;gap:10px;margin-top:12px}
+.card .pie .linea{font-size:11.5px;line-height:1.35;color:rgba(210,220,240,.5)}
+</style>
+
+<div class="app">
+
+  <div class="intro">Tres maneras de que el hero sea GoCopilot hablando, con la observacion
+  arriba —que es el porque— en vez del encuadre. Toca el chevron para ver la ciencia del dia.</div>
+
+  <!-- ============== A ============== -->
+  <div class="rotulo"><span class="letra">A · Un solo mensaje</span><span class="alto" id="altoA"></span></div>
+  <div class="nota">No hay titulo ni bajada: hay una persona diciendo algo. El nombre del dia
+  es su primera frase. Es el que menos texto deja en pantalla.</div>
+
+  <div id="bloqueA">
+    <div class="hero-a">
+      <div class="cara" data-cara></div>
+      <div class="dice"><b>Reconectemos hoy.</b> Siento que estas con pocas idas y vueltas con tu gente, y es de lo que mas te devuelve.</div>
+      <div class="chev" data-chev="cienciaA"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></div>
+    </div>
+    <div class="ciencia" id="cienciaA"></div>
+    <div class="card" data-card></div>
+  </div>
+
+  <!-- ============== B ============== -->
+  <div class="rotulo"><span class="letra">B · Titulo con voz</span><span class="alto" id="altoB"></span></div>
+  <div class="nota">Se conserva el titulo grande como ancla, pero con la carita al lado para que
+  se sepa quien lo dice. Debajo, una sola linea: la observacion.</div>
+
+  <div id="bloqueB">
+    <div class="hero-b">
+      <div class="fila">
+        <div class="cara" data-cara></div>
+        <div class="titulo">Reconectemos hoy</div>
+      </div>
+      <div class="obs">
+        <p>Siento que estas con pocas idas y vueltas con tu gente, y es de lo que mas te devuelve.</p>
+        <div class="chev" data-chev="cienciaB"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></div>
+      </div>
+    </div>
+    <div class="ciencia" id="cienciaB"></div>
+    <div class="card" data-card></div>
+  </div>
+
+  <!-- ============== C ============== -->
+  <div class="rotulo"><span class="letra">C · Globo del dia</span><span class="alto" id="altoC"></span></div>
+  <div class="nota">Su mensaje sale en un globo de chat, con la misma forma que el de la card.
+  Es el mas literal: no hay forma de dudar de quien habla.</div>
+
+  <div id="bloqueC">
+    <div class="hero-c">
+      <div class="cara" data-cara></div>
+      <div class="col">
+        <div class="globo"><b>Reconectemos hoy.</b> Siento que estas con pocas idas y vueltas con tu gente, y es de lo que mas te devuelve.</div>
+        <div class="pie"><div class="chev" data-chev="cienciaC"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></div></div>
+      </div>
+    </div>
+    <div class="ciencia" id="cienciaC"></div>
+    <div class="card" data-card></div>
+  </div>
+</div>
+
+<script>
+/* La carita: el robotito de la navbar del Home, tal cual */
+var CARA = '<svg viewBox="0 0 24 24">' +
+  '<circle cx="12" cy="3.4" r="1.15" fill="currentColor" stroke="none"/>' +
+  '<path d="M12 4.7v2.2"/>' +
+  '<rect x="4.3" y="6.9" width="15.4" height="12.8" rx="4.2"/>' +
+  '<path d="M4.3 12.2H3M19.7 12.2H21"/>' +
+  '<circle cx="9.2" cy="12.3" r="1.2" fill="currentColor" stroke="none"/>' +
+  '<circle cx="14.8" cy="12.3" r="1.2" fill="currentColor" stroke="none"/>' +
+  '<path d="M9.6 16.2h4.8"/></svg>';
+
+var ICO_VINCULO = '<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 12.5 9.5 18 20 6.5"/></svg>';
+
+/* La ciencia del foco, tal cual la escribe el motor (SCIENCE.vinculo) */
+var CIENCIA = 'El contacto con otros no es solo emocional: un intercambio real libera oxitocina y baja el cortisol, la hormona del estres. El aislamiento sostenido activa las mismas vias que el dolor fisico, y el cuerpo lo registra. Por eso hasta un gesto breve mueve la aguja.';
+
+document.querySelectorAll('[data-cara]').forEach(function(c){ c.innerHTML = CARA; });
+document.querySelectorAll('.ciencia').forEach(function(c){ c.textContent = CIENCIA; });
+
+/* La card del gesto: la carita va sola al pie, porque la observacion subio al hero */
+document.querySelectorAll('[data-card]').forEach(function(card){
+  card.innerHTML =
+    '<div class="top"><div class="ico">' + ICO_VINCULO + '</div></div>' +
+    '<div class="fila"><div>' +
+      '<div class="nom">Un mensaje corto</div>' +
+      '<div class="meta">2 min · Vida social</div>' +
+    '</div><div class="check">' + CHECK + '</div></div>' +
+    '<div class="pie"><div class="cara">' + CARA + '</div></div>';
+});
+
+document.querySelectorAll('[data-chev]').forEach(function(ch){
+  ch.addEventListener('click', function(){
+    var t = document.getElementById(ch.dataset.chev);
+    ch.classList.toggle('open');
+    t.classList.toggle('open');
+    medir();
+  });
+});
+
+/* El alto real de cada composicion, para comparar sin adivinar */
+function medir(){
+  [['A','bloqueA'],['B','bloqueB'],['C','bloqueC']].forEach(function(p){
+    var el = document.getElementById(p[1]);
+    document.getElementById('alto' + p[0]).textContent = Math.round(el.getBoundingClientRect().height) + ' px';
+  });
+}
+medir();
+window.addEventListener('resize', medir);
+</script>
+</html>
